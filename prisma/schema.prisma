@@ -1,0 +1,46 @@
+// Prisma Schema for TypeRace
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RoomStatus {
+  WAITING
+  COUNTDOWN
+  IN_PROGRESS
+  FINISHED
+}
+
+enum PlayerStatus {
+  WAITING
+  TYPING
+  FINISHED
+}
+
+model Room {
+  id        String     @id @default(cuid())
+  code      String     @unique
+  paragraph String
+  status    RoomStatus @default(WAITING)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  players   Player[]
+}
+
+model Player {
+  id         String       @id @default(cuid())
+  name       String
+  roomId     String
+  room       Room         @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  progress   Float        @default(0)
+  wpm        Int          @default(0)
+  accuracy   Float        @default(100)
+  status     PlayerStatus @default(WAITING)
+  finishedAt DateTime?
+  joinedAt   DateTime     @default(now())
+}
