@@ -29,6 +29,8 @@ export type RoomMinAggregateOutputType = {
   code: string | null
   paragraph: string | null
   status: $Enums.RoomStatus | null
+  hostId: string | null
+  startedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -38,6 +40,8 @@ export type RoomMaxAggregateOutputType = {
   code: string | null
   paragraph: string | null
   status: $Enums.RoomStatus | null
+  hostId: string | null
+  startedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -47,6 +51,8 @@ export type RoomCountAggregateOutputType = {
   code: number
   paragraph: number
   status: number
+  hostId: number
+  startedAt: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -58,6 +64,8 @@ export type RoomMinAggregateInputType = {
   code?: true
   paragraph?: true
   status?: true
+  hostId?: true
+  startedAt?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -67,6 +75,8 @@ export type RoomMaxAggregateInputType = {
   code?: true
   paragraph?: true
   status?: true
+  hostId?: true
+  startedAt?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -76,6 +86,8 @@ export type RoomCountAggregateInputType = {
   code?: true
   paragraph?: true
   status?: true
+  hostId?: true
+  startedAt?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -158,6 +170,8 @@ export type RoomGroupByOutputType = {
   code: string
   paragraph: string
   status: $Enums.RoomStatus
+  hostId: string | null
+  startedAt: Date | null
   createdAt: Date
   updatedAt: Date
   _count: RoomCountAggregateOutputType | null
@@ -188,6 +202,8 @@ export type RoomWhereInput = {
   code?: Prisma.StringFilter<"Room"> | string
   paragraph?: Prisma.StringFilter<"Room"> | string
   status?: Prisma.EnumRoomStatusFilter<"Room"> | $Enums.RoomStatus
+  hostId?: Prisma.StringNullableFilter<"Room"> | string | null
+  startedAt?: Prisma.DateTimeNullableFilter<"Room"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Room"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Room"> | Date | string
   players?: Prisma.PlayerListRelationFilter
@@ -198,6 +214,8 @@ export type RoomOrderByWithRelationInput = {
   code?: Prisma.SortOrder
   paragraph?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  hostId?: Prisma.SortOrderInput | Prisma.SortOrder
+  startedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   players?: Prisma.PlayerOrderByRelationAggregateInput
@@ -211,6 +229,8 @@ export type RoomWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.RoomWhereInput | Prisma.RoomWhereInput[]
   paragraph?: Prisma.StringFilter<"Room"> | string
   status?: Prisma.EnumRoomStatusFilter<"Room"> | $Enums.RoomStatus
+  hostId?: Prisma.StringNullableFilter<"Room"> | string | null
+  startedAt?: Prisma.DateTimeNullableFilter<"Room"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Room"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Room"> | Date | string
   players?: Prisma.PlayerListRelationFilter
@@ -221,6 +241,8 @@ export type RoomOrderByWithAggregationInput = {
   code?: Prisma.SortOrder
   paragraph?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  hostId?: Prisma.SortOrderInput | Prisma.SortOrder
+  startedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.RoomCountOrderByAggregateInput
@@ -236,6 +258,8 @@ export type RoomScalarWhereWithAggregatesInput = {
   code?: Prisma.StringWithAggregatesFilter<"Room"> | string
   paragraph?: Prisma.StringWithAggregatesFilter<"Room"> | string
   status?: Prisma.EnumRoomStatusWithAggregatesFilter<"Room"> | $Enums.RoomStatus
+  hostId?: Prisma.StringNullableWithAggregatesFilter<"Room"> | string | null
+  startedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Room"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Room"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Room"> | Date | string
 }
@@ -245,6 +269,8 @@ export type RoomCreateInput = {
   code: string
   paragraph: string
   status?: $Enums.RoomStatus
+  hostId?: string | null
+  startedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   players?: Prisma.PlayerCreateNestedManyWithoutRoomInput
@@ -255,6 +281,8 @@ export type RoomUncheckedCreateInput = {
   code: string
   paragraph: string
   status?: $Enums.RoomStatus
+  hostId?: string | null
+  startedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   players?: Prisma.PlayerUncheckedCreateNestedManyWithoutRoomInput
@@ -265,6 +293,8 @@ export type RoomUpdateInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   paragraph?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumRoomStatusFieldUpdateOperationsInput | $Enums.RoomStatus
+  hostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   players?: Prisma.PlayerUpdateManyWithoutRoomNestedInput
@@ -275,6 +305,8 @@ export type RoomUncheckedUpdateInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   paragraph?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumRoomStatusFieldUpdateOperationsInput | $Enums.RoomStatus
+  hostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   players?: Prisma.PlayerUncheckedUpdateManyWithoutRoomNestedInput
@@ -285,6 +317,8 @@ export type RoomCreateManyInput = {
   code: string
   paragraph: string
   status?: $Enums.RoomStatus
+  hostId?: string | null
+  startedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -294,6 +328,8 @@ export type RoomUpdateManyMutationInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   paragraph?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumRoomStatusFieldUpdateOperationsInput | $Enums.RoomStatus
+  hostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -303,6 +339,8 @@ export type RoomUncheckedUpdateManyInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   paragraph?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumRoomStatusFieldUpdateOperationsInput | $Enums.RoomStatus
+  hostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -312,6 +350,8 @@ export type RoomCountOrderByAggregateInput = {
   code?: Prisma.SortOrder
   paragraph?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  hostId?: Prisma.SortOrder
+  startedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -321,6 +361,8 @@ export type RoomMaxOrderByAggregateInput = {
   code?: Prisma.SortOrder
   paragraph?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  hostId?: Prisma.SortOrder
+  startedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -330,6 +372,8 @@ export type RoomMinOrderByAggregateInput = {
   code?: Prisma.SortOrder
   paragraph?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  hostId?: Prisma.SortOrder
+  startedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -345,6 +389,14 @@ export type StringFieldUpdateOperationsInput = {
 
 export type EnumRoomStatusFieldUpdateOperationsInput = {
   set?: $Enums.RoomStatus
+}
+
+export type NullableStringFieldUpdateOperationsInput = {
+  set?: string | null
+}
+
+export type NullableDateTimeFieldUpdateOperationsInput = {
+  set?: Date | string | null
 }
 
 export type DateTimeFieldUpdateOperationsInput = {
@@ -370,6 +422,8 @@ export type RoomCreateWithoutPlayersInput = {
   code: string
   paragraph: string
   status?: $Enums.RoomStatus
+  hostId?: string | null
+  startedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -379,6 +433,8 @@ export type RoomUncheckedCreateWithoutPlayersInput = {
   code: string
   paragraph: string
   status?: $Enums.RoomStatus
+  hostId?: string | null
+  startedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -404,6 +460,8 @@ export type RoomUpdateWithoutPlayersInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   paragraph?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumRoomStatusFieldUpdateOperationsInput | $Enums.RoomStatus
+  hostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -413,6 +471,8 @@ export type RoomUncheckedUpdateWithoutPlayersInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   paragraph?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumRoomStatusFieldUpdateOperationsInput | $Enums.RoomStatus
+  hostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -453,6 +513,8 @@ export type RoomSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   code?: boolean
   paragraph?: boolean
   status?: boolean
+  hostId?: boolean
+  startedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   players?: boolean | Prisma.Room$playersArgs<ExtArgs>
@@ -464,6 +526,8 @@ export type RoomSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   code?: boolean
   paragraph?: boolean
   status?: boolean
+  hostId?: boolean
+  startedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["room"]>
@@ -473,6 +537,8 @@ export type RoomSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   code?: boolean
   paragraph?: boolean
   status?: boolean
+  hostId?: boolean
+  startedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["room"]>
@@ -482,11 +548,13 @@ export type RoomSelectScalar = {
   code?: boolean
   paragraph?: boolean
   status?: boolean
+  hostId?: boolean
+  startedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type RoomOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "paragraph" | "status" | "createdAt" | "updatedAt", ExtArgs["result"]["room"]>
+export type RoomOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "paragraph" | "status" | "hostId" | "startedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["room"]>
 export type RoomInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   players?: boolean | Prisma.Room$playersArgs<ExtArgs>
   _count?: boolean | Prisma.RoomCountOutputTypeDefaultArgs<ExtArgs>
@@ -504,6 +572,8 @@ export type $RoomPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     code: string
     paragraph: string
     status: $Enums.RoomStatus
+    hostId: string | null
+    startedAt: Date | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["room"]>
@@ -934,6 +1004,8 @@ export interface RoomFieldRefs {
   readonly code: Prisma.FieldRef<"Room", 'String'>
   readonly paragraph: Prisma.FieldRef<"Room", 'String'>
   readonly status: Prisma.FieldRef<"Room", 'RoomStatus'>
+  readonly hostId: Prisma.FieldRef<"Room", 'String'>
+  readonly startedAt: Prisma.FieldRef<"Room", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"Room", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Room", 'DateTime'>
 }

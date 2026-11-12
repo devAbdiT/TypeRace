@@ -610,6 +610,8 @@ export const RoomScalarFieldEnum = {
   code: 'code',
   paragraph: 'paragraph',
   status: 'status',
+  hostId: 'hostId',
+  startedAt: 'startedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

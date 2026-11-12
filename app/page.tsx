@@ -27,26 +27,20 @@ export default function HomePage() {
     setIsCreating(true);
 
     try {
-      // 1. Create Room
-      const roomRes = await fetch('/api/rooms', { method: 'POST' });
-      const room = await roomRes.json();
-
-      if (!roomRes.ok) throw new Error(room.error || 'Failed to create room');
-
-      // 2. Add Host Player
-      const playerRes = await fetch('/api/players', {
+      // Create Room + Host Player atomically in one transaction
+      const roomRes = await fetch('/api/rooms', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: playerName, roomId: room.id }),
+        body: JSON.stringify({ username: playerName.trim() }),
       });
-      const playerData = await playerRes.json();
+      const data = await roomRes.json();
 
-      if (!playerRes.ok) throw new Error(playerData.error || 'Failed to join room');
+      if (!roomRes.ok) throw new Error(data.error || 'Failed to create room');
 
       // Store player in session storage
-      sessionStorage.setItem('typeRacePlayer', JSON.stringify(playerData.player));
+      sessionStorage.setItem('typeRacePlayer', JSON.stringify(data.player));
 
-      router.push(`/room/${room.code}`);
+      router.push(`/room/${data.roomId}`);
     } catch (err: unknown) {
       console.error(err);
       setError(err instanceof Error ? err.message : 'Something went wrong');

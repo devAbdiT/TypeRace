@@ -18,6 +18,8 @@ export interface Room {
   code: string;
   paragraph: string;
   status: RoomStatus;
+  hostId?: string | null;
+  startedAt?: string | Date | null;
   createdAt: string | Date;
   updatedAt: string | Date;
   players: Player[];

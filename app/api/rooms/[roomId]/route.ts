@@ -1,17 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 
-// GET /api/rooms/[roomId] - Fetch room state
+// GET /api/rooms/[roomId] - Fetch room state and all players
 export async function GET(
-  req: NextRequest,
+  _req: NextRequest,
   { params }: { params: Promise<{ roomId: string }> }
 ) {
   try {
     const { roomId } = await params;
+    const normalizedId = roomId.trim();
+
+    if (!normalizedId) {
+      return NextResponse.json({ error: 'Room ID is required' }, { status: 400 });
+    }
 
     const room = await db.room.findFirst({
       where: {
-        OR: [{ id: roomId }, { code: roomId.toUpperCase() }],
+        OR: [
+          { id: normalizedId },
+          { id: normalizedId.toUpperCase() },
+          { code: normalizedId.toUpperCase() },
+        ],
       },
       include: {
         players: {

@@ -523,10 +523,6 @@ export type EnumPlayerStatusFieldUpdateOperationsInput = {
   set?: $Enums.PlayerStatus
 }
 
-export type NullableDateTimeFieldUpdateOperationsInput = {
-  set?: Date | string | null
-}
-
 export type PlayerCreateWithoutRoomInput = {
   id?: string
   name: string

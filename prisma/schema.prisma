@@ -27,6 +27,8 @@ model Room {
   code      String     @unique
   paragraph String
   status    RoomStatus @default(WAITING)
+  hostId    String?
+  startedAt DateTime?
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
   players   Player[]
