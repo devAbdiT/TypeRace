@@ -10,4 +10,5 @@
  */
 export type * from './models/Room'
 export type * from './models/Player'
+export type * from './models/Score'
 export type * from './commonInputTypes'

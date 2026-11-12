@@ -15,4 +15,7 @@ export const db =
   globalForPrisma.prisma ??
   new PrismaClient(adapter ? { adapter } : ({} as unknown as { adapter: PrismaPg }));
 
+export const prisma = db;
+export default db;
+
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = db;

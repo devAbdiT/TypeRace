@@ -52,7 +52,8 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   Room: 'Room',
-  Player: 'Player'
+  Player: 'Player',
+  Score: 'Score'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -78,6 +79,7 @@ export const RoomScalarFieldEnum = {
   status: 'status',
   hostId: 'hostId',
   startedAt: 'startedAt',
+  finishedAt: 'finishedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -92,12 +94,28 @@ export const PlayerScalarFieldEnum = {
   progress: 'progress',
   wpm: 'wpm',
   accuracy: 'accuracy',
+  errors: 'errors',
+  rank: 'rank',
   status: 'status',
   finishedAt: 'finishedAt',
   joinedAt: 'joinedAt'
 } as const
 
 export type PlayerScalarFieldEnum = (typeof PlayerScalarFieldEnum)[keyof typeof PlayerScalarFieldEnum]
+
+
+export const ScoreScalarFieldEnum = {
+  id: 'id',
+  username: 'username',
+  wpm: 'wpm',
+  accuracy: 'accuracy',
+  errors: 'errors',
+  paragraphLength: 'paragraphLength',
+  timeTaken: 'timeTaken',
+  createdAt: 'createdAt'
+} as const
+
+export type ScoreScalarFieldEnum = (typeof ScoreScalarFieldEnum)[keyof typeof ScoreScalarFieldEnum]
 
 
 export const SortOrder = {

@@ -8,6 +8,8 @@ export interface Player {
   progress: number; // 0 to 100
   wpm: number;
   accuracy: number;
+  errors?: number;
+  rank?: number | null;
   status: PlayerStatus;
   finishedAt?: string | Date | null;
   joinedAt: string | Date;
@@ -20,9 +22,21 @@ export interface Room {
   status: RoomStatus;
   hostId?: string | null;
   startedAt?: string | Date | null;
+  finishedAt?: string | Date | null;
   createdAt: string | Date;
   updatedAt: string | Date;
   players: Player[];
+}
+
+export interface Score {
+  id: string;
+  username: string;
+  wpm: number;
+  accuracy: number;
+  errors: number;
+  paragraphLength: number;
+  timeTaken: number;
+  createdAt: string | Date;
 }
 
 export interface ProgressUpdatePayload {

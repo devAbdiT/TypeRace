@@ -51,3 +51,8 @@ export type Room = Prisma.RoomModel
  * 
  */
 export type Player = Prisma.PlayerModel
+/**
+ * Model Score
+ * 
+ */
+export type Score = Prisma.ScoreModel
