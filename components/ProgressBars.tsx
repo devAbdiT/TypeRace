@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { getPusherClient } from '@/lib/pusher';
 import { Player } from '@/types';
-import { Trophy } from 'lucide-react';
+import { Trophy, Zap } from 'lucide-react';
 
 interface ProgressBarsProps {
   roomId: string;
@@ -27,18 +27,30 @@ interface FinishedPayload {
   finishedAt: string;
 }
 
+// Each player gets a stable color based on their position in the initial list
+const PLAYER_COLORS = [
+  { bar: 'from-blue-500 to-blue-400',   ring: 'ring-blue-500',   text: 'text-blue-400'   },
+  { bar: 'from-green-500 to-emerald-400', ring: 'ring-green-500', text: 'text-green-400' },
+  { bar: 'from-purple-500 to-violet-400', ring: 'ring-purple-500', text: 'text-purple-400' },
+  { bar: 'from-orange-500 to-amber-400',  ring: 'ring-orange-500', text: 'text-orange-400' },
+  { bar: 'from-pink-500 to-rose-400',     ring: 'ring-pink-500',   text: 'text-pink-400'   },
+  { bar: 'from-yellow-500 to-yellow-400', ring: 'ring-yellow-500', text: 'text-yellow-400' },
+  { bar: 'from-red-500 to-red-400',       ring: 'ring-red-500',    text: 'text-red-400'    },
+  { bar: 'from-cyan-500 to-cyan-400',     ring: 'ring-cyan-500',   text: 'text-cyan-400'   },
+];
+
 export default function ProgressBars({
   roomId,
   initialPlayers,
   currentPlayerId,
 }: ProgressBarsProps) {
-  // Stores Pusher-sourced partial updates keyed by playerId.
-  // We derive the display list in render by merging initialPlayers with this map —
-  // no refs, no sync setState in effect body, no useMemo with stale deps.
   const [overrides, setOverrides] = useState<Record<string, Partial<Player>>>({});
 
-  // Merge initialPlayers (from parent HTTP fetch) with live Pusher overrides.
-  // This runs during render — purely derived, no extra state or effect needed.
+  // Stable color map keyed by playerId (preserves colors as players join/leave)
+  const colorMap = Object.fromEntries(
+    initialPlayers.map((p, i) => [p.id, PLAYER_COLORS[i % PLAYER_COLORS.length]])
+  );
+
   const players = initialPlayers.map((p) => ({
     ...p,
     ...(overrides[p.id] ?? {}),
@@ -47,13 +59,9 @@ export default function ProgressBars({
   useEffect(() => {
     if (!roomId) return;
 
-    const channelName = `room-${roomId}`;
     const pusher = getPusherClient();
-    const channel = pusher.subscribe(channelName);
+    const channel = pusher.subscribe(`room-${roomId}`);
 
-    // All setOverrides calls are inside Pusher event callbacks —
-    // they fire asynchronously (not synchronously in the effect body),
-    // so the react-hooks/set-state-in-effect rule is not triggered.
     const handleProgressUpdate = (payload: ProgressPayload) => {
       setOverrides((prev) => ({
         ...prev,
@@ -80,13 +88,7 @@ export default function ProgressBars({
     };
 
     const handlePlayerJoined = (newPlayer: Player) => {
-      // Parent room page already adds the player to initialPlayers via its own
-      // Pusher subscription, so we only need to prime an empty override entry
-      // so the merge loop picks them up on the next initialPlayers update.
-      setOverrides((prev) => ({
-        ...prev,
-        [newPlayer.id]: prev[newPlayer.id] ?? {},
-      }));
+      setOverrides((prev) => ({ ...prev, [newPlayer.id]: prev[newPlayer.id] ?? {} }));
     };
 
     channel.bind('progress-update', handleProgressUpdate);
@@ -97,80 +99,77 @@ export default function ProgressBars({
       channel.unbind('progress-update', handleProgressUpdate);
       channel.unbind('player-finished', handlePlayerFinished);
       channel.unbind('player-joined', handlePlayerJoined);
-      pusher.unsubscribe(channelName);
+      pusher.unsubscribe(`room-${roomId}`);
     };
   }, [roomId]);
 
+  // Sort: finished first (by rank), then by progress desc
   const sorted = [...players].sort((a, b) => {
     if (a.status === 'FINISHED' && b.status !== 'FINISHED') return -1;
     if (b.status === 'FINISHED' && a.status !== 'FINISHED') return 1;
     return b.progress - a.progress;
   });
 
+  // The player in front is the leader (index 0 after sort)
+  const leaderId = sorted[0]?.id;
+
   return (
-    <div className="w-full space-y-3">
-      {sorted.map((player, idx) => {
+    <div className="w-full space-y-2">
+      {sorted.map((player) => {
         const isCurrent = player.id === currentPlayerId;
+        const isLeader = player.id === leaderId && player.progress > 0;
         const isFinished = player.status === 'FINISHED' || player.progress >= 100;
+        const colors = colorMap[player.id] ?? PLAYER_COLORS[0];
 
         return (
           <div
             key={player.id}
-            className={`p-4 rounded-xl border transition-all duration-300 ${
+            className={`p-3.5 rounded-xl border transition-all duration-300 ${
               isCurrent
-                ? 'bg-slate-900/90 border-cyan-500/50 shadow-lg shadow-cyan-500/5'
-                : 'bg-slate-950/60 border-slate-800/80'
+                ? `bg-[#1A1A1A] border-[#2A2A2A] ring-2 ${colors.ring} ring-offset-1 ring-offset-[#0F0F0F]`
+                : 'bg-[#1A1A1A] border-[#2A2A2A]'
             }`}
           >
-            <div className="flex justify-between items-center mb-2 font-mono text-sm">
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-500 w-5 text-center">
-                  {isFinished ? (
-                    <Trophy className="w-3.5 h-3.5 text-amber-400 inline" />
-                  ) : (
-                    `#${idx + 1}`
-                  )}
-                </span>
+            {/* Name row */}
+            <div className="flex items-center justify-between mb-2 font-mono text-xs">
+              <div className="flex items-center gap-2 min-w-0">
+                {/* Leader badge */}
+                {isLeader && !isFinished && (
+                  <span className="leader-bounce text-yellow-400" title="Leading!">
+                    <Zap className="w-3 h-3 inline" />
+                  </span>
+                )}
+                {isFinished && <Trophy className="w-3 h-3 text-amber-400 shrink-0" />}
+
                 <span
-                  className={`font-semibold ${isCurrent ? 'text-cyan-400' : 'text-slate-200'}`}
+                  className={`font-semibold truncate ${isCurrent ? colors.text : 'text-slate-200'}`}
                 >
                   {player.name}
-                  {isCurrent && (
-                    <span className="text-slate-500 font-normal"> (you)</span>
-                  )}
+                  {isCurrent && <span className="text-slate-500 font-normal ml-1">(you)</span>}
                 </span>
+
                 {isFinished && (
-                  <span className="px-2 py-0.5 text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-full">
-                    Finished 🏁
+                  <span className="shrink-0 px-1.5 py-0.5 text-[10px] font-bold bg-green-500/15 text-green-400 border border-green-500/30 rounded-full">
+                    Done
                   </span>
                 )}
               </div>
 
-              <div className="flex items-center gap-4 text-xs">
-                <span className="text-slate-400">
-                  WPM: <strong className="text-slate-100">{player.wpm}</strong>
-                </span>
-                <span className="text-slate-400">
-                  Acc:{' '}
-                  <strong className="text-slate-100">
-                    {Math.round(player.accuracy)}%
-                  </strong>
+              <div className="flex items-center gap-3 shrink-0 ml-2 text-slate-400">
+                <span><strong className="text-slate-200">{player.wpm}</strong> WPM</span>
+                <span className="hidden sm:inline">
+                  <strong className="text-slate-200">{Math.round(player.accuracy)}</strong>%
                 </span>
               </div>
             </div>
 
-            <div className="relative w-full h-3 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+            {/* Progress bar */}
+            <div className="relative w-full h-2 bg-[#0F0F0F] rounded-full overflow-hidden">
               <div
-                className={`h-full transition-all duration-300 ease-out rounded-full ${
-                  isFinished
-                    ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
-                    : isCurrent
-                      ? 'bg-gradient-to-r from-cyan-500 to-blue-500'
-                      : 'bg-gradient-to-r from-indigo-500 to-purple-500'
+                className={`h-full rounded-full bg-gradient-to-r transition-all duration-300 ease-out ${
+                  isFinished ? 'from-green-500 to-emerald-400' : colors.bar
                 }`}
-                style={{
-                  width: `${Math.min(100, Math.max(0, player.progress))}%`,
-                }}
+                style={{ width: `${Math.min(100, Math.max(0, player.progress))}%` }}
               />
             </div>
           </div>

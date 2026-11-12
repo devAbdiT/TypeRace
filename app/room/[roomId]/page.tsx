@@ -9,6 +9,8 @@ import TypingBox from '@/components/TypingBox';
 import ProgressBars from '@/components/ProgressBars';
 import Countdown from '@/components/Countdown';
 import PlayerCard from '@/components/PlayerCard';
+import MuteButton, { useMutedPreference } from '@/components/MuteButton';
+import FloatingLetters from '@/components/FloatingLetters';
 import { Keyboard, Copy, Check, Users, ArrowLeft, Play } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -26,6 +28,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
   });
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
+  const [muted] = useMutedPreference();
 
   // 1. Guard redirect + fetch room details
   useEffect(() => {
@@ -200,8 +203,8 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
 
   if (!room || !currentPlayer) {
     return (
-      <main className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center">
-        <div className="font-mono text-cyan-400 text-lg animate-pulse flex items-center gap-3">
+      <main className="min-h-screen bg-[#0F0F0F] text-slate-100 flex items-center justify-center">
+        <div className="font-mono text-blue-400 text-lg animate-pulse flex items-center gap-3">
           <Keyboard className="w-6 h-6 animate-bounce" /> Loading room...
         </div>
       </main>
@@ -209,48 +212,51 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
   }
 
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center p-4 md:p-8">
+    <main className="min-h-screen bg-[#0F0F0F] text-slate-100 flex flex-col items-center p-4 md:p-8 relative overflow-hidden">
+      <FloatingLetters />
+
       {/* Navigation & Header */}
-      <header className="w-full max-w-5xl flex justify-between items-center py-4 mb-6 border-b border-slate-800/80">
-        <Link href="/" className="flex items-center gap-2 font-mono text-sm text-slate-400 hover:text-white">
+      <header className="w-full max-w-6xl flex justify-between items-center py-4 mb-6 border-b border-[#2A2A2A] z-10">
+        <Link href="/" className="flex items-center gap-2 font-mono text-sm text-slate-400 hover:text-white transition-colors">
           <ArrowLeft className="w-4 h-4" /> Lobby
         </Link>
 
-        {/* Room Code Badge */}
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 font-mono">
-            <span className="text-xs text-slate-400 uppercase">Room:</span>
-            <span className="text-lg font-bold text-cyan-400 tracking-wider">{room.code}</span>
+        {/* Room Code Badge & Mute Button */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-[#1A1A1A] border border-[#2A2A2A] font-mono">
+            <span className="text-xs text-slate-400 uppercase hidden sm:inline">Room:</span>
+            <span className="text-sm sm:text-lg font-bold text-blue-400 tracking-wider">{room.code}</span>
           </div>
           <button
             onClick={copyRoomCode}
-            className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300 hover:text-cyan-400 transition-all duration-200"
+            className="p-2.5 rounded-xl bg-[#1A1A1A] border border-[#2A2A2A] hover:border-slate-600 text-slate-300 hover:text-blue-400 transition-all duration-200"
             title="Copy Room Code"
           >
             {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
           </button>
+          <MuteButton />
         </div>
       </header>
 
-      <div className="w-full max-w-4xl space-y-8">
+      <div className="w-full max-w-6xl space-y-8 z-10">
         {/* Waiting Lobby View */}
         {room.status === 'WAITING' && (
-          <div className="space-y-6">
-            <div className="p-6 md:p-8 rounded-2xl bg-slate-900/80 border border-slate-800 backdrop-blur-xl shadow-2xl space-y-6 text-center">
-              <div className="inline-flex p-4 rounded-full bg-cyan-950/60 border border-cyan-800/60 text-cyan-400 mb-2">
+          <div className="max-w-4xl mx-auto space-y-6">
+            <div className="p-6 md:p-8 rounded-2xl bg-[#1A1A1A] border border-[#2A2A2A] shadow-2xl space-y-6 text-center">
+              <div className="inline-flex p-4 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-400 mb-2">
                 <Users className="w-8 h-8" />
               </div>
               <h2 className="text-2xl md:text-3xl font-extrabold font-mono text-white">Waiting for Players</h2>
               <p className="text-slate-400 text-sm max-w-md mx-auto">
-                Share room code <strong className="text-cyan-400 font-mono">{room.code}</strong> with your friends to join the race.
+                Share room code <strong className="text-blue-400 font-mono">{room.code}</strong> with your friends to join the race.
               </p>
 
               <div className="flex justify-center pt-2">
                 <button
                   onClick={handleStartGame}
-                  className="flex items-center gap-2 px-8 py-4 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-bold font-mono text-lg hover:from-cyan-400 hover:to-blue-500 shadow-lg shadow-cyan-500/20 active:scale-[0.98] transition-all"
+                  className="flex items-center gap-2 px-8 py-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold font-mono text-lg shadow-lg shadow-blue-500/20 active:scale-[0.98] transition-all"
                 >
-                  <Play className="w-5 h-5 fill-slate-950" /> Start Race
+                  <Play className="w-5 h-5 fill-white" /> Start Race
                 </button>
               </div>
             </div>
@@ -269,23 +275,47 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
         )}
 
         {/* Countdown Phase */}
-        {room.status === 'COUNTDOWN' && <Countdown onComplete={handleCountdownComplete} />}
+        {room.status === 'COUNTDOWN' && (
+          <Countdown muted={muted} onComplete={handleCountdownComplete} />
+        )}
 
         {/* Active Race / In-Progress */}
         {(room.status === 'IN_PROGRESS' || room.status === 'FINISHED') && (
-          <div className="space-y-6">
-            <ProgressBars
-              roomId={room.id}
-              initialPlayers={room.players}
-              currentPlayerId={currentPlayer.id}
-            />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Main typing area */}
+            <div className="lg:col-span-8 space-y-6">
+              <TypingBox
+                paragraph={room.paragraph}
+                disabled={room.status !== 'IN_PROGRESS'}
+                muted={muted}
+                onProgress={handleTypingProgress}
+                onFinish={handleFinishRace}
+              />
 
-            <TypingBox
-              paragraph={room.paragraph}
-              disabled={room.status !== 'IN_PROGRESS'}
-              onProgress={handleTypingProgress}
-              onFinish={handleFinishRace}
-            />
+              {/* Mobile / tablet progress bars (below typing area) */}
+              <div className="lg:hidden space-y-2">
+                <h3 className="font-mono text-xs uppercase tracking-wider text-slate-400">
+                  Live Standings
+                </h3>
+                <ProgressBars
+                  roomId={room.id}
+                  initialPlayers={room.players}
+                  currentPlayerId={currentPlayer.id}
+                />
+              </div>
+            </div>
+
+            {/* Desktop sidebar progress bars */}
+            <aside className="hidden lg:block lg:col-span-4 space-y-2">
+              <h3 className="font-mono text-xs uppercase tracking-wider text-slate-400">
+                Live Standings
+              </h3>
+              <ProgressBars
+                roomId={room.id}
+                initialPlayers={room.players}
+                currentPlayerId={currentPlayer.id}
+              />
+            </aside>
           </div>
         )}
       </div>

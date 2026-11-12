@@ -7,6 +7,25 @@ export interface TypingBoxProps {
   onProgress: (progress: number, wpm: number) => void;
   onFinish: (wpm: number, errors: number, timeTaken: number) => void;
   disabled: boolean;
+  muted?: boolean;
+}
+
+// ─── Web Audio beeps ─────────────────────────────────────────────────────────
+function playBeep(frequency: number, duration: number) {
+  try {
+    const ctx = new AudioContext();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.1, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+    osc.start();
+    osc.stop(ctx.currentTime + duration);
+  } catch {
+    // Silently ignore — AudioContext may be blocked before user gesture
+  }
 }
 
 export default function TypingBox({
@@ -14,6 +33,7 @@ export default function TypingBox({
   onProgress,
   onFinish,
   disabled,
+  muted = false,
 }: TypingBoxProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [mistakes, setMistakes] = useState<Set<number>>(() => new Set());
@@ -22,193 +42,133 @@ export default function TypingBox({
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [pasteToast, setPasteToast] = useState(false);
 
-  // Refs keep mutable typing state fresh inside window event listeners and timers
-  // without re-binding listeners on every keystroke.
   const currentIndexRef = useRef(0);
   const mistakesRef = useRef<Set<number>>(new Set());
   const startTimeRef = useRef<number | null>(null);
   const isFinishedRef = useRef(false);
-
-  // Refs for latest callback props so timers/listeners always invoke fresh callbacks.
   const onProgressRef = useRef(onProgress);
   const onFinishRef = useRef(onFinish);
-
-  // Refs for throttle and toast timers so we can cancel pending timeouts cleanly.
   const progressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const latestProgressRef = useRef<{ progress: number; wpm: number }>({
-    progress: 0,
-    wpm: 0,
-  });
+  const latestProgressRef = useRef<{ progress: number; wpm: number }>({ progress: 0, wpm: 0 });
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
-    onProgressRef.current = onProgress;
-  }, [onProgress]);
+  useEffect(() => { onProgressRef.current = onProgress; }, [onProgress]);
+  useEffect(() => { onFinishRef.current = onFinish; }, [onFinish]);
 
-  useEffect(() => {
-    onFinishRef.current = onFinish;
-  }, [onFinish]);
-
-  // 1. Keystroke handling (keydown)
+  // Keystroke handling
   useEffect(() => {
     if (disabled || !paragraph) return;
 
-    const calculateLiveWpm = (charsTyped: number, startedAt: number) => {
-      const elapsedMinutes = (Date.now() - startedAt) / 60000;
-      if (elapsedMinutes <= 0) return 0;
-      return Math.round(charsTyped / 5 / elapsedMinutes);
+    const calcWpm = (chars: number, startedAt: number) => {
+      const mins = (Date.now() - startedAt) / 60000;
+      return mins > 0 ? Math.round(chars / 5 / mins) : 0;
     };
 
-    const scheduleThrottledProgress = (progress: number, wpm: number) => {
+    const scheduleProgress = (progress: number, wpm: number) => {
       latestProgressRef.current = { progress, wpm };
       if (progressTimerRef.current) return;
-
       progressTimerRef.current = setTimeout(() => {
         progressTimerRef.current = null;
-        if (!isFinishedRef.current) {
-          onProgressRef.current(
-            latestProgressRef.current.progress,
-            latestProgressRef.current.wpm
-          );
-        }
+        if (!isFinishedRef.current)
+          onProgressRef.current(latestProgressRef.current.progress, latestProgressRef.current.wpm);
       }, 200);
     };
 
-    const handleKeyDown = (event: KeyboardEvent) => {
+    const handleKeyDown = (e: KeyboardEvent) => {
       if (isFinishedRef.current) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key !== 'Backspace' && e.key.length !== 1) return;
+      if (e.key === ' ' || e.key === 'Backspace') e.preventDefault();
 
-      // Ignore browser/OS shortcuts (Ctrl+V, Cmd+R, Alt+Tab, etc.)
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
-
-      // Ignore non-character control keys other than Backspace
-      if (event.key !== 'Backspace' && event.key.length !== 1) return;
-
-      // Prevent Spacebar or Backspace from scrolling/navigating the page
-      if (event.key === ' ' || event.key === 'Backspace') {
-        event.preventDefault();
-      }
-
-      if (event.key === 'Backspace') {
+      if (e.key === 'Backspace') {
         if (currentIndexRef.current === 0) return;
-
-        const prevIndex = currentIndexRef.current - 1;
-        currentIndexRef.current = prevIndex;
-
-        const nextMistakes = new Set(mistakesRef.current);
-        nextMistakes.delete(prevIndex);
-        mistakesRef.current = nextMistakes;
-
-        setCurrentIndex(prevIndex);
-        setMistakes(nextMistakes);
-
-        const progress = (prevIndex / paragraph.length) * 100;
-        const wpm = startTimeRef.current
-          ? calculateLiveWpm(prevIndex, startTimeRef.current)
-          : 0;
-        scheduleThrottledProgress(progress, wpm);
+        const prev = currentIndexRef.current - 1;
+        currentIndexRef.current = prev;
+        const next = new Set(mistakesRef.current);
+        next.delete(prev);
+        mistakesRef.current = next;
+        setCurrentIndex(prev);
+        setMistakes(next);
+        const prog = (prev / paragraph.length) * 100;
+        scheduleProgress(prog, startTimeRef.current ? calcWpm(prev, startTimeRef.current) : 0);
         return;
       }
 
-      // First printable keystroke starts the clock
-      let activeStartTime = startTimeRef.current;
-      if (activeStartTime === null) {
-        activeStartTime = Date.now();
-        startTimeRef.current = activeStartTime;
-        setStartTime(activeStartTime);
+      let t = startTimeRef.current;
+      if (t === null) {
+        t = Date.now();
+        startTimeRef.current = t;
+        setStartTime(t);
       }
 
       const idx = currentIndexRef.current;
       if (idx >= paragraph.length) return;
 
-      const isCorrect = event.key === paragraph[idx];
+      const correct = e.key === paragraph[idx];
       let nextMistakes = mistakesRef.current;
-      if (!isCorrect) {
+
+      if (!correct) {
         nextMistakes = new Set(mistakesRef.current);
         nextMistakes.add(idx);
         mistakesRef.current = nextMistakes;
         setMistakes(nextMistakes);
+        if (!muted) playBeep(200, 0.1);
+      } else {
+        if (!muted) playBeep(800, 0.05);
       }
 
-      const nextIndex = idx + 1;
-      currentIndexRef.current = nextIndex;
-      setCurrentIndex(nextIndex);
+      const nextIdx = idx + 1;
+      currentIndexRef.current = nextIdx;
+      setCurrentIndex(nextIdx);
 
-      const progress = (nextIndex / paragraph.length) * 100;
-      const wpm = calculateLiveWpm(nextIndex, activeStartTime);
+      const progress = (nextIdx / paragraph.length) * 100;
+      const wpm = calcWpm(nextIdx, t);
 
-      if (nextIndex === paragraph.length) {
+      if (nextIdx === paragraph.length) {
         isFinishedRef.current = true;
-        if (progressTimerRef.current) {
-          clearTimeout(progressTimerRef.current);
-          progressTimerRef.current = null;
-        }
-
-        const timeTaken = Number(
-          ((Date.now() - activeStartTime) / 1000).toFixed(2)
-        );
-        const safeMinutes = Math.max(timeTaken / 60, 1 / 60);
-        const finalWpm = Math.round(nextIndex / 5 / safeMinutes);
-
+        if (progressTimerRef.current) { clearTimeout(progressTimerRef.current); progressTimerRef.current = null; }
+        const timeTaken = Number(((Date.now() - t) / 1000).toFixed(2));
+        const finalWpm = Math.round(nextIdx / 5 / Math.max(timeTaken / 60, 1 / 60));
         setCurrentWpm(finalWpm);
         setElapsedSeconds(Math.floor(timeTaken));
         onProgressRef.current(100, finalWpm);
         onFinishRef.current(finalWpm, nextMistakes.size, timeTaken);
+        if (!muted) playBeep(1200, 0.3);
         return;
       }
 
-      scheduleThrottledProgress(progress, wpm);
+      scheduleProgress(progress, wpm);
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [paragraph, disabled]);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [paragraph, disabled, muted]);
 
-  // 2. Update live WPM and elapsed time every 1000ms while typing
+  // Live WPM ticker
   useEffect(() => {
-    const isFinished = currentIndex >= paragraph.length;
-    if (disabled || startTime === null || isFinished) return;
-
-    const interval = setInterval(() => {
-      const elapsedMs = Date.now() - startTime;
-      const elapsedMinutes = elapsedMs / 60000;
-      const wpm =
-        elapsedMinutes > 0
-          ? Math.round(currentIndexRef.current / 5 / elapsedMinutes)
-          : 0;
-
-      setCurrentWpm(wpm);
-      setElapsedSeconds(Math.floor(elapsedMs / 1000));
+    if (disabled || startTime === null || currentIndex >= paragraph.length) return;
+    const id = setInterval(() => {
+      const mins = (Date.now() - startTime) / 60000;
+      setCurrentWpm(mins > 0 ? Math.round(currentIndexRef.current / 5 / mins) : 0);
+      setElapsedSeconds(Math.floor((Date.now() - startTime) / 1000));
     }, 1000);
-
-    return () => clearInterval(interval);
+    return () => clearInterval(id);
   }, [startTime, disabled, currentIndex, paragraph.length]);
 
-  // 3. Block pasting anywhere while racing and show toast warning
+  // Paste blocker
   useEffect(() => {
     if (disabled) return;
-
-    const handlePaste = (event: ClipboardEvent) => {
-      event.preventDefault();
+    const handlePaste = (e: ClipboardEvent) => {
+      e.preventDefault();
       setPasteToast(true);
-
-      if (toastTimerRef.current) {
-        clearTimeout(toastTimerRef.current);
-      }
-      toastTimerRef.current = setTimeout(() => {
-        setPasteToast(false);
-        toastTimerRef.current = null;
-      }, 2500);
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = setTimeout(() => { setPasteToast(false); toastTimerRef.current = null; }, 2500);
     };
-
     window.addEventListener('paste', handlePaste);
-    return () => {
-      window.removeEventListener('paste', handlePaste);
-    };
+    return () => window.removeEventListener('paste', handlePaste);
   }, [disabled]);
 
-  // 4. Clean up any active timers on unmount
+  // Cleanup on unmount
   useEffect(() => {
     return () => {
       if (progressTimerRef.current) clearTimeout(progressTimerRef.current);
@@ -217,65 +177,70 @@ export default function TypingBox({
   }, []);
 
   const isFinished = currentIndex >= paragraph.length;
+  const accuracy = currentIndex > 0
+    ? Math.round(((currentIndex - mistakes.size) / currentIndex) * 100)
+    : 100;
 
   return (
-    <div className="w-full space-y-4 relative">
-      {/* Paste-blocked toast */}
+    <div className="w-full space-y-3 relative">
+      {/* Paste toast */}
       {pasteToast && (
         <div
           role="alert"
-          className="fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl bg-rose-950/95 border border-rose-500/60 text-rose-100 font-mono text-sm shadow-2xl animate-bounce"
+          className="fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl bg-red-950/95 border border-red-500/60 text-red-100 font-mono text-sm shadow-2xl animate-bounce"
         >
           No pasting allowed! 😄
         </div>
       )}
 
-      {/* Paragraph character display */}
+      {/* Paragraph display */}
       <div
         tabIndex={0}
         onPaste={(e) => e.preventDefault()}
-        className="p-6 md:p-8 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl backdrop-blur-md min-h-[140px] text-lg md:text-xl font-mono leading-relaxed tracking-wide select-none outline-none focus:border-cyan-500/50"
+        className="p-5 md:p-7 rounded-2xl border border-[#2A2A2A] bg-[#1A1A1A] shadow-xl min-h-[130px] text-lg md:text-xl leading-relaxed tracking-wide select-none outline-none focus:border-blue-500/50"
+        style={{ fontFamily: 'var(--font-jetbrains-mono, monospace)' }}
       >
         {paragraph.split('').map((char, index) => {
-          let charClass = 'text-gray-500';
-
+          const isCursor = index === currentIndex && !disabled && !isFinished;
           if (index < currentIndex) {
-            charClass = mistakes.has(index)
-              ? 'text-red-400 bg-red-950/40 rounded-xs'
-              : 'text-green-400';
-          } else if (index === currentIndex && !disabled && !isFinished) {
-            charClass = 'bg-blue-500 text-white rounded-xs';
+            return mistakes.has(index)
+              ? <span key={index} className="text-red-400 underline decoration-red-500 decoration-2">{char}</span>
+              : <span key={index} className="text-green-400">{char}</span>;
           }
-
-          return (
-            <span key={index} className={charClass}>
-              {char}
-            </span>
-          );
+          if (isCursor) {
+            return (
+              <span key={index} className="relative">
+                <span className="absolute -left-[1px] top-0 bottom-0 w-0.5 bg-blue-400 typing-cursor" />
+                <span className="text-slate-300">{char}</span>
+              </span>
+            );
+          }
+          return <span key={index} className="text-slate-500">{char}</span>;
         })}
       </div>
 
-      {/* Live typing telemetry */}
-      <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5 rounded-xl bg-slate-950/90 border border-slate-800 font-mono text-sm">
-        <div className="flex items-center gap-6">
-          <span className="text-slate-300">
-            ⏱️ <strong className="text-white">{elapsedSeconds}s</strong>
-          </span>
-          <span className="text-slate-300">
-            ⚡ <strong className="text-cyan-400">{currentWpm} WPM</strong>
-          </span>
-          <span className="text-slate-300">
-            ❌ <strong className="text-rose-400">{mistakes.size} errors</strong>
-          </span>
-        </div>
-
-        <span className="text-xs text-slate-400">
-          {disabled
-            ? 'Waiting for race to start...'
-            : isFinished
-              ? 'Finished!'
-              : 'Just start typing — no input box needed'}
+      {/* Stats pills */}
+      <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
+        <span className="px-3 py-1.5 rounded-full bg-[#1A1A1A] border border-[#2A2A2A] text-slate-300">
+          ⏱️ <strong className="text-white">{elapsedSeconds}s</strong>
         </span>
+        <span className="px-3 py-1.5 rounded-full bg-[#1A1A1A] border border-[#2A2A2A] text-slate-300">
+          ⚡ <strong className="text-blue-400">{currentWpm} WPM</strong>
+        </span>
+        <span className="px-3 py-1.5 rounded-full bg-[#1A1A1A] border border-[#2A2A2A] text-slate-300">
+          🎯 <strong className="text-green-400">{accuracy}%</strong>
+        </span>
+        <span className="px-3 py-1.5 rounded-full bg-[#1A1A1A] border border-[#2A2A2A] text-slate-300">
+          ❌ <strong className="text-red-400">{mistakes.size}</strong>
+        </span>
+        {!disabled && !isFinished && (
+          <span className="ml-auto text-slate-600 italic">
+            just start typing…
+          </span>
+        )}
+        {isFinished && (
+          <span className="ml-auto text-green-400 font-semibold">Finished! 🏁</span>
+        )}
       </div>
     </div>
   );

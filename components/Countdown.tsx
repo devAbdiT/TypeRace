@@ -1,36 +1,92 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 
 interface CountdownProps {
   seconds?: number;
   onComplete: () => void;
+  muted?: boolean;
 }
 
-export default function Countdown({ seconds = 3, onComplete }: CountdownProps) {
+function playBeep(frequency: number, duration: number) {
+  try {
+    const ctx = new AudioContext();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+    osc.start();
+    osc.stop(ctx.currentTime + duration);
+  } catch {
+    // AudioContext may be blocked before a user gesture — silent fail
+  }
+}
+
+export default function Countdown({
+  seconds = 3,
+  onComplete,
+  muted = false,
+}: CountdownProps) {
   const [count, setCount] = useState(seconds);
+  // key forces re-mount of the animated div each second so the CSS animation replays
+  const [animKey, setAnimKey] = useState(0);
+  const stableOnComplete = useRef(onComplete);
+  useEffect(() => {
+    stableOnComplete.current = onComplete;
+  }, [onComplete]);
 
   useEffect(() => {
-    if (count <= 0) {
-      onComplete();
+    if (count < 0) {
+      stableOnComplete.current();
       return;
     }
 
-    const timer = setTimeout(() => {
-      setCount((prev) => prev - 1);
-    }, 1000);
+    if (!muted) {
+      if (count > 0) playBeep(440 + count * 80, 0.12);
+      else playBeep(880, 0.25); // "GO!" tone
+    }
 
-    return () => clearTimeout(timer);
-  }, [count, onComplete]);
+    if (count === 0) {
+      // let "GO!" display for one tick then fire onComplete
+      const t = setTimeout(() => {
+        setCount((c) => c - 1);
+      }, 800);
+      return () => clearTimeout(t);
+    }
+
+    const t = setTimeout(() => {
+      setCount((c) => c - 1);
+      setAnimKey((k) => k + 1);
+    }, 1000);
+    return () => clearTimeout(t);
+  }, [count, muted]);
+
+  const isGo = count === 0;
 
   return (
-    <div className="flex flex-col items-center justify-center py-6 animate-pulse">
-      <div className="text-6xl md:text-8xl font-black font-mono text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-teal-300 to-emerald-400">
-        {count > 0 ? count : 'GO!'}
+    // Full-screen overlay with backdrop blur
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#0F0F0F]/80 backdrop-blur-sm">
+      <div
+        key={animKey}
+        className="animate-count-pop text-center select-none"
+      >
+        {isGo ? (
+          <div className="text-7xl md:text-9xl font-black font-mono text-green-400 drop-shadow-[0_0_40px_rgba(16,185,129,0.6)]">
+            GO!
+          </div>
+        ) : (
+          <div className="text-8xl md:text-[160px] font-black font-mono text-blue-400 drop-shadow-[0_0_60px_rgba(59,130,246,0.5)]">
+            {count}
+          </div>
+        )}
+
+        <p className="mt-4 font-mono text-sm uppercase tracking-widest text-slate-400">
+          {isGo ? 'Race started!' : 'Get ready to type…'}
+        </p>
       </div>
-      <p className="text-slate-400 mt-2 font-mono text-sm uppercase tracking-widest">
-        {count > 0 ? 'Get ready to type...' : 'Race Started!'}
-      </p>
     </div>
   );
 }
