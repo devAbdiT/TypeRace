@@ -36,18 +36,21 @@ model Room {
 }
 
 model Player {
-  id         String       @id @default(cuid())
-  name       String
-  roomId     String
-  room       Room         @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  progress   Float        @default(0)
-  wpm        Int          @default(0)
-  accuracy   Float        @default(100)
-  errors     Int          @default(0)
-  rank       Int?
-  status     PlayerStatus @default(WAITING)
-  finishedAt DateTime?
-  joinedAt   DateTime     @default(now())
+  id             String       @id @default(cuid())
+  name           String
+  roomId         String
+  room           Room         @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  progress       Float        @default(0)
+  wpm            Int          @default(0)
+  accuracy       Float        @default(100)
+  errors         Int          @default(0)
+  rank           Int?
+  flagged        Boolean      @default(false)
+  serverWpm      Int?
+  serverAccuracy Float?
+  status         PlayerStatus @default(WAITING)
+  finishedAt     DateTime?
+  joinedAt       DateTime     @default(now())
 }
 
 model Score {
@@ -58,5 +61,6 @@ model Score {
   errors          Int
   paragraphLength Int
   timeTaken       Float
+  flagged         Boolean  @default(false)
   createdAt       DateTime @default(now())
 }

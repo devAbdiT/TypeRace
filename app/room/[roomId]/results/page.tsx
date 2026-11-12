@@ -147,13 +147,14 @@ export default function ResultsPage({
             <tbody className="divide-y divide-slate-800/60 font-mono text-sm">
               {sortedPlayers.map((player, index) => {
                 const isCurrent = player.id === currentPlayer?.id;
-                // Accuracy from paragraph length vs errors (errors field may be 0 if not set)
                 const errors = player.errors ?? 0;
-                const paragraphLen = room.paragraph.length;
-                const accuracy =
-                  paragraphLen > 0
-                    ? (((paragraphLen - errors) / paragraphLen) * 100).toFixed(1)
-                    : player.accuracy.toFixed(1);
+                const displayWpm = player.serverWpm ?? player.wpm;
+                const displayAccuracy =
+                  player.serverAccuracy !== null && player.serverAccuracy !== undefined
+                    ? player.serverAccuracy.toFixed(1)
+                    : room.paragraph.length > 0
+                      ? (((room.paragraph.length - errors) / room.paragraph.length) * 100).toFixed(1)
+                      : player.accuracy.toFixed(1);
 
                 // Time taken: derived from finishedAt - room.startedAt if available
                 let timeTaken = '—';
@@ -186,11 +187,16 @@ export default function ResultsPage({
                       {isCurrent && (
                         <span className="ml-2 text-xs text-cyan-400 font-normal">(you)</span>
                       )}
+                      {player.flagged && (
+                        <span className="ml-2 px-1.5 py-0.5 text-[10px] rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                          Flagged
+                        </span>
+                      )}
                     </td>
                     <td className="py-4 px-4 text-right font-bold text-cyan-400">
-                      {player.wpm}
+                      {displayWpm}
                     </td>
-                    <td className="py-4 px-4 text-right text-teal-300">{accuracy}%</td>
+                    <td className="py-4 px-4 text-right text-teal-300">{displayAccuracy}%</td>
                     <td className="py-4 px-4 text-right text-rose-400 hidden sm:table-cell">
                       {errors}
                     </td>

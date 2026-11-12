@@ -28,6 +28,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
   });
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
+  const [verificationError, setVerificationError] = useState('');
   const [muted] = useMutedPreference();
 
   // 1. Guard redirect + fetch room details
@@ -100,10 +101,24 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
       });
     });
 
-    // Game Over Event -> Redirect to results
-    channel.bind('game-over', () => {
-      router.push(`/room/${roomId}/results`);
+    // Race Started Event -> Start Countdown on all clients
+    channel.bind('race-started', (payload: { startedAt?: string }) => {
+      setRoom((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          status: 'COUNTDOWN',
+          startedAt: payload.startedAt ?? new Date().toISOString(),
+        };
+      });
     });
+
+    // Game Over / Race Finished Event -> Redirect to results
+    const handleRaceOver = () => {
+      router.push(`/room/${roomId}/results`);
+    };
+    channel.bind('game-over', handleRaceOver);
+    channel.bind('race-finished', handleRaceOver);
 
     return () => {
       channel.unbind_all();
@@ -130,9 +145,35 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
     [room, currentPlayer]
   );
 
-  const handleStartGame = () => {
-    if (!room) return;
-    setRoom((prev) => (prev ? { ...prev, status: 'COUNTDOWN' } : null));
+  const handleStartGame = async () => {
+    if (!room || !currentPlayer) return;
+    setVerificationError('');
+
+    try {
+      const res = await fetch(`/api/rooms/${room.id}/start`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hostId: currentPlayer.id }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setVerificationError(data.error || 'Failed to start race');
+        return;
+      }
+
+      setRoom((prev) =>
+        prev
+          ? {
+              ...prev,
+              status: 'COUNTDOWN',
+              startedAt: data.startedAt ?? new Date().toISOString(),
+            }
+          : null
+      );
+    } catch (e) {
+      console.error(e);
+      setVerificationError('Failed to start race');
+    }
   };
 
   const handleCountdownComplete = useCallback(() => {
@@ -142,28 +183,35 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
   const handleFinishRace = useCallback(
     async (finalWpm: number, errors: number) => {
       if (!room || !currentPlayer) return;
-
-      confetti({
-        particleCount: 100,
-        spread: 70,
-        origin: { y: 0.6 },
-      });
-
-      const accuracy =
-        room.paragraph.length > 0
-          ? Math.max(0, ((room.paragraph.length - errors) / room.paragraph.length) * 100)
-          : 100;
+      setVerificationError('');
 
       try {
-        await fetch('/api/finish', {
+        const res = await fetch('/api/finish', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             playerId: currentPlayer.id,
             roomId: room.id,
             wpm: finalWpm,
-            accuracy,
+            errors,
           }),
+        });
+        const data = await res.json();
+
+        if (res.status === 422) {
+          setVerificationError('Result could not be verified');
+          return;
+        }
+
+        if (!res.ok) {
+          setVerificationError(data.error || 'Failed to record result');
+          return;
+        }
+
+        confetti({
+          particleCount: 100,
+          spread: 70,
+          origin: { y: 0.6 },
         });
 
         // Navigate to results
@@ -172,6 +220,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
         }, 1500);
       } catch (e) {
         console.error(e);
+        setVerificationError('Failed to record result');
       }
     },
     [room, currentPlayer, roomId, router]
@@ -239,6 +288,15 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
       </header>
 
       <div className="w-full max-w-6xl space-y-8 z-10">
+        {verificationError && (
+          <div
+            role="alert"
+            className="p-4 rounded-xl bg-red-950/60 border border-red-500/50 text-red-200 font-mono text-sm text-center"
+          >
+            {verificationError}
+          </div>
+        )}
+
         {/* Waiting Lobby View */}
         {room.status === 'WAITING' && (
           <div className="max-w-4xl mx-auto space-y-6">

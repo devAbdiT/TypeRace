@@ -32,6 +32,8 @@ export type PlayerAvgAggregateOutputType = {
   accuracy: number | null
   errors: number | null
   rank: number | null
+  serverWpm: number | null
+  serverAccuracy: number | null
 }
 
 export type PlayerSumAggregateOutputType = {
@@ -40,6 +42,8 @@ export type PlayerSumAggregateOutputType = {
   accuracy: number | null
   errors: number | null
   rank: number | null
+  serverWpm: number | null
+  serverAccuracy: number | null
 }
 
 export type PlayerMinAggregateOutputType = {
@@ -51,6 +55,9 @@ export type PlayerMinAggregateOutputType = {
   accuracy: number | null
   errors: number | null
   rank: number | null
+  flagged: boolean | null
+  serverWpm: number | null
+  serverAccuracy: number | null
   status: $Enums.PlayerStatus | null
   finishedAt: Date | null
   joinedAt: Date | null
@@ -65,6 +72,9 @@ export type PlayerMaxAggregateOutputType = {
   accuracy: number | null
   errors: number | null
   rank: number | null
+  flagged: boolean | null
+  serverWpm: number | null
+  serverAccuracy: number | null
   status: $Enums.PlayerStatus | null
   finishedAt: Date | null
   joinedAt: Date | null
@@ -79,6 +89,9 @@ export type PlayerCountAggregateOutputType = {
   accuracy: number
   errors: number
   rank: number
+  flagged: number
+  serverWpm: number
+  serverAccuracy: number
   status: number
   finishedAt: number
   joinedAt: number
@@ -92,6 +105,8 @@ export type PlayerAvgAggregateInputType = {
   accuracy?: true
   errors?: true
   rank?: true
+  serverWpm?: true
+  serverAccuracy?: true
 }
 
 export type PlayerSumAggregateInputType = {
@@ -100,6 +115,8 @@ export type PlayerSumAggregateInputType = {
   accuracy?: true
   errors?: true
   rank?: true
+  serverWpm?: true
+  serverAccuracy?: true
 }
 
 export type PlayerMinAggregateInputType = {
@@ -111,6 +128,9 @@ export type PlayerMinAggregateInputType = {
   accuracy?: true
   errors?: true
   rank?: true
+  flagged?: true
+  serverWpm?: true
+  serverAccuracy?: true
   status?: true
   finishedAt?: true
   joinedAt?: true
@@ -125,6 +145,9 @@ export type PlayerMaxAggregateInputType = {
   accuracy?: true
   errors?: true
   rank?: true
+  flagged?: true
+  serverWpm?: true
+  serverAccuracy?: true
   status?: true
   finishedAt?: true
   joinedAt?: true
@@ -139,6 +162,9 @@ export type PlayerCountAggregateInputType = {
   accuracy?: true
   errors?: true
   rank?: true
+  flagged?: true
+  serverWpm?: true
+  serverAccuracy?: true
   status?: true
   finishedAt?: true
   joinedAt?: true
@@ -240,6 +266,9 @@ export type PlayerGroupByOutputType = {
   accuracy: number
   errors: number
   rank: number | null
+  flagged: boolean
+  serverWpm: number | null
+  serverAccuracy: number | null
   status: $Enums.PlayerStatus
   finishedAt: Date | null
   joinedAt: Date
@@ -277,6 +306,9 @@ export type PlayerWhereInput = {
   accuracy?: Prisma.FloatFilter<"Player"> | number
   errors?: Prisma.IntFilter<"Player"> | number
   rank?: Prisma.IntNullableFilter<"Player"> | number | null
+  flagged?: Prisma.BoolFilter<"Player"> | boolean
+  serverWpm?: Prisma.IntNullableFilter<"Player"> | number | null
+  serverAccuracy?: Prisma.FloatNullableFilter<"Player"> | number | null
   status?: Prisma.EnumPlayerStatusFilter<"Player"> | $Enums.PlayerStatus
   finishedAt?: Prisma.DateTimeNullableFilter<"Player"> | Date | string | null
   joinedAt?: Prisma.DateTimeFilter<"Player"> | Date | string
@@ -292,6 +324,9 @@ export type PlayerOrderByWithRelationInput = {
   accuracy?: Prisma.SortOrder
   errors?: Prisma.SortOrder
   rank?: Prisma.SortOrderInput | Prisma.SortOrder
+  flagged?: Prisma.SortOrder
+  serverWpm?: Prisma.SortOrderInput | Prisma.SortOrder
+  serverAccuracy?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   finishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   joinedAt?: Prisma.SortOrder
@@ -310,6 +345,9 @@ export type PlayerWhereUniqueInput = Prisma.AtLeast<{
   accuracy?: Prisma.FloatFilter<"Player"> | number
   errors?: Prisma.IntFilter<"Player"> | number
   rank?: Prisma.IntNullableFilter<"Player"> | number | null
+  flagged?: Prisma.BoolFilter<"Player"> | boolean
+  serverWpm?: Prisma.IntNullableFilter<"Player"> | number | null
+  serverAccuracy?: Prisma.FloatNullableFilter<"Player"> | number | null
   status?: Prisma.EnumPlayerStatusFilter<"Player"> | $Enums.PlayerStatus
   finishedAt?: Prisma.DateTimeNullableFilter<"Player"> | Date | string | null
   joinedAt?: Prisma.DateTimeFilter<"Player"> | Date | string
@@ -325,6 +363,9 @@ export type PlayerOrderByWithAggregationInput = {
   accuracy?: Prisma.SortOrder
   errors?: Prisma.SortOrder
   rank?: Prisma.SortOrderInput | Prisma.SortOrder
+  flagged?: Prisma.SortOrder
+  serverWpm?: Prisma.SortOrderInput | Prisma.SortOrder
+  serverAccuracy?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   finishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   joinedAt?: Prisma.SortOrder
@@ -347,6 +388,9 @@ export type PlayerScalarWhereWithAggregatesInput = {
   accuracy?: Prisma.FloatWithAggregatesFilter<"Player"> | number
   errors?: Prisma.IntWithAggregatesFilter<"Player"> | number
   rank?: Prisma.IntNullableWithAggregatesFilter<"Player"> | number | null
+  flagged?: Prisma.BoolWithAggregatesFilter<"Player"> | boolean
+  serverWpm?: Prisma.IntNullableWithAggregatesFilter<"Player"> | number | null
+  serverAccuracy?: Prisma.FloatNullableWithAggregatesFilter<"Player"> | number | null
   status?: Prisma.EnumPlayerStatusWithAggregatesFilter<"Player"> | $Enums.PlayerStatus
   finishedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Player"> | Date | string | null
   joinedAt?: Prisma.DateTimeWithAggregatesFilter<"Player"> | Date | string
@@ -360,6 +404,9 @@ export type PlayerCreateInput = {
   accuracy?: number
   errors?: number
   rank?: number | null
+  flagged?: boolean
+  serverWpm?: number | null
+  serverAccuracy?: number | null
   status?: $Enums.PlayerStatus
   finishedAt?: Date | string | null
   joinedAt?: Date | string
@@ -375,6 +422,9 @@ export type PlayerUncheckedCreateInput = {
   accuracy?: number
   errors?: number
   rank?: number | null
+  flagged?: boolean
+  serverWpm?: number | null
+  serverAccuracy?: number | null
   status?: $Enums.PlayerStatus
   finishedAt?: Date | string | null
   joinedAt?: Date | string
@@ -388,6 +438,9 @@ export type PlayerUpdateInput = {
   accuracy?: Prisma.FloatFieldUpdateOperationsInput | number
   errors?: Prisma.IntFieldUpdateOperationsInput | number
   rank?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  flagged?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  serverWpm?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  serverAccuracy?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumPlayerStatusFieldUpdateOperationsInput | $Enums.PlayerStatus
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   joinedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -403,6 +456,9 @@ export type PlayerUncheckedUpdateInput = {
   accuracy?: Prisma.FloatFieldUpdateOperationsInput | number
   errors?: Prisma.IntFieldUpdateOperationsInput | number
   rank?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  flagged?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  serverWpm?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  serverAccuracy?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumPlayerStatusFieldUpdateOperationsInput | $Enums.PlayerStatus
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   joinedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -417,6 +473,9 @@ export type PlayerCreateManyInput = {
   accuracy?: number
   errors?: number
   rank?: number | null
+  flagged?: boolean
+  serverWpm?: number | null
+  serverAccuracy?: number | null
   status?: $Enums.PlayerStatus
   finishedAt?: Date | string | null
   joinedAt?: Date | string
@@ -430,6 +489,9 @@ export type PlayerUpdateManyMutationInput = {
   accuracy?: Prisma.FloatFieldUpdateOperationsInput | number
   errors?: Prisma.IntFieldUpdateOperationsInput | number
   rank?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  flagged?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  serverWpm?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  serverAccuracy?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumPlayerStatusFieldUpdateOperationsInput | $Enums.PlayerStatus
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   joinedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -444,6 +506,9 @@ export type PlayerUncheckedUpdateManyInput = {
   accuracy?: Prisma.FloatFieldUpdateOperationsInput | number
   errors?: Prisma.IntFieldUpdateOperationsInput | number
   rank?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  flagged?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  serverWpm?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  serverAccuracy?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumPlayerStatusFieldUpdateOperationsInput | $Enums.PlayerStatus
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   joinedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -468,6 +533,9 @@ export type PlayerCountOrderByAggregateInput = {
   accuracy?: Prisma.SortOrder
   errors?: Prisma.SortOrder
   rank?: Prisma.SortOrder
+  flagged?: Prisma.SortOrder
+  serverWpm?: Prisma.SortOrder
+  serverAccuracy?: Prisma.SortOrder
   status?: Prisma.SortOrder
   finishedAt?: Prisma.SortOrder
   joinedAt?: Prisma.SortOrder
@@ -479,6 +547,8 @@ export type PlayerAvgOrderByAggregateInput = {
   accuracy?: Prisma.SortOrder
   errors?: Prisma.SortOrder
   rank?: Prisma.SortOrder
+  serverWpm?: Prisma.SortOrder
+  serverAccuracy?: Prisma.SortOrder
 }
 
 export type PlayerMaxOrderByAggregateInput = {
@@ -490,6 +560,9 @@ export type PlayerMaxOrderByAggregateInput = {
   accuracy?: Prisma.SortOrder
   errors?: Prisma.SortOrder
   rank?: Prisma.SortOrder
+  flagged?: Prisma.SortOrder
+  serverWpm?: Prisma.SortOrder
+  serverAccuracy?: Prisma.SortOrder
   status?: Prisma.SortOrder
   finishedAt?: Prisma.SortOrder
   joinedAt?: Prisma.SortOrder
@@ -504,6 +577,9 @@ export type PlayerMinOrderByAggregateInput = {
   accuracy?: Prisma.SortOrder
   errors?: Prisma.SortOrder
   rank?: Prisma.SortOrder
+  flagged?: Prisma.SortOrder
+  serverWpm?: Prisma.SortOrder
+  serverAccuracy?: Prisma.SortOrder
   status?: Prisma.SortOrder
   finishedAt?: Prisma.SortOrder
   joinedAt?: Prisma.SortOrder
@@ -515,6 +591,8 @@ export type PlayerSumOrderByAggregateInput = {
   accuracy?: Prisma.SortOrder
   errors?: Prisma.SortOrder
   rank?: Prisma.SortOrder
+  serverWpm?: Prisma.SortOrder
+  serverAccuracy?: Prisma.SortOrder
 }
 
 export type PlayerCreateNestedManyWithoutRoomInput = {
@@ -583,6 +661,18 @@ export type NullableIntFieldUpdateOperationsInput = {
   divide?: number
 }
 
+export type BoolFieldUpdateOperationsInput = {
+  set?: boolean
+}
+
+export type NullableFloatFieldUpdateOperationsInput = {
+  set?: number | null
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
+}
+
 export type EnumPlayerStatusFieldUpdateOperationsInput = {
   set?: $Enums.PlayerStatus
 }
@@ -595,6 +685,9 @@ export type PlayerCreateWithoutRoomInput = {
   accuracy?: number
   errors?: number
   rank?: number | null
+  flagged?: boolean
+  serverWpm?: number | null
+  serverAccuracy?: number | null
   status?: $Enums.PlayerStatus
   finishedAt?: Date | string | null
   joinedAt?: Date | string
@@ -608,6 +701,9 @@ export type PlayerUncheckedCreateWithoutRoomInput = {
   accuracy?: number
   errors?: number
   rank?: number | null
+  flagged?: boolean
+  serverWpm?: number | null
+  serverAccuracy?: number | null
   status?: $Enums.PlayerStatus
   finishedAt?: Date | string | null
   joinedAt?: Date | string
@@ -651,6 +747,9 @@ export type PlayerScalarWhereInput = {
   accuracy?: Prisma.FloatFilter<"Player"> | number
   errors?: Prisma.IntFilter<"Player"> | number
   rank?: Prisma.IntNullableFilter<"Player"> | number | null
+  flagged?: Prisma.BoolFilter<"Player"> | boolean
+  serverWpm?: Prisma.IntNullableFilter<"Player"> | number | null
+  serverAccuracy?: Prisma.FloatNullableFilter<"Player"> | number | null
   status?: Prisma.EnumPlayerStatusFilter<"Player"> | $Enums.PlayerStatus
   finishedAt?: Prisma.DateTimeNullableFilter<"Player"> | Date | string | null
   joinedAt?: Prisma.DateTimeFilter<"Player"> | Date | string
@@ -664,6 +763,9 @@ export type PlayerCreateManyRoomInput = {
   accuracy?: number
   errors?: number
   rank?: number | null
+  flagged?: boolean
+  serverWpm?: number | null
+  serverAccuracy?: number | null
   status?: $Enums.PlayerStatus
   finishedAt?: Date | string | null
   joinedAt?: Date | string
@@ -677,6 +779,9 @@ export type PlayerUpdateWithoutRoomInput = {
   accuracy?: Prisma.FloatFieldUpdateOperationsInput | number
   errors?: Prisma.IntFieldUpdateOperationsInput | number
   rank?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  flagged?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  serverWpm?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  serverAccuracy?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumPlayerStatusFieldUpdateOperationsInput | $Enums.PlayerStatus
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   joinedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -690,6 +795,9 @@ export type PlayerUncheckedUpdateWithoutRoomInput = {
   accuracy?: Prisma.FloatFieldUpdateOperationsInput | number
   errors?: Prisma.IntFieldUpdateOperationsInput | number
   rank?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  flagged?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  serverWpm?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  serverAccuracy?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumPlayerStatusFieldUpdateOperationsInput | $Enums.PlayerStatus
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   joinedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -703,6 +811,9 @@ export type PlayerUncheckedUpdateManyWithoutRoomInput = {
   accuracy?: Prisma.FloatFieldUpdateOperationsInput | number
   errors?: Prisma.IntFieldUpdateOperationsInput | number
   rank?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  flagged?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  serverWpm?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  serverAccuracy?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumPlayerStatusFieldUpdateOperationsInput | $Enums.PlayerStatus
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   joinedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -719,6 +830,9 @@ export type PlayerSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   accuracy?: boolean
   errors?: boolean
   rank?: boolean
+  flagged?: boolean
+  serverWpm?: boolean
+  serverAccuracy?: boolean
   status?: boolean
   finishedAt?: boolean
   joinedAt?: boolean
@@ -734,6 +848,9 @@ export type PlayerSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extens
   accuracy?: boolean
   errors?: boolean
   rank?: boolean
+  flagged?: boolean
+  serverWpm?: boolean
+  serverAccuracy?: boolean
   status?: boolean
   finishedAt?: boolean
   joinedAt?: boolean
@@ -749,6 +866,9 @@ export type PlayerSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
   accuracy?: boolean
   errors?: boolean
   rank?: boolean
+  flagged?: boolean
+  serverWpm?: boolean
+  serverAccuracy?: boolean
   status?: boolean
   finishedAt?: boolean
   joinedAt?: boolean
@@ -764,12 +884,15 @@ export type PlayerSelectScalar = {
   accuracy?: boolean
   errors?: boolean
   rank?: boolean
+  flagged?: boolean
+  serverWpm?: boolean
+  serverAccuracy?: boolean
   status?: boolean
   finishedAt?: boolean
   joinedAt?: boolean
 }
 
-export type PlayerOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "roomId" | "progress" | "wpm" | "accuracy" | "errors" | "rank" | "status" | "finishedAt" | "joinedAt", ExtArgs["result"]["player"]>
+export type PlayerOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "roomId" | "progress" | "wpm" | "accuracy" | "errors" | "rank" | "flagged" | "serverWpm" | "serverAccuracy" | "status" | "finishedAt" | "joinedAt", ExtArgs["result"]["player"]>
 export type PlayerInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   room?: boolean | Prisma.RoomDefaultArgs<ExtArgs>
 }
@@ -794,6 +917,9 @@ export type $PlayerPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     accuracy: number
     errors: number
     rank: number | null
+    flagged: boolean
+    serverWpm: number | null
+    serverAccuracy: number | null
     status: $Enums.PlayerStatus
     finishedAt: Date | null
     joinedAt: Date
@@ -1229,6 +1355,9 @@ export interface PlayerFieldRefs {
   readonly accuracy: Prisma.FieldRef<"Player", 'Float'>
   readonly errors: Prisma.FieldRef<"Player", 'Int'>
   readonly rank: Prisma.FieldRef<"Player", 'Int'>
+  readonly flagged: Prisma.FieldRef<"Player", 'Boolean'>
+  readonly serverWpm: Prisma.FieldRef<"Player", 'Int'>
+  readonly serverAccuracy: Prisma.FieldRef<"Player", 'Float'>
   readonly status: Prisma.FieldRef<"Player", 'PlayerStatus'>
   readonly finishedAt: Prisma.FieldRef<"Player", 'DateTime'>
   readonly joinedAt: Prisma.FieldRef<"Player", 'DateTime'>

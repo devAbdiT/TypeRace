@@ -704,6 +704,9 @@ export const PlayerScalarFieldEnum = {
   accuracy: 'accuracy',
   errors: 'errors',
   rank: 'rank',
+  flagged: 'flagged',
+  serverWpm: 'serverWpm',
+  serverAccuracy: 'serverAccuracy',
   status: 'status',
   finishedAt: 'finishedAt',
   joinedAt: 'joinedAt'
@@ -720,6 +723,7 @@ export const ScoreScalarFieldEnum = {
   errors: 'errors',
   paragraphLength: 'paragraphLength',
   timeTaken: 'timeTaken',
+  flagged: 'flagged',
   createdAt: 'createdAt'
 } as const
 
@@ -823,6 +827,13 @@ export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'In
  * Reference to a field of type 'Int[]'
  */
 export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+/**
+ * Reference to a field of type 'Boolean'
+ */
+export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
     
 
 

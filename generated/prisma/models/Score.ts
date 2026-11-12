@@ -50,6 +50,7 @@ export type ScoreMinAggregateOutputType = {
   errors: number | null
   paragraphLength: number | null
   timeTaken: number | null
+  flagged: boolean | null
   createdAt: Date | null
 }
 
@@ -61,6 +62,7 @@ export type ScoreMaxAggregateOutputType = {
   errors: number | null
   paragraphLength: number | null
   timeTaken: number | null
+  flagged: boolean | null
   createdAt: Date | null
 }
 
@@ -72,6 +74,7 @@ export type ScoreCountAggregateOutputType = {
   errors: number
   paragraphLength: number
   timeTaken: number
+  flagged: number
   createdAt: number
   _all: number
 }
@@ -101,6 +104,7 @@ export type ScoreMinAggregateInputType = {
   errors?: true
   paragraphLength?: true
   timeTaken?: true
+  flagged?: true
   createdAt?: true
 }
 
@@ -112,6 +116,7 @@ export type ScoreMaxAggregateInputType = {
   errors?: true
   paragraphLength?: true
   timeTaken?: true
+  flagged?: true
   createdAt?: true
 }
 
@@ -123,6 +128,7 @@ export type ScoreCountAggregateInputType = {
   errors?: true
   paragraphLength?: true
   timeTaken?: true
+  flagged?: true
   createdAt?: true
   _all?: true
 }
@@ -221,6 +227,7 @@ export type ScoreGroupByOutputType = {
   errors: number
   paragraphLength: number
   timeTaken: number
+  flagged: boolean
   createdAt: Date
   _count: ScoreCountAggregateOutputType | null
   _avg: ScoreAvgAggregateOutputType | null
@@ -255,6 +262,7 @@ export type ScoreWhereInput = {
   errors?: Prisma.IntFilter<"Score"> | number
   paragraphLength?: Prisma.IntFilter<"Score"> | number
   timeTaken?: Prisma.FloatFilter<"Score"> | number
+  flagged?: Prisma.BoolFilter<"Score"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Score"> | Date | string
 }
 
@@ -266,6 +274,7 @@ export type ScoreOrderByWithRelationInput = {
   errors?: Prisma.SortOrder
   paragraphLength?: Prisma.SortOrder
   timeTaken?: Prisma.SortOrder
+  flagged?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -280,6 +289,7 @@ export type ScoreWhereUniqueInput = Prisma.AtLeast<{
   errors?: Prisma.IntFilter<"Score"> | number
   paragraphLength?: Prisma.IntFilter<"Score"> | number
   timeTaken?: Prisma.FloatFilter<"Score"> | number
+  flagged?: Prisma.BoolFilter<"Score"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Score"> | Date | string
 }, "id">
 
@@ -291,6 +301,7 @@ export type ScoreOrderByWithAggregationInput = {
   errors?: Prisma.SortOrder
   paragraphLength?: Prisma.SortOrder
   timeTaken?: Prisma.SortOrder
+  flagged?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.ScoreCountOrderByAggregateInput
   _avg?: Prisma.ScoreAvgOrderByAggregateInput
@@ -310,6 +321,7 @@ export type ScoreScalarWhereWithAggregatesInput = {
   errors?: Prisma.IntWithAggregatesFilter<"Score"> | number
   paragraphLength?: Prisma.IntWithAggregatesFilter<"Score"> | number
   timeTaken?: Prisma.FloatWithAggregatesFilter<"Score"> | number
+  flagged?: Prisma.BoolWithAggregatesFilter<"Score"> | boolean
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Score"> | Date | string
 }
 
@@ -321,6 +333,7 @@ export type ScoreCreateInput = {
   errors: number
   paragraphLength: number
   timeTaken: number
+  flagged?: boolean
   createdAt?: Date | string
 }
 
@@ -332,6 +345,7 @@ export type ScoreUncheckedCreateInput = {
   errors: number
   paragraphLength: number
   timeTaken: number
+  flagged?: boolean
   createdAt?: Date | string
 }
 
@@ -343,6 +357,7 @@ export type ScoreUpdateInput = {
   errors?: Prisma.IntFieldUpdateOperationsInput | number
   paragraphLength?: Prisma.IntFieldUpdateOperationsInput | number
   timeTaken?: Prisma.FloatFieldUpdateOperationsInput | number
+  flagged?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -354,6 +369,7 @@ export type ScoreUncheckedUpdateInput = {
   errors?: Prisma.IntFieldUpdateOperationsInput | number
   paragraphLength?: Prisma.IntFieldUpdateOperationsInput | number
   timeTaken?: Prisma.FloatFieldUpdateOperationsInput | number
+  flagged?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -365,6 +381,7 @@ export type ScoreCreateManyInput = {
   errors: number
   paragraphLength: number
   timeTaken: number
+  flagged?: boolean
   createdAt?: Date | string
 }
 
@@ -376,6 +393,7 @@ export type ScoreUpdateManyMutationInput = {
   errors?: Prisma.IntFieldUpdateOperationsInput | number
   paragraphLength?: Prisma.IntFieldUpdateOperationsInput | number
   timeTaken?: Prisma.FloatFieldUpdateOperationsInput | number
+  flagged?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -387,6 +405,7 @@ export type ScoreUncheckedUpdateManyInput = {
   errors?: Prisma.IntFieldUpdateOperationsInput | number
   paragraphLength?: Prisma.IntFieldUpdateOperationsInput | number
   timeTaken?: Prisma.FloatFieldUpdateOperationsInput | number
+  flagged?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -398,6 +417,7 @@ export type ScoreCountOrderByAggregateInput = {
   errors?: Prisma.SortOrder
   paragraphLength?: Prisma.SortOrder
   timeTaken?: Prisma.SortOrder
+  flagged?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -417,6 +437,7 @@ export type ScoreMaxOrderByAggregateInput = {
   errors?: Prisma.SortOrder
   paragraphLength?: Prisma.SortOrder
   timeTaken?: Prisma.SortOrder
+  flagged?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -428,6 +449,7 @@ export type ScoreMinOrderByAggregateInput = {
   errors?: Prisma.SortOrder
   paragraphLength?: Prisma.SortOrder
   timeTaken?: Prisma.SortOrder
+  flagged?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -449,6 +471,7 @@ export type ScoreSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   errors?: boolean
   paragraphLength?: boolean
   timeTaken?: boolean
+  flagged?: boolean
   createdAt?: boolean
 }, ExtArgs["result"]["score"]>
 
@@ -460,6 +483,7 @@ export type ScoreSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   errors?: boolean
   paragraphLength?: boolean
   timeTaken?: boolean
+  flagged?: boolean
   createdAt?: boolean
 }, ExtArgs["result"]["score"]>
 
@@ -471,6 +495,7 @@ export type ScoreSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   errors?: boolean
   paragraphLength?: boolean
   timeTaken?: boolean
+  flagged?: boolean
   createdAt?: boolean
 }, ExtArgs["result"]["score"]>
 
@@ -482,10 +507,11 @@ export type ScoreSelectScalar = {
   errors?: boolean
   paragraphLength?: boolean
   timeTaken?: boolean
+  flagged?: boolean
   createdAt?: boolean
 }
 
-export type ScoreOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "username" | "wpm" | "accuracy" | "errors" | "paragraphLength" | "timeTaken" | "createdAt", ExtArgs["result"]["score"]>
+export type ScoreOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "username" | "wpm" | "accuracy" | "errors" | "paragraphLength" | "timeTaken" | "flagged" | "createdAt", ExtArgs["result"]["score"]>
 
 export type $ScorePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Score"
@@ -498,6 +524,7 @@ export type $ScorePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     errors: number
     paragraphLength: number
     timeTaken: number
+    flagged: boolean
     createdAt: Date
   }, ExtArgs["result"]["score"]>
   composites: {}
@@ -929,6 +956,7 @@ export interface ScoreFieldRefs {
   readonly errors: Prisma.FieldRef<"Score", 'Int'>
   readonly paragraphLength: Prisma.FieldRef<"Score", 'Int'>
   readonly timeTaken: Prisma.FieldRef<"Score", 'Float'>
+  readonly flagged: Prisma.FieldRef<"Score", 'Boolean'>
   readonly createdAt: Prisma.FieldRef<"Score", 'DateTime'>
 }
     

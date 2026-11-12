@@ -96,6 +96,9 @@ export const PlayerScalarFieldEnum = {
   accuracy: 'accuracy',
   errors: 'errors',
   rank: 'rank',
+  flagged: 'flagged',
+  serverWpm: 'serverWpm',
+  serverAccuracy: 'serverAccuracy',
   status: 'status',
   finishedAt: 'finishedAt',
   joinedAt: 'joinedAt'
@@ -112,6 +115,7 @@ export const ScoreScalarFieldEnum = {
   errors: 'errors',
   paragraphLength: 'paragraphLength',
   timeTaken: 'timeTaken',
+  flagged: 'flagged',
   createdAt: 'createdAt'
 } as const
 

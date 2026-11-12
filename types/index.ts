@@ -10,6 +10,9 @@ export interface Player {
   accuracy: number;
   errors?: number;
   rank?: number | null;
+  flagged?: boolean;
+  serverWpm?: number | null;
+  serverAccuracy?: number | null;
   status: PlayerStatus;
   finishedAt?: string | Date | null;
   joinedAt: string | Date;
@@ -36,6 +39,7 @@ export interface Score {
   errors: number;
   paragraphLength: number;
   timeTaken: number;
+  flagged?: boolean;
   createdAt: string | Date;
 }
 
