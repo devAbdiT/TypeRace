@@ -17,20 +17,22 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
   const router = useRouter();
 
   const [room, setRoom] = useState<Room | null>(null);
-  const [currentPlayer, setCurrentPlayer] = useState<Player | null>(null);
+  // Initialize directly from sessionStorage at first render (synchronous read,
+  // no effect needed — sessionStorage is available on the client immediately).
+  const [currentPlayer] = useState<Player | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const stored = sessionStorage.getItem('typeRacePlayer');
+    return stored ? (JSON.parse(stored) as Player) : null;
+  });
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
 
-  // 1. Load player from SessionStorage & fetch room details
+  // 1. Guard redirect + fetch room details
   useEffect(() => {
-    const storedPlayerStr = sessionStorage.getItem('typeRacePlayer');
-    if (!storedPlayerStr) {
+    if (!currentPlayer) {
       router.push('/');
       return;
     }
-
-    const player: Player = JSON.parse(storedPlayerStr);
-    setCurrentPlayer(player);
 
     async function fetchRoom() {
       try {
@@ -45,7 +47,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
     }
 
     fetchRoom();
-  }, [roomId, router]);
+  }, [roomId, router, currentPlayer]);
 
   // 2. Pusher Real-time Subscriptions
   useEffect(() => {
@@ -272,7 +274,11 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
         {/* Active Race / In-Progress */}
         {(room.status === 'IN_PROGRESS' || room.status === 'FINISHED') && (
           <div className="space-y-6">
-            <ProgressBars players={room.players} currentPlayerId={currentPlayer.id} />
+            <ProgressBars
+              roomId={room.id}
+              initialPlayers={room.players}
+              currentPlayerId={currentPlayer.id}
+            />
 
             <TypingBox
               paragraph={room.paragraph}
