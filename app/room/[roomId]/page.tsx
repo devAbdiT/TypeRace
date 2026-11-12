@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback, useRef, use } from 'react';
+import { useEffect, useState, useCallback, use } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { getPusherClient } from '@/lib/pusher';
@@ -18,14 +18,8 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
 
   const [room, setRoom] = useState<Room | null>(null);
   const [currentPlayer, setCurrentPlayer] = useState<Player | null>(null);
-  const [userInput, setUserInput] = useState('');
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
-  const [startTime, setStartTime] = useState<number | null>(null);
-  const [wpm, setWpm] = useState(0);
-  const [accuracy, setAccuracy] = useState(100);
-
-  const prevInputRef = useRef('');
 
   // 1. Load player from SessionStorage & fetch room details
   useEffect(() => {
@@ -112,30 +106,10 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
     };
   }, [room?.id, roomId, router]);
 
-  // Calculate live WPM and accuracy on userInput changes
-  useEffect(() => {
-    if (!startTime || !room || !currentPlayer || room.status !== 'IN_PROGRESS') return;
+  const handleTypingProgress = useCallback(
+    (progress: number, liveWpm: number) => {
+      if (!room || !currentPlayer || room.status !== 'IN_PROGRESS') return;
 
-    const timeElapsedMinutes = (Date.now() - startTime) / 60000;
-    if (timeElapsedMinutes <= 0) return;
-
-    const typedWords = userInput.length / 5;
-    const currentWpm = Math.round(typedWords / timeElapsedMinutes);
-
-    // Calculate accuracy
-    let correctChars = 0;
-    for (let i = 0; i < userInput.length; i++) {
-      if (userInput[i] === room.paragraph[i]) correctChars++;
-    }
-    const currentAccuracy = userInput.length > 0 ? (correctChars / userInput.length) * 100 : 100;
-    const progress = Math.min(100, (userInput.length / room.paragraph.length) * 100);
-
-    setWpm(currentWpm);
-    setAccuracy(currentAccuracy);
-
-    // Send throttled progress update to server every 5 typed characters
-    if (Math.abs(userInput.length - prevInputRef.current.length) >= 4 || progress >= 100) {
-      prevInputRef.current = userInput;
       fetch('/api/progress', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -143,12 +117,13 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
           playerId: currentPlayer.id,
           roomId: room.id,
           progress,
-          wpm: currentWpm,
-          accuracy: currentAccuracy,
+          wpm: liveWpm,
+          accuracy: 100,
         }),
       }).catch(console.error);
-    }
-  }, [userInput, startTime, room, currentPlayer]);
+    },
+    [room, currentPlayer]
+  );
 
   const handleStartGame = () => {
     if (!room) return;
@@ -156,39 +131,46 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
   };
 
   const handleCountdownComplete = useCallback(() => {
-    setStartTime(Date.now());
     setRoom((prev) => (prev ? { ...prev, status: 'IN_PROGRESS' } : null));
   }, []);
 
-  const handleFinishRace = async () => {
-    if (!room || !currentPlayer) return;
+  const handleFinishRace = useCallback(
+    async (finalWpm: number, errors: number) => {
+      if (!room || !currentPlayer) return;
 
-    confetti({
-      particleCount: 100,
-      spread: 70,
-      origin: { y: 0.6 },
-    });
-
-    try {
-      await fetch('/api/finish', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          playerId: currentPlayer.id,
-          roomId: room.id,
-          wpm,
-          accuracy,
-        }),
+      confetti({
+        particleCount: 100,
+        spread: 70,
+        origin: { y: 0.6 },
       });
 
-      // Navigate to results
-      setTimeout(() => {
-        router.push(`/room/${roomId}/results`);
-      }, 1500);
-    } catch (e) {
-      console.error(e);
-    }
-  };
+      const accuracy =
+        room.paragraph.length > 0
+          ? Math.max(0, ((room.paragraph.length - errors) / room.paragraph.length) * 100)
+          : 100;
+
+      try {
+        await fetch('/api/finish', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            playerId: currentPlayer.id,
+            roomId: room.id,
+            wpm: finalWpm,
+            accuracy,
+          }),
+        });
+
+        // Navigate to results
+        setTimeout(() => {
+          router.push(`/room/${roomId}/results`);
+        }, 1500);
+      } catch (e) {
+        console.error(e);
+      }
+    },
+    [room, currentPlayer, roomId, router]
+  );
 
   const copyRoomCode = () => {
     if (!room) return;
@@ -294,9 +276,8 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
 
             <TypingBox
               paragraph={room.paragraph}
-              userInput={userInput}
-              setUserInput={setUserInput}
               disabled={room.status !== 'IN_PROGRESS'}
+              onProgress={handleTypingProgress}
               onFinish={handleFinishRace}
             />
           </div>
