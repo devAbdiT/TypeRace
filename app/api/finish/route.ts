@@ -2,34 +2,28 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { pusherServer } from '@/lib/pusher';
 import { validateResult } from '@/lib/antiCheat';
+import { finishSchema } from '@/lib/validation';
+import { checkLimit } from '@/lib/rateLimit';
+import { parseBody, rateLimitResponse } from '@/lib/apiHelpers';
 
-// POST /api/finish - Server-verified race completion
+// POST /api/finish - Server-verified race completion with rate limiting & Zod validation
 export async function POST(req: NextRequest) {
   try {
-    let body: {
-      playerId?: unknown;
-      roomId?: unknown;
-      wpm?: unknown;
-      errors?: unknown;
-    };
-    try {
-      body = await req.json();
-    } catch {
-      return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+    // 1. Validate Input Body (Zod schema) - checks playerId format, roomId, and errors 0-2000
+    const parsed = await parseBody(req, finishSchema);
+    if (!parsed.success) {
+      return parsed.response;
     }
 
-    const playerId = typeof body.playerId === 'string' ? body.playerId.trim() : '';
-    const roomId = typeof body.roomId === 'string' ? body.roomId.trim() : '';
-    const clientWpm = typeof body.wpm === 'number' ? body.wpm : 0;
-    const rawClientErrors = typeof body.errors === 'number' ? body.errors : 0;
+    const { playerId, roomId, errors: rawClientErrors, wpm: clientWpm = 0 } = parsed.data;
 
-    if (!playerId || !roomId) {
-      return NextResponse.json(
-        { error: 'playerId and roomId are required' },
-        { status: 400 }
-      );
+    // 2. Rate Limit (5 per minute per playerId) - blocks repeated finish score injection
+    const limitResult = await checkLimit('finish', playerId);
+    if (!limitResult.ok) {
+      return rateLimitResponse(limitResult.retryAfterSec);
     }
 
+    // 3. Database operations & server referee validation
     const [room, player] = await Promise.all([
       db.room.findUnique({ where: { id: roomId } }),
       db.player.findUnique({ where: { id: playerId } }),
@@ -81,7 +75,7 @@ export async function POST(req: NextRequest) {
     }
 
     const clampedErrors = Math.min(
-      Math.max(0, Math.round(Number.isFinite(rawClientErrors) ? rawClientErrors : 0)),
+      Math.max(0, Math.round(rawClientErrors)),
       room.paragraph.length
     );
 

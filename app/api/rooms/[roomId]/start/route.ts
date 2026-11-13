@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { pusherServer } from '@/lib/pusher';
+import { z } from 'zod';
+import { checkLimit, getClientIp } from '@/lib/rateLimit';
+import { parseBody, rateLimitResponse } from '@/lib/apiHelpers';
+
+const startRoomSchema = z.object({
+  hostId: z.string().trim().min(1, 'hostId is required'),
+});
 
 // POST /api/rooms/[roomId]/start - Host starts the race
 export async function POST(
@@ -8,21 +15,25 @@ export async function POST(
   { params }: { params: Promise<{ roomId: string }> }
 ) {
   try {
+    // 1. Rate Limit FIRST
+    const ip = getClientIp(req);
+    const limitResult = await checkLimit('joinRoom', ip);
+    if (!limitResult.ok) {
+      return rateLimitResponse(limitResult.retryAfterSec);
+    }
+
     const { roomId } = await params;
     const normalizedId = roomId.trim();
 
-    let body: { hostId?: unknown };
-    try {
-      body = await req.json();
-    } catch {
-      return NextResponse.json({ error: 'Invalid JSON request body' }, { status: 400 });
+    // 2. Validate Body
+    const parsed = await parseBody(req, startRoomSchema);
+    if (!parsed.success) {
+      return parsed.response;
     }
 
-    const hostId = typeof body.hostId === 'string' ? body.hostId.trim() : '';
-    if (!hostId) {
-      return NextResponse.json({ error: 'hostId is required' }, { status: 400 });
-    }
+    const { hostId } = parsed.data;
 
+    // 3. Database operation
     const room = await db.room.findFirst({
       where: {
         OR: [
@@ -80,4 +91,3 @@ export async function POST(
     return NextResponse.json({ error: 'Failed to start race' }, { status: 500 });
   }
 }
-

@@ -1,0 +1,109 @@
+import { z } from 'zod';
+
+/**
+ * Username validation rule:
+ * - trim(): strips leading and trailing whitespace
+ * - min(2): prevents empty or single-character names
+ * - max(16): keeps UI badges and leaderboards compact and readable
+ * - regex(/^[a-zA-Z0-9 _-]+$/): allows letters, numbers, spaces, underscores, and dashes only.
+ *   SECURITY NOTE: Disallowing characters like '<', '>', '/', '"', and '\'' blocks HTML injection
+ *   and script tags (e.g. `<script>`) at the door before text can reach the database or other clients.
+ */
+export const usernameSchema = z
+  .string()
+  .trim()
+  .min(2, 'Username must be at least 2 characters')
+  .max(16, 'Username must be at most 16 characters')
+  .regex(
+    /^[a-zA-Z0-9 _-]+$/,
+    'Username can only contain letters, numbers, spaces, underscores, and dashes'
+  );
+
+/**
+ * Room ID validation rule:
+ * Must strictly match 4 uppercase letters, a dash, and 4 digits (e.g. FAST-7392).
+ * Prevents invalid room lookups and SQL injection attempts.
+ */
+export const roomIdSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(
+    /^[A-Z]{4}-[0-9]{4}$/,
+    'Room code must match the format XXXX-0000 (e.g. FAST-7392)'
+  );
+
+/**
+ * Player ID validation rule:
+ * Standard UUID format assigned on creation.
+ */
+export const playerIdSchema = z
+  .string()
+  .trim()
+  .uuid('Invalid Player ID format');
+
+/**
+ * 1. POST /api/rooms - Create Room
+ * Validates username and optional difficulty level.
+ */
+export const createRoomSchema = z.object({
+  username: usernameSchema,
+  difficulty: z.enum(['easy', 'medium', 'hard']).optional(),
+});
+
+/**
+ * 2. POST /api/players - Join Room
+ * Validates the targeted room code and the joining player's username.
+ */
+export const joinRoomSchema = z.object({
+  roomId: roomIdSchema,
+  username: usernameSchema,
+});
+
+/**
+ * 3. POST /api/progress - Live Typing Progress
+ * Validates integer bounds:
+ * - progress: 0 to 100% (floats are disallowed; must be integer percent)
+ * - wpm: 0 to 300 (caps impossible client-reported values before referee checks)
+ */
+export const progressSchema = z.object({
+  roomId: z.string().min(1, 'Room ID is required'),
+  playerId: playerIdSchema,
+  progress: z
+    .number()
+    .int('Progress must be an integer')
+    .min(0, 'Progress cannot be negative')
+    .max(100, 'Progress cannot exceed 100'),
+  wpm: z
+    .number()
+    .int('WPM must be an integer')
+    .min(0, 'WPM cannot be negative')
+    .max(300, 'WPM exceeds maximum limit of 300'),
+});
+
+/**
+ * 4. POST /api/finish - Finish Race
+ * Validates:
+ * - errors: integer 0 to 2000 (handles any reasonable keystroke error count without overflow)
+ * - wpm: optional client WPM for server referee comparison
+ */
+export const finishSchema = z.object({
+  roomId: z.string().min(1, 'Room ID is required'),
+  playerId: playerIdSchema,
+  errors: z
+    .number()
+    .int('Errors must be an integer')
+    .min(0, 'Errors cannot be negative')
+    .max(2000, 'Errors count cannot exceed 2000'),
+  wpm: z
+    .number()
+    .int('WPM must be an integer')
+    .min(0)
+    .max(300)
+    .optional(),
+});
+
+export type CreateRoomInput = z.infer<typeof createRoomSchema>;
+export type JoinRoomInput = z.infer<typeof joinRoomSchema>;
+export type ProgressInput = z.infer<typeof progressSchema>;
+export type FinishInput = z.infer<typeof finishSchema>;

@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getRandomParagraph } from '@/lib/paragraphs';
+import { createRoomSchema } from '@/lib/validation';
+import { checkLimit, getClientIp } from '@/lib/rateLimit';
+import { parseBody, rateLimitResponse } from '@/lib/apiHelpers';
 
 function generateRoomId() {
   const letters = Math.random().toString(36).substring(2, 6).toUpperCase();
@@ -8,32 +11,29 @@ function generateRoomId() {
   return letters + '-' + numbers;
 }
 
-// POST /api/rooms - Create a room and its host player atomically
+// POST /api/rooms - Create a room and host player atomically
 export async function POST(req: NextRequest) {
   try {
-    let body: { username?: unknown; name?: unknown; difficulty?: unknown };
-    try {
-      body = await req.json();
-    } catch {
-      return NextResponse.json({ error: 'Invalid JSON request body' }, { status: 400 });
+    // 1. Rate Limit FIRST (5 per minute per IP) - cheap, protects database from room creation spam
+    const ip = getClientIp(req);
+    const limitResult = await checkLimit('createRoom', ip);
+    if (!limitResult.ok) {
+      return rateLimitResponse(limitResult.retryAfterSec);
     }
 
-    const rawUsername = typeof body.username === 'string' ? body.username : body.name;
-    const username = typeof rawUsername === 'string' ? rawUsername.trim() : '';
-    const difficulty = typeof body.difficulty === 'string' ? body.difficulty.trim() : undefined;
-
-    if (!username) {
-      return NextResponse.json({ error: 'Username is required' }, { status: 400 });
+    // 2. Validate Input Body (Zod schema) - rejects invalid usernames before touching DB
+    const parsed = await parseBody(req, createRoomSchema);
+    if (!parsed.success) {
+      return parsed.response;
     }
 
-    if (username.length > 30) {
-      return NextResponse.json({ error: 'Username must be 30 characters or less' }, { status: 400 });
-    }
+    const { username, difficulty } = parsed.data;
 
     const roomId = generateRoomId();
     const hostPlayerId = crypto.randomUUID();
     const paragraph = getRandomParagraph(difficulty);
 
+    // 3. Database operation (atomic transaction)
     const [room, player] = await db.$transaction([
       db.room.create({
         data: {

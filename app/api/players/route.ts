@@ -1,37 +1,31 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { pusherServer } from '@/lib/pusher';
+import { joinRoomSchema } from '@/lib/validation';
+import { checkLimit, getClientIp } from '@/lib/rateLimit';
+import { parseBody, rateLimitResponse } from '@/lib/apiHelpers';
 
 const MAX_PLAYERS_PER_ROOM = 8;
 
 // POST /api/players - Join an existing room
 export async function POST(req: NextRequest) {
   try {
-    let body: { roomId?: unknown; username?: unknown; name?: unknown };
-    try {
-      body = await req.json();
-    } catch {
-      return NextResponse.json({ error: 'Invalid JSON request body' }, { status: 400 });
+    // 1. Rate Limit FIRST (20 per minute per IP) - blocks lobby join brute-force
+    const ip = getClientIp(req);
+    const limitResult = await checkLimit('joinRoom', ip);
+    if (!limitResult.ok) {
+      return rateLimitResponse(limitResult.retryAfterSec);
     }
 
-    const rawUsername = typeof body.username === 'string' ? body.username : body.name;
-    const username = typeof rawUsername === 'string' ? rawUsername.trim() : '';
-    const roomId = typeof body.roomId === 'string' ? body.roomId.trim() : '';
-
-    if (!username || !roomId) {
-      return NextResponse.json(
-        { error: 'Username and roomId are required' },
-        { status: 400 }
-      );
+    // 2. Validate Input Body (Zod schema) - checks username and room code format
+    const parsed = await parseBody(req, joinRoomSchema);
+    if (!parsed.success) {
+      return parsed.response;
     }
 
-    if (username.length > 30) {
-      return NextResponse.json(
-        { error: 'Username must be 30 characters or less' },
-        { status: 400 }
-      );
-    }
+    const { roomId, username } = parsed.data;
 
+    // 3. Database operations
     const room = await db.room.findFirst({
       where: {
         OR: [
@@ -44,7 +38,10 @@ export async function POST(req: NextRequest) {
     });
 
     if (!room) {
-      return NextResponse.json({ error: 'Room not found' }, { status: 404 });
+      return NextResponse.json(
+        { error: 'Room not found', fields: { roomId: 'No room found with this code' } },
+        { status: 404 }
+      );
     }
 
     if (room.status !== 'WAITING') {
@@ -63,6 +60,7 @@ export async function POST(req: NextRequest) {
 
     const player = await db.player.create({
       data: {
+        id: crypto.randomUUID(),
         name: username,
         roomId: room.id,
       },

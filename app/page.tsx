@@ -3,49 +3,71 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Keyboard, Zap, Trophy, Users, ArrowRight, Play } from 'lucide-react';
+import { Keyboard, Zap, Trophy, Users, ArrowRight, Play, AlertCircle } from 'lucide-react';
 import FloatingLetters from '@/components/FloatingLetters';
 import MuteButton from '@/components/MuteButton';
+import { usernameSchema, roomIdSchema } from '@/lib/validation';
 
 export default function HomePage() {
-  const router = Router();
+  const router = useRouter();
   const [playerName, setPlayerName] = useState('');
   const [roomCodeInput, setRoomCodeInput] = useState('');
   const [isCreating, setIsCreating] = useState(false);
   const [isJoining, setIsJoining] = useState(false);
-  const [error, setError] = useState('');
+  const [globalError, setGlobalError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  function Router() {
-    return useRouter();
-  }
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => {
+      setToastMessage((cur) => (cur === msg ? null : cur));
+    }, 4000);
+  };
 
   const handleCreateRoom = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!playerName.trim()) {
-      setError('Please enter your name');
+    setGlobalError('');
+    setFieldErrors({});
+
+    // Client-side pre-validation using Zod username schema
+    const usernameValidation = usernameSchema.safeParse(playerName);
+    if (!usernameValidation.success) {
+      setFieldErrors({ username: usernameValidation.error.issues[0]?.message });
       return;
     }
-    setError('');
+
     setIsCreating(true);
 
     try {
-      // Create Room + Host Player atomically in one transaction
       const roomRes = await fetch('/api/rooms', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: playerName.trim() }),
+        body: JSON.stringify({ username: usernameValidation.data }),
       });
       const data = await roomRes.json();
 
-      if (!roomRes.ok) throw new Error(data.error || 'Failed to create room');
+      if (roomRes.status === 429) {
+        showToast(data.error || 'Slow down! Try again in a few seconds.');
+        return;
+      }
+
+      if (roomRes.status === 400) {
+        if (data.fields) setFieldErrors(data.fields);
+        setGlobalError(data.error || 'Invalid input');
+        return;
+      }
+
+      if (!roomRes.ok) {
+        throw new Error(data.error || 'Failed to create room');
+      }
 
       // Store player in session storage
       sessionStorage.setItem('typeRacePlayer', JSON.stringify(data.player));
-
       router.push(`/room/${data.roomId}`);
     } catch (err: unknown) {
       console.error(err);
-      setError(err instanceof Error ? err.message : 'Something went wrong');
+      setGlobalError(err instanceof Error ? err.message : 'Something went wrong');
     } finally {
       setIsCreating(false);
     }
@@ -53,40 +75,72 @@ export default function HomePage() {
 
   const handleJoinRoom = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!playerName.trim()) {
-      setError('Please enter your name');
+    setGlobalError('');
+    setFieldErrors({});
+
+    // Client-side pre-validation
+    const usernameValidation = usernameSchema.safeParse(playerName);
+    if (!usernameValidation.success) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        username: usernameValidation.error.issues[0]?.message,
+      }));
       return;
     }
-    if (!roomCodeInput.trim()) {
-      setError('Please enter a room code');
+
+    const normalizedCode = roomCodeInput.trim().toUpperCase();
+    const roomIdValidation = roomIdSchema.safeParse(normalizedCode);
+    if (!roomIdValidation.success) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        roomId: roomIdValidation.error.issues[0]?.message,
+      }));
       return;
     }
-    setError('');
+
     setIsJoining(true);
 
     try {
       // 1. Fetch Room by Code
-      const roomRes = await fetch(`/api/rooms/${roomCodeInput.trim().toUpperCase()}`);
+      const roomRes = await fetch(`/api/rooms/${roomIdValidation.data}`);
       const room = await roomRes.json();
 
-      if (!roomRes.ok) throw new Error(room.error || 'Room not found');
+      if (!roomRes.ok) {
+        setFieldErrors({ roomId: room.error || 'Room not found' });
+        return;
+      }
 
-      // 2. Add Player
+      // 2. Add Player with validated schema
       const playerRes = await fetch('/api/players', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: playerName, roomId: room.id }),
+        body: JSON.stringify({
+          roomId: room.code || roomIdValidation.data,
+          username: usernameValidation.data,
+        }),
       });
       const playerData = await playerRes.json();
 
-      if (!playerRes.ok) throw new Error(playerData.error || 'Failed to join room');
+      if (playerRes.status === 429) {
+        showToast(playerData.error || 'Slow down! Try again in a few seconds.');
+        return;
+      }
+
+      if (playerRes.status === 400) {
+        if (playerData.fields) setFieldErrors(playerData.fields);
+        setGlobalError(playerData.error || 'Validation failed');
+        return;
+      }
+
+      if (!playerRes.ok) {
+        throw new Error(playerData.error || 'Failed to join room');
+      }
 
       sessionStorage.setItem('typeRacePlayer', JSON.stringify(playerData.player));
-
       router.push(`/room/${room.code}`);
     } catch (err: unknown) {
       console.error(err);
-      setError(err instanceof Error ? err.message : 'Room not found or could not join');
+      setGlobalError(err instanceof Error ? err.message : 'Room not found or could not join');
     } finally {
       setIsJoining(false);
     }
@@ -95,6 +149,17 @@ export default function HomePage() {
   return (
     <main className="min-h-screen bg-[#0F0F0F] text-slate-100 flex flex-col items-center justify-center p-4 relative overflow-hidden">
       <FloatingLetters />
+
+      {/* Floating 429 Rate-Limit Toast */}
+      {toastMessage && (
+        <div
+          role="alert"
+          className="fixed top-6 right-6 z-50 flex items-center gap-3 px-5 py-3.5 rounded-xl bg-amber-950/95 border border-amber-500/60 text-amber-200 font-mono text-sm shadow-2xl animate-fade-slide-in backdrop-blur-md"
+        >
+          <AlertCircle className="w-5 h-5 text-amber-400 shrink-0" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
 
       {/* Header Badge */}
       <header className="w-full max-w-4xl flex justify-between items-center py-6 mb-8 border-b border-[#2A2A2A] z-10">
@@ -124,31 +189,49 @@ export default function HomePage() {
             Real-time Multiplayer Typing Battles
           </h1>
           <p className="text-slate-400 text-sm md:text-base">
-            Compete live with friends. Built with Next.js 15, PostgreSQL & Pusher.
+            Compete live with friends. Built with Next.js 16, PostgreSQL & Pusher.
           </p>
         </div>
 
         {/* Global Error Banner */}
-        {error && (
+        {globalError && (
           <div className="p-4 rounded-xl bg-rose-950/60 border border-rose-800/80 text-rose-300 text-sm font-mono text-center">
-            {error}
+            {globalError}
           </div>
         )}
 
         {/* Form Card */}
         <div className="p-6 md:p-8 rounded-2xl bg-[#1A1A1A] border border-[#2A2A2A] shadow-2xl space-y-6">
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <label className="block text-xs uppercase font-mono tracking-wider text-slate-400">
               Player Name
             </label>
             <input
               type="text"
               value={playerName}
-              onChange={(e) => setPlayerName(e.target.value)}
+              onChange={(e) => {
+                setPlayerName(e.target.value);
+                if (fieldErrors.username) {
+                  setFieldErrors((prev) => {
+                    const next = { ...prev };
+                    delete next.username;
+                    return next;
+                  });
+                }
+              }}
               placeholder="e.g. SpeedTypist99"
-              className="w-full px-4 py-3 rounded-xl bg-[#0F0F0F] border border-[#2A2A2A] focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 text-slate-100 placeholder-slate-600 font-mono outline-none transition-all duration-200"
-              maxLength={20}
+              className={`w-full px-4 py-3 rounded-xl bg-[#0F0F0F] border text-slate-100 placeholder-slate-600 font-mono outline-none transition-all duration-200 ${
+                fieldErrors.username
+                  ? 'border-red-500 focus:border-red-500 focus:ring-2 focus:ring-red-500/20'
+                  : 'border-[#2A2A2A] focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20'
+              }`}
+              maxLength={24}
             />
+            {fieldErrors.username && (
+              <p className="text-xs text-red-400 font-mono mt-1">
+                {fieldErrors.username}
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-1 gap-4 pt-2">
@@ -176,22 +259,42 @@ export default function HomePage() {
             </div>
 
             {/* Join Room Form */}
-            <form onSubmit={handleJoinRoom} className="flex gap-2">
-              <input
-                type="text"
-                value={roomCodeInput}
-                onChange={(e) => setRoomCodeInput(e.target.value)}
-                placeholder="FAST-7392"
-                className="flex-1 px-4 py-3 rounded-xl bg-[#0F0F0F] border border-[#2A2A2A] focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 text-slate-100 placeholder-slate-600 font-mono uppercase tracking-widest text-center outline-none transition-all duration-200"
-                maxLength={12}
-              />
-              <button
-                type="submit"
-                disabled={isCreating || isJoining}
-                className="flex items-center justify-center px-6 py-3 rounded-xl bg-[#252525] hover:bg-[#2E2E2E] border border-[#2A2A2A] text-slate-100 font-mono font-semibold transition-all duration-200 disabled:opacity-50"
-              >
-                {isJoining ? '...' : <ArrowRight className="w-5 h-5" />}
-              </button>
+            <form onSubmit={handleJoinRoom} className="space-y-2">
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={roomCodeInput}
+                  onChange={(e) => {
+                    setRoomCodeInput(e.target.value.toUpperCase());
+                    if (fieldErrors.roomId) {
+                      setFieldErrors((prev) => {
+                        const next = { ...prev };
+                        delete next.roomId;
+                        return next;
+                      });
+                    }
+                  }}
+                  placeholder="FAST-7392"
+                  className={`flex-1 px-4 py-3 rounded-xl bg-[#0F0F0F] border text-slate-100 placeholder-slate-600 font-mono uppercase tracking-widest text-center outline-none transition-all duration-200 ${
+                    fieldErrors.roomId
+                      ? 'border-red-500 focus:border-red-500 focus:ring-2 focus:ring-red-500/20'
+                      : 'border-[#2A2A2A] focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20'
+                  }`}
+                  maxLength={12}
+                />
+                <button
+                  type="submit"
+                  disabled={isCreating || isJoining}
+                  className="flex items-center justify-center px-6 py-3 rounded-xl bg-[#252525] hover:bg-[#2E2E2E] border border-[#2A2A2A] text-slate-100 font-mono font-semibold transition-all duration-200 disabled:opacity-50"
+                >
+                  {isJoining ? '...' : <ArrowRight className="w-5 h-5" />}
+                </button>
+              </div>
+              {fieldErrors.roomId && (
+                <p className="text-xs text-red-400 font-mono mt-1">
+                  {fieldErrors.roomId}
+                </p>
+              )}
             </form>
           </div>
         </div>

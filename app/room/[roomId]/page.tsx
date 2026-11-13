@@ -203,6 +203,11 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
           return;
         }
 
+        if (res.status === 429) {
+          setVerificationError(data.error || 'Slow down! Try again in a few seconds.');
+          return;
+        }
+
         if (!res.ok) {
           setVerificationError(data.error || 'Failed to record result');
           return;

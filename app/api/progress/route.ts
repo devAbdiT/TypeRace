@@ -2,46 +2,30 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { pusherServer } from '@/lib/pusher';
 import { COUNTDOWN_MS, MAX_HUMAN_WPM } from '@/lib/config';
+import { progressSchema } from '@/lib/validation';
+import { checkLimit } from '@/lib/rateLimit';
+import { parseBody, rateLimitResponse } from '@/lib/apiHelpers';
 
 const MAX_BACKSPACE_DROP_PCT = 10;
 
 // POST /api/progress - Server-validated real-time typing progress
 export async function POST(req: NextRequest) {
   try {
-    let body: {
-      playerId?: unknown;
-      roomId?: unknown;
-      progress?: unknown;
-      wpm?: unknown;
-      accuracy?: unknown;
-    };
-    try {
-      body = await req.json();
-    } catch {
-      return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+    // 1. Validate Input Body (Zod schema) - checks progress 0-100, wpm 0-300, valid UUID
+    const parsed = await parseBody(req, progressSchema);
+    if (!parsed.success) {
+      return parsed.response;
     }
 
-    const playerId = typeof body.playerId === 'string' ? body.playerId.trim() : '';
-    const roomId = typeof body.roomId === 'string' ? body.roomId.trim() : '';
-    const progress = typeof body.progress === 'number' ? body.progress : NaN;
-    const accuracy = typeof body.accuracy === 'number' && Number.isFinite(body.accuracy)
-      ? Math.min(100, Math.max(0, body.accuracy))
-      : 100;
+    const { playerId, roomId, progress, wpm } = parsed.data;
 
-    if (!playerId || !roomId || !Number.isFinite(progress)) {
-      return NextResponse.json(
-        { error: 'playerId, roomId, and valid numeric progress are required' },
-        { status: 400 }
-      );
+    // 2. Rate Limit (10 per second per playerId) - blocks progress flooding before DB
+    const limitResult = await checkLimit('progress', playerId);
+    if (!limitResult.ok) {
+      return rateLimitResponse(limitResult.retryAfterSec);
     }
 
-    if (progress < 0 || progress > 100) {
-      return NextResponse.json(
-        { error: 'Progress must be between 0 and 100' },
-        { status: 400 }
-      );
-    }
-
+    // 3. Database operations & referee checks
     const [room, player] = await Promise.all([
       db.room.findUnique({ where: { id: roomId } }),
       db.player.findUnique({ where: { id: playerId } }),
@@ -100,14 +84,13 @@ export async function POST(req: NextRequest) {
             MAX_HUMAN_WPM,
             Math.round((typedChars / 5) / (elapsedSec / 60))
           )
-        : 0;
+        : Math.min(wpm, MAX_HUMAN_WPM);
 
     const updatedPlayer = await db.player.update({
       where: { id: player.id },
       data: {
         progress,
         wpm: serverLiveWpm,
-        accuracy,
         status: progress >= 100 ? 'FINISHED' : 'TYPING',
       },
     });
