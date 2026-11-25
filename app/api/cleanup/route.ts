@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { LOBBY_MAX_AGE_MS } from '@/lib/config';
+import { finalizeRace } from '@/lib/raceLifecycle';
 
-// GET /api/cleanup — Delete stale finished/waiting rooms older than 1 hour.
-// Protected by CRON_SECRET header to prevent unauthorized public execution.
+const TEN_MINUTES_MS = 10 * 60 * 1000;
+
+// GET /api/cleanup — Daily automated maintenance cron
 export async function GET(req: NextRequest) {
   try {
-    // Verify CRON_SECRET to ensure only authorized callers (e.g. Vercel Cron) can trigger cleanup
+    // Verify CRON_SECRET to ensure only authorized callers (e.g. Vercel Cron) trigger cleanup
     const cronSecret = process.env.CRON_SECRET;
     if (cronSecret) {
       const authHeader = req.headers.get('authorization');
@@ -17,19 +20,39 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
+    const now = Date.now();
+    const lobbyThreshold = new Date(now - LOBBY_MAX_AGE_MS);
+    const inProgressThreshold = new Date(now - TEN_MINUTES_MS);
 
-    // deleteMany deletes ALL rows matching the where clause in a single SQL DELETE
-    const result = await db.room.deleteMany({
+    // 1. Force-finish rooms stuck IN_PROGRESS for more than 10 minutes
+    const stuckRooms = await db.room.findMany({
       where: {
-        createdAt: { lt: oneHourAgo },
-        status: { not: 'IN_PROGRESS' },
+        status: 'IN_PROGRESS',
+        startedAt: { lt: inProgressThreshold },
+      },
+      select: { id: true },
+    });
+
+    for (const stuck of stuckRooms) {
+      try {
+        await finalizeRace(stuck.id);
+      } catch (e) {
+        console.warn(`Failed to force-finalize stuck room ${stuck.id}:`, e);
+      }
+    }
+
+    // 2. Delete rooms older than LOBBY_MAX_AGE_MS (1 hour) that are finished or stuck in waiting
+    const deleteResult = await db.room.deleteMany({
+      where: {
+        createdAt: { lt: lobbyThreshold },
+        status: { in: ['FINISHED', 'WAITING'] },
       },
     });
 
     return NextResponse.json({
-      deleted: result.count,
-      cleanedBefore: oneHourAgo.toISOString(),
+      forceFinishedCount: stuckRooms.length,
+      deletedCount: deleteResult.count,
+      cleanedBefore: lobbyThreshold.toISOString(),
     });
   } catch (error) {
     console.error('Cleanup error:', error);

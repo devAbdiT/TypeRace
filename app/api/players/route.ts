@@ -46,14 +46,28 @@ export async function POST(req: NextRequest) {
 
     if (room.status !== 'WAITING') {
       return NextResponse.json(
-        { error: 'Cannot join room: race has already started or finished' },
+        { error: 'Race already started', reason: 'RACE_IN_PROGRESS' },
         { status: 409 }
       );
     }
 
     if (room.players.length >= MAX_PLAYERS_PER_ROOM) {
       return NextResponse.json(
-        { error: `Room is full (maximum ${MAX_PLAYERS_PER_ROOM} players)` },
+        { error: 'Room is full', reason: 'ROOM_FULL' },
+        { status: 409 }
+      );
+    }
+
+    const usernameExists = room.players.some(
+      (p) => p.name.trim().toLowerCase() === username.trim().toLowerCase()
+    );
+
+    if (usernameExists) {
+      return NextResponse.json(
+        {
+          error: 'Username is already taken in this room',
+          fields: { username: 'This username is already taken by another player' },
+        },
         { status: 409 }
       );
     }

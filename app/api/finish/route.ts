@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { pusherServer } from '@/lib/pusher';
 import { validateResult } from '@/lib/antiCheat';
+import { shouldFinalize, finalizeRace } from '@/lib/raceLifecycle';
 import { finishSchema } from '@/lib/validation';
 import { checkLimit } from '@/lib/rateLimit';
 import { parseBody, rateLimitResponse } from '@/lib/apiHelpers';
@@ -154,44 +155,14 @@ export async function POST(req: NextRequest) {
       console.warn('Pusher player-finished trigger failed:', e);
     }
 
-    // Check if all connected players in the room have finished
-    // Disconnected players do not block room completion
-    const unfinishedCount = await db.player.count({
-      where: { roomId: room.id, finishedAt: null, connected: true },
-    });
-
-    if (unfinishedCount === 0) {
-      await db.room.update({
-        where: { id: room.id },
-        data: { status: 'FINISHED', finishedAt: new Date() },
-      });
-
-      const finalRankings = await db.player.findMany({
-        where: { roomId: room.id },
-        orderBy: [{ rank: 'asc' }, { finishedAt: 'asc' }],
-        select: {
-          id: true,
-          name: true,
-          wpm: true,
-          serverWpm: true,
-          accuracy: true,
-          serverAccuracy: true,
-          errors: true,
-          rank: true,
-          flagged: true,
-          finishedAt: true,
-        },
-      });
-
-      const raceEndPayload = { roomId: room.id, rankings: finalRankings };
-      try {
-        await Promise.all([
-          pusherServer.trigger(`presence-room-${room.id}`, 'race-finished', raceEndPayload),
-          pusherServer.trigger(`presence-room-${room.id}`, 'game-over', raceEndPayload),
-        ]);
-      } catch (e) {
-        console.warn('Pusher race-finished trigger failed:', e);
+    // Check if the race should be finalized (grace period, all finished, or timeout)
+    try {
+      const roomPlayers = await db.player.findMany({ where: { roomId: room.id } });
+      if (shouldFinalize(room, roomPlayers)) {
+        await finalizeRace(room.id);
       }
+    } catch (e) {
+      console.warn('Race finalization check in finish route failed:', e);
     }
 
     return NextResponse.json({

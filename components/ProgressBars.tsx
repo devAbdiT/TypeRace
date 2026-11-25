@@ -3,12 +3,13 @@
 import React, { useEffect, useState } from 'react';
 import { getPusherClient } from '@/lib/pusher';
 import { Player } from '@/types';
-import { Trophy, Zap } from 'lucide-react';
+import { Trophy, Zap, Crown } from 'lucide-react';
 
 interface ProgressBarsProps {
   roomId: string;
   initialPlayers: Player[];
   currentPlayerId?: string;
+  hostId?: string | null;
 }
 
 interface ProgressPayload {
@@ -43,8 +44,10 @@ export default function ProgressBars({
   roomId,
   initialPlayers,
   currentPlayerId,
+  hostId,
 }: ProgressBarsProps) {
   const [overrides, setOverrides] = useState<Record<string, Partial<Player>>>({});
+  const [currentHostId, setCurrentHostId] = useState(hostId);
 
   // Stable color map keyed by playerId (preserves colors as players join/leave)
   const colorMap = Object.fromEntries(
@@ -129,10 +132,15 @@ export default function ProgressBars({
       }));
     };
 
+    const handleHostChanged = (payload: { hostId: string }) => {
+      setCurrentHostId(payload.hostId);
+    };
+
     channel.bind('progress-update', handleProgressUpdate);
     channel.bind('player-finished', handlePlayerFinished);
     channel.bind('player-joined', handlePlayerJoined);
     channel.bind('player-reconnected', handlePlayerReconnected);
+    channel.bind('host-changed', handleHostChanged);
     channel.bind('pusher:member_added', handleMemberAdded);
     channel.bind('pusher:member_removed', handleMemberRemoved);
 
@@ -141,6 +149,7 @@ export default function ProgressBars({
       channel.unbind('player-finished', handlePlayerFinished);
       channel.unbind('player-joined', handlePlayerJoined);
       channel.unbind('player-reconnected', handlePlayerReconnected);
+      channel.unbind('host-changed', handleHostChanged);
       channel.unbind('pusher:member_added', handleMemberAdded);
       channel.unbind('pusher:member_removed', handleMemberRemoved);
       pusher.unsubscribe(`presence-room-${roomId}`);
@@ -189,9 +198,16 @@ export default function ProgressBars({
                 {isFinished && <Trophy className="w-3 h-3 text-amber-400 shrink-0" />}
 
                 <span
-                  className={`font-semibold truncate ${isCurrent ? colors.text : 'text-slate-200'}`}
+                  className={`font-semibold truncate flex items-center gap-1 ${
+                    isCurrent ? colors.text : 'text-slate-200'
+                  }`}
                 >
                   {player.name}
+                  {player.id === currentHostId && (
+                    <span title="Host" className="inline-flex items-center">
+                      <Crown className="w-3 h-3 text-amber-400 fill-amber-400" />
+                    </span>
+                  )}
                   {isCurrent && <span className="text-slate-500 font-normal ml-1">(you)</span>}
                 </span>
 

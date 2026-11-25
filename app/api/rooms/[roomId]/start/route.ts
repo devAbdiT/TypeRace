@@ -62,6 +62,18 @@ export async function POST(
       );
     }
 
+    // Must have at least 2 connected players to start a multiplayer race
+    const connectedPlayersCount = await db.player.count({
+      where: { roomId: room.id, connected: true },
+    });
+
+    if (connectedPlayersCount < 2) {
+      return NextResponse.json(
+        { error: 'At least 2 connected players are required to start the race' },
+        { status: 400 }
+      );
+    }
+
     const updatedRoom = await db.room.update({
       where: { id: room.id },
       data: {

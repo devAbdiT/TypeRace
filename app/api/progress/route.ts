@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { pusherServer } from '@/lib/pusher';
 import { COUNTDOWN_MS, MAX_HUMAN_WPM } from '@/lib/config';
+import { shouldFinalize, finalizeRace } from '@/lib/raceLifecycle';
 import { progressSchema } from '@/lib/validation';
 import { checkLimit } from '@/lib/rateLimit';
 import { parseBody, rateLimitResponse } from '@/lib/apiHelpers';
@@ -106,6 +107,16 @@ export async function POST(req: NextRequest) {
       });
     } catch (e) {
       console.warn('Pusher trigger failed (check credentials):', e);
+    }
+
+    // Lazy check: if race deadline or grace period has passed, finalize race immediately
+    try {
+      const roomPlayers = await db.player.findMany({ where: { roomId: room.id } });
+      if (shouldFinalize(room, roomPlayers)) {
+        await finalizeRace(room.id);
+      }
+    } catch (e) {
+      console.warn('Lazy race finalization in progress route failed:', e);
     }
 
     return NextResponse.json({ ok: true, player: updatedPlayer });

@@ -20,8 +20,10 @@ import {
   Play,
   WifiOff,
   AlertTriangle,
+  Clock,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { COUNTDOWN_MS, RACE_MAX_MS, FINISH_GRACE_MS } from '@/lib/config';
 
 export default function RoomPage({ params }: { params: Promise<{ roomId: string }> }) {
   const { roomId } = use(params);
@@ -44,6 +46,9 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isTakenOver, setIsTakenOver] = useState(false);
   const [tabId] = useState(() => (typeof window !== 'undefined' ? crypto.randomUUID() : ''));
+  const [timeLeftSec, setTimeLeftSec] = useState<number | null>(null);
+  const [timerLabel, setTimerLabel] = useState<string>('Race ends in');
+  const hasTriggeredCheckRef = useRef(false);
   const lobbyDropTimers = useRef<Record<string, NodeJS.Timeout>>({});
 
   const showToast = useCallback((msg: string) => {
@@ -329,6 +334,12 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
       });
     });
 
+    // Host Changed Event
+    channel.bind('host-changed', (payload: { hostId: string; hostName: string }) => {
+      showToast(`${payload.hostName} is now the host`);
+      setRoom((prev) => (prev ? { ...prev, hostId: payload.hostId } : null));
+    });
+
     // Game Over / Race Finished Event -> Redirect to results
     const handleRaceOver = () => {
       router.push(`/room/${roomId}/results`);
@@ -345,6 +356,54 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
       Object.values(activeTimers).forEach(clearTimeout);
     };
   }, [room?.id, roomId, router, showToast]);
+
+  // 4. In-race deadline & grace period countdown timer with client check trigger
+  useEffect(() => {
+    if (room?.status !== 'IN_PROGRESS' || !room.startedAt) {
+      hasTriggeredCheckRef.current = false;
+      return;
+    }
+
+    const interval = setInterval(() => {
+      const now = Date.now();
+      const startedAtMs = new Date(room.startedAt!).getTime();
+      const typingStartMs = startedAtMs + COUNTDOWN_MS;
+      const hardDeadline = typingStartMs + RACE_MAX_MS;
+
+      const finishedPlayers = room.players.filter((p) => p.finishedAt !== null);
+      let activeDeadline = hardDeadline;
+      let label = 'Race ends in';
+
+      if (finishedPlayers.length > 0) {
+        const finishTimes = finishedPlayers.map((p) => new Date(p.finishedAt!).getTime());
+        const earliestFinishMs = Math.min(...finishTimes);
+        const graceDeadline = earliestFinishMs + FINISH_GRACE_MS;
+        if (graceDeadline < hardDeadline) {
+          activeDeadline = graceDeadline;
+          label = 'Grace period';
+        }
+      }
+
+      const diffSec = Math.max(0, Math.ceil((activeDeadline - now) / 1000));
+      setTimeLeftSec(diffSec);
+      setTimerLabel(label);
+
+      // When local timer hits 0, trigger client-side check once
+      if (diffSec === 0 && !hasTriggeredCheckRef.current) {
+        hasTriggeredCheckRef.current = true;
+        fetch(`/api/rooms/${room.id}/check`, { method: 'POST' })
+          .then((res) => res.json())
+          .then((data) => {
+            if (data.finalized) {
+              router.push(`/room/${roomId}/results`);
+            }
+          })
+          .catch(console.error);
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [room?.status, room?.startedAt, room?.players, room?.id, roomId, router]);
 
   const handleTypingProgress = useCallback(
     (progress: number, liveWpm: number) => {
@@ -540,8 +599,18 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
           <ArrowLeft className="w-4 h-4" /> Lobby
         </Link>
 
-        {/* Room Code Badge & Mute Button */}
+        {/* Room Code Badge, Timer, & Mute Button */}
         <div className="flex items-center gap-2 sm:gap-3">
+          {timeLeftSec !== null && room.status === 'IN_PROGRESS' && (
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1A1A1A] border border-amber-500/40 text-amber-400 font-mono text-xs font-semibold shadow-md">
+              <Clock className="w-3.5 h-3.5" />
+              <span>
+                {timerLabel} {Math.floor(timeLeftSec / 60)}:
+                {(timeLeftSec % 60).toString().padStart(2, '0')}
+              </span>
+            </div>
+          )}
+
           <div className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-[#1A1A1A] border border-[#2A2A2A] font-mono">
             <span className="text-xs text-slate-400 uppercase hidden sm:inline">Room:</span>
             <span className="text-sm sm:text-lg font-bold text-blue-400 tracking-wider">{room.code}</span>
@@ -579,13 +648,28 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
                 Share room code <strong className="text-blue-400 font-mono">{room.code}</strong> with your friends to join the race.
               </p>
 
-              <div className="flex justify-center pt-2">
-                <button
-                  onClick={handleStartGame}
-                  className="flex items-center gap-2 px-8 py-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold font-mono text-lg shadow-lg shadow-blue-500/20 active:scale-[0.98] transition-all"
-                >
-                  <Play className="w-5 h-5 fill-white" /> Start Race
-                </button>
+              <div className="flex flex-col items-center gap-2 pt-2">
+                {currentPlayer.id === room.hostId ? (
+                  <>
+                    <button
+                      onClick={handleStartGame}
+                      disabled={room.players.filter((p) => p.connected !== false).length < 2}
+                      className="flex items-center gap-2 px-8 py-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold font-mono text-lg shadow-lg shadow-blue-500/20 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <Play className="w-5 h-5 fill-white" /> Start Race
+                    </button>
+                    {room.players.filter((p) => p.connected !== false).length < 2 && (
+                      <p className="text-xs text-slate-400 font-mono">
+                        Needs at least 2 connected players to start the race
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <div className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[#222222] text-slate-300 font-mono text-sm border border-slate-700">
+                    <Clock className="w-4 h-4 text-amber-400 animate-spin" />
+                    Waiting for room host to start the race...
+                  </div>
+                )}
               </div>
             </div>
 
@@ -595,7 +679,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {room.players.map((p) => (
-                  <PlayerCard key={p.id} player={p} />
+                  <PlayerCard key={p.id} player={p} isHost={p.id === room.hostId} />
                 ))}
               </div>
             </div>
@@ -637,6 +721,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
                   roomId={room.id}
                   initialPlayers={room.players}
                   currentPlayerId={currentPlayer.id}
+                  hostId={room.hostId}
                 />
               </div>
             </div>
@@ -650,6 +735,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
                 roomId={room.id}
                 initialPlayers={room.players}
                 currentPlayerId={currentPlayer.id}
+                hostId={room.hostId}
               />
             </aside>
           </div>

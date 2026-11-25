@@ -1,0 +1,332 @@
+import { db } from '@/lib/db';
+import { pusherServer } from '@/lib/pusher';
+import {
+  COUNTDOWN_MS,
+  RACE_MAX_MS,
+  FINISH_GRACE_MS,
+  HOST_TIMEOUT_MS,
+} from '@/lib/config';
+
+export interface FinalRankingsItem {
+  id: string;
+  name: string;
+  wpm: number;
+  serverWpm?: number | null;
+  accuracy: number;
+  serverAccuracy?: number | null;
+  errors: number;
+  rank: number | null;
+  dnf: boolean;
+  progress: number;
+  finishedAt: string | null;
+  connected?: boolean;
+}
+
+/**
+ * Checks whether a race in progress should be finalized based on:
+ * 1. Hard maximum race timeout (RACE_MAX_MS = 2 minutes after countdown)
+ * 2. Grace period expiration (FINISH_GRACE_MS = 30 seconds after the first finisher)
+ * 3. All connected players have finished
+ * 4. Zero connected players remaining
+ */
+export function shouldFinalize(
+  room: { status: string; startedAt: Date | string | null },
+  players: { connected?: boolean; finishedAt: Date | string | null }[]
+): boolean {
+  if (room.status !== 'IN_PROGRESS' || !room.startedAt) {
+    return false;
+  }
+
+  const now = Date.now();
+  const startedAtMs = new Date(room.startedAt).getTime();
+  const typingStartMs = startedAtMs + COUNTDOWN_MS;
+
+  // 1. Hard deadline: 2 minutes after typing started
+  if (now > typingStartMs + RACE_MAX_MS) {
+    return true;
+  }
+
+  // Find all players who finished
+  const finishedPlayers = players.filter((p) => p.finishedAt !== null);
+
+  // 2. Grace period: at least 1 player finished AND 30s have passed since earliest finish
+  if (finishedPlayers.length > 0) {
+    const finishTimes = finishedPlayers.map((p) => new Date(p.finishedAt!).getTime());
+    const earliestFinishMs = Math.min(...finishTimes);
+    if (now > earliestFinishMs + FINISH_GRACE_MS) {
+      return true;
+    }
+  }
+
+  // 3. Every currently connected player has finished
+  const connectedPlayers = players.filter((p) => p.connected !== false);
+  if (connectedPlayers.length > 0 && connectedPlayers.every((p) => p.finishedAt !== null)) {
+    return true;
+  }
+
+  // 4. If all players disconnected during the race
+  if (players.length > 0 && connectedPlayers.length === 0) {
+    return true;
+  }
+
+  return false;
+}
+
+/**
+ * Finalizes an in-progress race idempotently.
+ *
+ * WHY updateMany PROTECTS US:
+ * In PostgreSQL, an `updateMany({ where: { id: roomId, status: 'IN_PROGRESS' }, data: { status: 'FINISHED' } })`
+ * executes an atomic conditional UPDATE at the row-lock level.
+ * If 10 client countdown timers or parallel API calls attempt to finalize the race simultaneously,
+ * the database serializes the write on that single room row.
+ * Only the very first transaction matches status = 'IN_PROGRESS' and returns count = 1.
+ * All concurrent or subsequent calls will see status = 'FINISHED', match 0 rows (count = 0),
+ * and immediately exit. This guarantees race completion logic, database updates, and Pusher triggers
+ * execute exactly once with zero duplicate score submissions or conflicting ranks.
+ */
+export async function finalizeRace(roomId: string): Promise<{
+  finalized: boolean;
+  rankings: FinalRankingsItem[];
+}> {
+  const now = new Date();
+
+  // Atomically lock and update status from IN_PROGRESS -> FINISHED
+  const updateResult = await db.room.updateMany({
+    where: {
+      id: roomId,
+      status: 'IN_PROGRESS',
+    },
+    data: {
+      status: 'FINISHED',
+      finishedAt: now,
+    },
+  });
+
+  // If another request already finalized this race, fetch current rankings and return
+  if (updateResult.count === 0) {
+    const existingPlayers = await db.player.findMany({
+      where: { roomId },
+      orderBy: [{ rank: 'asc' }, { progress: 'desc' }, { id: 'asc' }],
+    });
+
+    const existingRankings: FinalRankingsItem[] = existingPlayers.map((p) => ({
+      id: p.id,
+      name: p.name,
+      wpm: p.wpm,
+      serverWpm: p.serverWpm,
+      accuracy: p.accuracy,
+      serverAccuracy: p.serverAccuracy,
+      errors: p.errors,
+      rank: p.rank,
+      dnf: p.finishedAt === null,
+      progress: p.progress,
+      finishedAt: p.finishedAt ? p.finishedAt.toISOString() : null,
+      connected: p.connected,
+    }));
+
+    return { finalized: false, rankings: existingRankings };
+  }
+
+  // Fetch all players to assign final ranks
+  const players = await db.player.findMany({
+    where: { roomId },
+  });
+
+  // Separate finishers vs DNF (Did Not Finish)
+  const finishers = players.filter((p) => p.finishedAt !== null);
+  const dnfPlayers = players.filter((p) => p.finishedAt === null);
+
+  // Sort finishers by finishedAt ascending (earliest first).
+  // Break any ties deterministically by player.id so sorting is completely stable across calls.
+  finishers.sort((a, b) => {
+    const diff = new Date(a.finishedAt!).getTime() - new Date(b.finishedAt!).getTime();
+    if (diff !== 0) return diff;
+    return a.id.localeCompare(b.id);
+  });
+
+  // Sort DNF players by progress descending (furthest typed first), then by id
+  dnfPlayers.sort((a, b) => {
+    const progDiff = b.progress - a.progress;
+    if (progDiff !== 0) return progDiff;
+    return a.id.localeCompare(b.id);
+  });
+
+  const finalRankings: FinalRankingsItem[] = [];
+
+  // Update finishers in database with their final assigned rank (1, 2, 3...)
+  for (let i = 0; i < finishers.length; i++) {
+    const p = finishers[i];
+    const assignedRank = i + 1;
+
+    await db.player.update({
+      where: { id: p.id },
+      data: {
+        rank: assignedRank,
+        status: 'FINISHED',
+      },
+    });
+
+    finalRankings.push({
+      id: p.id,
+      name: p.name,
+      wpm: p.wpm,
+      serverWpm: p.serverWpm,
+      accuracy: p.accuracy,
+      serverAccuracy: p.serverAccuracy,
+      errors: p.errors,
+      rank: assignedRank,
+      dnf: false,
+      progress: 100,
+      finishedAt: p.finishedAt ? p.finishedAt.toISOString() : null,
+      connected: p.connected,
+    });
+  }
+
+  // DNF players keep rank = null and status = FINISHED
+  for (const p of dnfPlayers) {
+    await db.player.update({
+      where: { id: p.id },
+      data: {
+        rank: null,
+        status: 'FINISHED',
+      },
+    });
+
+    finalRankings.push({
+      id: p.id,
+      name: p.name,
+      wpm: p.wpm,
+      serverWpm: p.serverWpm,
+      accuracy: p.accuracy,
+      serverAccuracy: p.serverAccuracy,
+      errors: p.errors,
+      rank: null,
+      dnf: true,
+      progress: p.progress,
+      finishedAt: null,
+      connected: p.connected,
+    });
+  }
+
+  // Broadcast race completion event across presence channel to redirect all racers
+  const payload = { roomId, rankings: finalRankings };
+  try {
+    await Promise.all([
+      pusherServer.trigger(`presence-room-${roomId}`, 'race-finished', payload),
+      pusherServer.trigger(`presence-room-${roomId}`, 'game-over', payload),
+    ]);
+  } catch (e) {
+    console.warn('Pusher race finalization broadcast failed:', e);
+  }
+
+  return { finalized: true, rankings: finalRankings };
+}
+
+/**
+ * Checks if the room host has been disconnected for longer than HOST_TIMEOUT_MS (15s).
+ * If so, transfers host rights to the earliest-joined connected player.
+ */
+export async function checkAndTransferHost(
+  room: { id: string; hostId: string | null },
+  players: {
+    id: string;
+    name: string;
+    connected?: boolean;
+    lastSeenAt?: Date | string | null;
+    joinedAt: Date | string;
+  }[]
+): Promise<{ hostTransferred: boolean; newHostId: string | null; newHostName: string | null }> {
+  const currentHost = players.find((p) => p.id === room.hostId);
+  const now = Date.now();
+
+  const isHostDisconnected =
+    !currentHost ||
+    currentHost.connected === false ||
+    (currentHost.lastSeenAt &&
+      now - new Date(currentHost.lastSeenAt).getTime() > HOST_TIMEOUT_MS);
+
+  if (!isHostDisconnected) {
+    return { hostTransferred: false, newHostId: room.hostId, newHostName: currentHost.name };
+  }
+
+  // Find all currently connected players eligible to inherit host
+  const connectedCandidates = players.filter(
+    (p) => p.connected !== false && p.id !== room.hostId
+  );
+
+  if (connectedCandidates.length === 0) {
+    // If no players are currently connected, leave room intact for cleanup job
+    return { hostTransferred: false, newHostId: room.hostId, newHostName: null };
+  }
+
+  // Sort candidates by joinedAt ascending (earliest joined player gets host)
+  connectedCandidates.sort(
+    (a, b) => new Date(a.joinedAt).getTime() - new Date(b.joinedAt).getTime()
+  );
+
+  const newHost = connectedCandidates[0];
+
+  // Update room host in database
+  await db.room.update({
+    where: { id: room.id },
+    data: { hostId: newHost.id },
+  });
+
+  // Broadcast host-changed event on presence channel
+  try {
+    await pusherServer.trigger(`presence-room-${room.id}`, 'host-changed', {
+      hostId: newHost.id,
+      hostName: newHost.name,
+    });
+  } catch (e) {
+    console.warn('Pusher host-changed broadcast failed:', e);
+  }
+
+  return { hostTransferred: true, newHostId: newHost.id, newHostName: newHost.name };
+}
+
+/**
+ * Evaluates room lifecycle lazily on any request touching the room.
+ */
+export async function evaluateRoomLifecycle(roomId: string) {
+  const room = await db.room.findFirst({
+    where: {
+      OR: [
+        { id: roomId },
+        { id: roomId.toUpperCase() },
+        { code: roomId.toUpperCase() },
+      ],
+    },
+    include: {
+      players: {
+        orderBy: { joinedAt: 'asc' },
+      },
+    },
+  });
+
+  if (!room) return null;
+
+  // 1. Host transfer check if room is not finished
+  if (room.status !== 'FINISHED') {
+    const hostResult = await checkAndTransferHost(room, room.players);
+    if (hostResult.hostTransferred && hostResult.newHostId) {
+      room.hostId = hostResult.newHostId;
+    }
+  }
+
+  // 2. Race completion check if race is currently in progress
+  if (room.status === 'IN_PROGRESS') {
+    if (shouldFinalize(room, room.players)) {
+      await finalizeRace(room.id);
+      // Refresh room status
+      const updated = await db.room.findUnique({
+        where: { id: room.id },
+        include: { players: { orderBy: { rank: 'asc' } } },
+      });
+      return updated;
+    }
+  }
+
+  return room;
+}

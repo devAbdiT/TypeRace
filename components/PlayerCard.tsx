@@ -2,14 +2,14 @@
 
 import React from 'react';
 import { Player } from '@/types';
-import { User, CheckCircle2, Clock } from 'lucide-react';
+import { User, CheckCircle2, Clock, Crown } from 'lucide-react';
 
 interface PlayerCardProps {
   player: Player;
   isHost?: boolean;
 }
 
-export default function PlayerCard({ player }: PlayerCardProps) {
+export default function PlayerCard({ player, isHost = false }: PlayerCardProps) {
   const isFinished = player.status === 'FINISHED' || player.progress >= 100;
   const isDisconnected = player.connected === false;
 
@@ -24,7 +24,14 @@ export default function PlayerCard({ player }: PlayerCardProps) {
           <User className="w-5 h-5" />
         </div>
         <div>
-          <h4 className="font-semibold text-slate-100 font-mono">{player.name}</h4>
+          <div className="flex items-center gap-1.5">
+            <h4 className="font-semibold text-slate-100 font-mono">{player.name}</h4>
+            {isHost && (
+              <span title="Room Host" className="inline-flex items-center text-amber-400">
+                <Crown className="w-3.5 h-3.5 fill-amber-400" />
+              </span>
+            )}
+          </div>
           <p className="text-xs text-slate-400">
             Joined {new Date(player.joinedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
           </p>
