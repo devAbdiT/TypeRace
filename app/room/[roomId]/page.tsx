@@ -618,6 +618,10 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
             <div className="lg:col-span-8 space-y-6">
               <TypingBox
                 paragraph={room.paragraph}
+                initialProgress={currentPlayer.progress}
+                initialStartTime={
+                  room.startedAt ? new Date(room.startedAt).getTime() + 3500 : null
+                }
                 disabled={room.status !== 'IN_PROGRESS' || isTakenOver}
                 muted={muted}
                 onProgress={handleTypingProgress}

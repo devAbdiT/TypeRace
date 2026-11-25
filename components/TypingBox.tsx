@@ -4,6 +4,8 @@ import React, { useEffect, useRef, useState } from 'react';
 
 export interface TypingBoxProps {
   paragraph: string;
+  initialProgress?: number;
+  initialStartTime?: number | null;
   onProgress: (progress: number, wpm: number) => void;
   onFinish: (wpm: number, errors: number, timeTaken: number) => void;
   disabled: boolean;
@@ -30,26 +32,36 @@ function playBeep(frequency: number, duration: number) {
 
 export default function TypingBox({
   paragraph,
+  initialProgress = 0,
+  initialStartTime = null,
   onProgress,
   onFinish,
   disabled,
   muted = false,
 }: TypingBoxProps) {
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const initialIndex = Math.min(
+    paragraph.length,
+    Math.max(0, Math.floor(((initialProgress || 0) / 100) * paragraph.length))
+  );
+
+  const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [mistakes, setMistakes] = useState<Set<number>>(() => new Set());
-  const [startTime, setStartTime] = useState<number | null>(null);
+  const [startTime, setStartTime] = useState<number | null>(initialStartTime);
   const [currentWpm, setCurrentWpm] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [pasteToast, setPasteToast] = useState(false);
 
-  const currentIndexRef = useRef(0);
+  const currentIndexRef = useRef(initialIndex);
   const mistakesRef = useRef<Set<number>>(new Set());
-  const startTimeRef = useRef<number | null>(null);
+  const startTimeRef = useRef<number | null>(initialStartTime);
   const isFinishedRef = useRef(false);
   const onProgressRef = useRef(onProgress);
   const onFinishRef = useRef(onFinish);
   const progressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const latestProgressRef = useRef<{ progress: number; wpm: number }>({ progress: 0, wpm: 0 });
+  const latestProgressRef = useRef<{ progress: number; wpm: number }>({
+    progress: initialProgress || 0,
+    wpm: 0,
+  });
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => { onProgressRef.current = onProgress; }, [onProgress]);
