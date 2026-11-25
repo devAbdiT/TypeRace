@@ -707,6 +707,8 @@ export const PlayerScalarFieldEnum = {
   flagged: 'flagged',
   serverWpm: 'serverWpm',
   serverAccuracy: 'serverAccuracy',
+  connected: 'connected',
+  lastSeenAt: 'lastSeenAt',
   status: 'status',
   finishedAt: 'finishedAt',
   joinedAt: 'joinedAt'

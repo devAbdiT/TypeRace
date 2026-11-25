@@ -66,9 +66,9 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Trigger Pusher event to notify other players in the room
+    // Trigger Pusher event to notify other players in the presence room
     try {
-      await pusherServer.trigger(`room-${room.id}`, 'player-joined', player);
+      await pusherServer.trigger(`presence-room-${room.id}`, 'player-joined', player);
     } catch (e) {
       console.warn('Pusher trigger failed (missing config?):', e);
     }

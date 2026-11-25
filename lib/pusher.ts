@@ -28,7 +28,28 @@ export function getPusherClient(): PusherClient {
     process.env.NEXT_PUBLIC_PUSHER_KEY!,
     {
       cluster: process.env.NEXT_PUBLIC_PUSHER_CLUSTER!,
-      authEndpoint: '/api/pusher-auth', // Used for private/presence channels
+      authEndpoint: '/api/pusher-auth',
+      channelAuthorization: {
+        endpoint: '/api/pusher-auth',
+        transport: 'ajax',
+        paramsProvider: () => {
+          if (typeof window !== 'undefined') {
+            try {
+              const session = localStorage.getItem('typerace-session');
+              if (session) {
+                const parsed = JSON.parse(session);
+                return {
+                  playerId: parsed.playerId || '',
+                  username: parsed.username || '',
+                };
+              }
+            } catch {
+              // Ignore parse errors
+            }
+          }
+          return {};
+        },
+      },
     }
   );
 

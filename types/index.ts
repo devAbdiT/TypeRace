@@ -13,6 +13,8 @@ export interface Player {
   flagged?: boolean;
   serverWpm?: number | null;
   serverAccuracy?: number | null;
+  connected?: boolean;
+  lastSeenAt?: string | Date;
   status: PlayerStatus;
   finishedAt?: string | Date | null;
   joinedAt: string | Date;

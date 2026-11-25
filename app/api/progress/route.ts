@@ -96,7 +96,7 @@ export async function POST(req: NextRequest) {
     });
 
     try {
-      await pusherServer.trigger(`room-${room.id}`, 'progress-update', {
+      await pusherServer.trigger(`presence-room-${room.id}`, 'progress-update', {
         playerId: updatedPlayer.id,
         progress: updatedPlayer.progress,
         wpm: updatedPlayer.wpm,

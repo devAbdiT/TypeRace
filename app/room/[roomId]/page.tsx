@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback, use } from 'react';
+import { useEffect, useState, useCallback, useRef, use } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { getPusherClient } from '@/lib/pusher';
@@ -11,7 +11,16 @@ import Countdown from '@/components/Countdown';
 import PlayerCard from '@/components/PlayerCard';
 import MuteButton, { useMutedPreference } from '@/components/MuteButton';
 import FloatingLetters from '@/components/FloatingLetters';
-import { Keyboard, Copy, Check, Users, ArrowLeft, Play } from 'lucide-react';
+import {
+  Keyboard,
+  Copy,
+  Check,
+  Users,
+  ArrowLeft,
+  Play,
+  WifiOff,
+  AlertTriangle,
+} from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 export default function RoomPage({ params }: { params: Promise<{ roomId: string }> }) {
@@ -19,55 +28,262 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
   const router = useRouter();
 
   const [room, setRoom] = useState<Room | null>(null);
-  // Initialize directly from sessionStorage at first render (synchronous read,
-  // no effect needed — sessionStorage is available on the client immediately).
-  const [currentPlayer] = useState<Player | null>(() => {
+  const [currentPlayer, setCurrentPlayer] = useState<Player | null>(() => {
     if (typeof window === 'undefined') return null;
     const stored = sessionStorage.getItem('typeRacePlayer');
     return stored ? (JSON.parse(stored) as Player) : null;
   });
+
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
   const [verificationError, setVerificationError] = useState('');
   const [muted] = useMutedPreference();
 
-  // 1. Guard redirect + fetch room details
-  useEffect(() => {
-    if (!currentPlayer) {
-      router.push('/');
-      return;
-    }
+  // Connection & Multi-tab states
+  const [connectionState, setConnectionState] = useState<string>('connected');
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [isTakenOver, setIsTakenOver] = useState(false);
+  const [tabId] = useState(() => (typeof window !== 'undefined' ? crypto.randomUUID() : ''));
+  const lobbyDropTimers = useRef<Record<string, NodeJS.Timeout>>({});
 
-    async function fetchRoom() {
+  const showToast = useCallback((msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => {
+      setToastMessage((cur) => (cur === msg ? null : cur));
+    }, 4000);
+  }, []);
+
+  // 1. Initial Load & Reconnection: Restore session or rejoin API
+  useEffect(() => {
+    let isMounted = true;
+
+    async function initSessionAndRoom() {
+      let savedSession: { roomId?: string; playerId?: string; username?: string } | null = null;
+      try {
+        const raw = localStorage.getItem('typerace-session');
+        if (raw) savedSession = JSON.parse(raw);
+      } catch {
+        // ignore JSON parse error
+      }
+
+      // If we have saved session with a playerId
+      if (savedSession?.playerId) {
+        try {
+          const rejoinRes = await fetch(`/api/rooms/${roomId}/rejoin`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ playerId: savedSession.playerId }),
+          });
+          const rejoinData = await rejoinRes.json();
+
+          if (rejoinData.finished && rejoinData.redirectTo) {
+            router.push(rejoinData.redirectTo);
+            return;
+          }
+
+          if (rejoinRes.ok && rejoinData.room && rejoinData.player) {
+            if (!isMounted) return;
+            // Transition immediately if countdown already finished while offline
+            if (rejoinData.room.status === 'COUNTDOWN' && rejoinData.room.startedAt) {
+              const elapsed = Date.now() - new Date(rejoinData.room.startedAt).getTime();
+              if (elapsed >= 3500) {
+                rejoinData.room.status = 'IN_PROGRESS';
+              }
+            }
+            setCurrentPlayer(rejoinData.player);
+            setRoom(rejoinData.room);
+            sessionStorage.setItem('typeRacePlayer', JSON.stringify(rejoinData.player));
+            return;
+          }
+        } catch (err) {
+          console.warn('Rejoin attempt failed, falling back to standard room fetch:', err);
+        }
+      }
+
+      // If no valid session or player in sessionStorage, redirect to lobby
+      const stored = sessionStorage.getItem('typeRacePlayer');
+      if (!stored && !savedSession) {
+        router.push('/');
+        return;
+      }
+
       try {
         const res = await fetch(`/api/rooms/${roomId}`);
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Failed to load room');
-        setRoom(data);
+        if (data.status === 'COUNTDOWN' && data.startedAt) {
+          const elapsed = Date.now() - new Date(data.startedAt).getTime();
+          if (elapsed >= 3500) {
+            data.status = 'IN_PROGRESS';
+          }
+        }
+        if (isMounted) setRoom(data);
       } catch (err: unknown) {
         console.error(err);
-        setError(err instanceof Error ? err.message : 'Could not fetch room');
+        if (isMounted) setError(err instanceof Error ? err.message : 'Could not fetch room');
       }
     }
 
-    fetchRoom();
-  }, [roomId, router, currentPlayer]);
+    initSessionAndRoom();
 
-  // 2. Pusher Real-time Subscriptions
+    return () => {
+      isMounted = false;
+    };
+  }, [roomId, router]);
+
+  // 2. Multi-tab takeover detection using BroadcastChannel
+  useEffect(() => {
+    if (typeof window === 'undefined' || !currentPlayer || !room?.id) return;
+
+    const bcName = `typerace-tab-${room.id}-${currentPlayer.id}`;
+    const bc = new BroadcastChannel(bcName);
+
+    // Broadcast our claim to this player session
+    bc.postMessage({ type: 'claim', tabId });
+
+    bc.onmessage = (event) => {
+      if (event.data?.type === 'claim' && event.data?.tabId !== tabId) {
+        setIsTakenOver(true);
+      }
+    };
+
+    return () => {
+      bc.close();
+    };
+  }, [currentPlayer, room?.id, tabId]);
+
+  const handleTakeoverClaim = () => {
+    if (!currentPlayer || !room?.id) return;
+    const bcName = `typerace-tab-${room.id}-${currentPlayer.id}`;
+    const bc = new BroadcastChannel(bcName);
+    bc.postMessage({ type: 'claim', tabId });
+    bc.close();
+    setIsTakenOver(false);
+  };
+
+  // 3. Pusher Presence Channel Real-time Subscriptions & Reconnection
   useEffect(() => {
     if (!room?.id) return;
 
     const pusher = getPusherClient();
-    const channelName = `room-${room.id}`;
-    const channel = pusher.subscribe(channelName);
+    const channelName = `presence-room-${room.id}`;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const channel = pusher.subscribe(channelName) as any;
 
-    // Player Joined Event
+    // Track Pusher connection state (connecting / unavailable / connected)
+    const handleStateChange = (states: { previous: string; current: string }) => {
+      setConnectionState(states.current);
+    };
+    pusher.connection.bind('state_change', handleStateChange);
+
+    // Initial presence subscription: synchronize connected players
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    channel.bind('pusher:subscription_succeeded', (members: any) => {
+      const activeIds = new Set<string>();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      members.each((member: any) => {
+        activeIds.add(member.id);
+      });
+
+      setRoom((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          players: prev.players.map((p) => ({
+            ...p,
+            connected: activeIds.has(p.id),
+          })),
+        };
+      });
+    });
+
+    // Player joins presence channel
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    channel.bind('pusher:member_added', (member: any) => {
+      const username = member.info?.username || 'Player';
+      showToast(`${username} is back`);
+
+      // Cancel 15s lobby drop timer if active
+      if (lobbyDropTimers.current[member.id]) {
+        clearTimeout(lobbyDropTimers.current[member.id]);
+        delete lobbyDropTimers.current[member.id];
+      }
+
+      setRoom((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          players: prev.players.map((p) =>
+            p.id === member.id ? { ...p, connected: true } : p
+          ),
+        };
+      });
+    });
+
+    // Player leaves presence channel (tab closed, signal lost)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    channel.bind('pusher:member_removed', (member: any) => {
+      setRoom((prev) => {
+        if (!prev) return prev;
+        const playerObj = prev.players.find((p) => p.id === member.id);
+        const name = playerObj?.name || 'A player';
+        showToast(`${name} disconnected`);
+
+        // If in WAITING lobby, schedule removal after 15s grace period
+        if (prev.status === 'WAITING') {
+          if (lobbyDropTimers.current[member.id]) {
+            clearTimeout(lobbyDropTimers.current[member.id]);
+          }
+          lobbyDropTimers.current[member.id] = setTimeout(() => {
+            setRoom((cur) =>
+              cur ? { ...cur, players: cur.players.filter((p) => p.id !== member.id) } : null
+            );
+            delete lobbyDropTimers.current[member.id];
+          }, 15000);
+        }
+
+        return {
+          ...prev,
+          players: prev.players.map((p) =>
+            p.id === member.id ? { ...p, connected: false } : p
+          ),
+        };
+      });
+    });
+
+    // Server player-joined event
     channel.bind('player-joined', (newPlayer: Player) => {
       setRoom((prev) => {
         if (!prev) return prev;
         const exists = prev.players.some((p) => p.id === newPlayer.id);
-        if (exists) return prev;
-        return { ...prev, players: [...prev.players, newPlayer] };
+        if (exists) {
+          return {
+            ...prev,
+            players: prev.players.map((p) =>
+              p.id === newPlayer.id ? { ...p, ...newPlayer, connected: true } : p
+            ),
+          };
+        }
+        return { ...prev, players: [...prev.players, { ...newPlayer, connected: true }] };
+      });
+    });
+
+    // Server player-reconnected event
+    channel.bind('player-reconnected', (payload: { player: Player }) => {
+      showToast(`${payload.player.name} is back`);
+      if (lobbyDropTimers.current[payload.player.id]) {
+        clearTimeout(lobbyDropTimers.current[payload.player.id]);
+        delete lobbyDropTimers.current[payload.player.id];
+      }
+
+      setRoom((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          players: prev.players.map((p) =>
+            p.id === payload.player.id ? { ...p, ...payload.player, connected: true } : p
+          ),
+        };
       });
     });
 
@@ -120,11 +336,15 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
     channel.bind('game-over', handleRaceOver);
     channel.bind('race-finished', handleRaceOver);
 
+    const activeTimers = lobbyDropTimers.current;
+
     return () => {
       channel.unbind_all();
+      pusher.connection.unbind('state_change', handleStateChange);
       pusher.unsubscribe(channelName);
+      Object.values(activeTimers).forEach(clearTimeout);
     };
-  }, [room?.id, roomId, router]);
+  }, [room?.id, roomId, router, showToast]);
 
   const handleTypingProgress = useCallback(
     (progress: number, liveWpm: number) => {
@@ -269,6 +489,51 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
     <main className="min-h-screen bg-[#0F0F0F] text-slate-100 flex flex-col items-center p-4 md:p-8 relative overflow-hidden">
       <FloatingLetters />
 
+      {/* Disconnection Warning Banner */}
+      {(connectionState === 'connecting' || connectionState === 'unavailable') && (
+        <div className="fixed top-0 left-0 right-0 z-50 bg-amber-500/90 text-black px-4 py-2 font-mono text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shadow-lg backdrop-blur-md animate-pulse">
+          <WifiOff className="w-4 h-4" />
+          <span>Connection lost. Reconnecting to race...</span>
+        </div>
+      )}
+
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div className="fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-xl bg-[#1A1A1A] border border-[#2A2A2A] text-slate-200 font-mono text-xs shadow-2xl flex items-center gap-2 animate-fade-in">
+          <span className="w-2 h-2 rounded-full bg-blue-400 animate-ping" />
+          {toastMessage}
+        </div>
+      )}
+
+      {/* Multi-Tab Takeover Modal */}
+      {isTakenOver && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
+          <div className="max-w-md w-full p-6 rounded-2xl bg-[#1A1A1A] border border-amber-500/40 shadow-2xl space-y-4 text-center">
+            <div className="inline-flex p-3 rounded-full bg-amber-500/10 text-amber-400">
+              <AlertTriangle className="w-8 h-8" />
+            </div>
+            <h3 className="text-xl font-bold font-mono text-white">Playing in another tab</h3>
+            <p className="text-sm text-slate-400">
+              You opened this race in another tab or window. Only one active tab can send keystrokes.
+            </p>
+            <div className="pt-2 flex flex-col sm:flex-row gap-3 justify-center">
+              <button
+                onClick={handleTakeoverClaim}
+                className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-mono text-sm font-semibold transition-all"
+              >
+                Use this tab instead
+              </button>
+              <Link
+                href="/"
+                className="px-5 py-2.5 rounded-xl bg-[#2A2A2A] hover:bg-[#333333] text-slate-300 font-mono text-sm transition-all"
+              >
+                Back to Lobby
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Navigation & Header */}
       <header className="w-full max-w-6xl flex justify-between items-center py-4 mb-6 border-b border-[#2A2A2A] z-10">
         <Link href="/" className="flex items-center gap-2 font-mono text-sm text-slate-400 hover:text-white transition-colors">
@@ -339,7 +604,11 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
 
         {/* Countdown Phase */}
         {room.status === 'COUNTDOWN' && (
-          <Countdown muted={muted} onComplete={handleCountdownComplete} />
+          <Countdown
+            startedAt={room.startedAt}
+            muted={muted}
+            onComplete={handleCountdownComplete}
+          />
         )}
 
         {/* Active Race / In-Progress */}
@@ -349,7 +618,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
             <div className="lg:col-span-8 space-y-6">
               <TypingBox
                 paragraph={room.paragraph}
-                disabled={room.status !== 'IN_PROGRESS'}
+                disabled={room.status !== 'IN_PROGRESS' || isTakenOver}
                 muted={muted}
                 onProgress={handleTypingProgress}
                 onFinish={handleFinishRace}

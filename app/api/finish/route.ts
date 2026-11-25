@@ -140,7 +140,7 @@ export async function POST(req: NextRequest) {
     }
 
     try {
-      await pusherServer.trigger(`room-${room.id}`, 'player-finished', {
+      await pusherServer.trigger(`presence-room-${room.id}`, 'player-finished', {
         playerId: player.id,
         name: player.name,
         wpm: validation.wpm,
@@ -154,9 +154,10 @@ export async function POST(req: NextRequest) {
       console.warn('Pusher player-finished trigger failed:', e);
     }
 
-    // Check if all players in the room have finished
+    // Check if all connected players in the room have finished
+    // Disconnected players do not block room completion
     const unfinishedCount = await db.player.count({
-      where: { roomId: room.id, finishedAt: null },
+      where: { roomId: room.id, finishedAt: null, connected: true },
     });
 
     if (unfinishedCount === 0) {
@@ -185,8 +186,8 @@ export async function POST(req: NextRequest) {
       const raceEndPayload = { roomId: room.id, rankings: finalRankings };
       try {
         await Promise.all([
-          pusherServer.trigger(`room-${room.id}`, 'race-finished', raceEndPayload),
-          pusherServer.trigger(`room-${room.id}`, 'game-over', raceEndPayload),
+          pusherServer.trigger(`presence-room-${room.id}`, 'race-finished', raceEndPayload),
+          pusherServer.trigger(`presence-room-${room.id}`, 'game-over', raceEndPayload),
         ]);
       } catch (e) {
         console.warn('Pusher race-finished trigger failed:', e);

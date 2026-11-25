@@ -62,8 +62,16 @@ export default function HomePage() {
         throw new Error(data.error || 'Failed to create room');
       }
 
-      // Store player in session storage
+      // Store player in session storage and persistent reconnection session in localStorage
       sessionStorage.setItem('typeRacePlayer', JSON.stringify(data.player));
+      localStorage.setItem(
+        'typerace-session',
+        JSON.stringify({
+          roomId: data.roomId,
+          playerId: data.player.id,
+          username: data.player.name,
+        })
+      );
       router.push(`/room/${data.roomId}`);
     } catch (err: unknown) {
       console.error(err);
@@ -137,6 +145,14 @@ export default function HomePage() {
       }
 
       sessionStorage.setItem('typeRacePlayer', JSON.stringify(playerData.player));
+      localStorage.setItem(
+        'typerace-session',
+        JSON.stringify({
+          roomId: room.code,
+          playerId: playerData.player.id,
+          username: playerData.player.name,
+        })
+      );
       router.push(`/room/${room.code}`);
     } catch (err: unknown) {
       console.error(err);

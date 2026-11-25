@@ -48,6 +48,8 @@ model Player {
   flagged        Boolean      @default(false)
   serverWpm      Int?
   serverAccuracy Float?
+  connected      Boolean      @default(true)
+  lastSeenAt     DateTime     @default(now())
   status         PlayerStatus @default(WAITING)
   finishedAt     DateTime?
   joinedAt       DateTime     @default(now())

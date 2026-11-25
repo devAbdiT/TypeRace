@@ -71,7 +71,7 @@ export async function POST(
     });
 
     try {
-      await pusherServer.trigger(`room-${updatedRoom.id}`, 'race-started', {
+      await pusherServer.trigger(`presence-room-${updatedRoom.id}`, 'race-started', {
         roomId: updatedRoom.id,
         status: updatedRoom.status,
         startedAt: updatedRoom.startedAt,
