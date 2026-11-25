@@ -11,4 +11,8 @@
 export type * from './models/Room'
 export type * from './models/Player'
 export type * from './models/Score'
+export type * from './models/User'
+export type * from './models/Account'
+export type * from './models/Session'
+export type * from './models/VerificationToken'
 export type * from './commonInputTypes'

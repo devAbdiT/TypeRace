@@ -45,6 +45,7 @@ export type ScoreSumAggregateOutputType = {
 export type ScoreMinAggregateOutputType = {
   id: string | null
   username: string | null
+  userId: string | null
   wpm: number | null
   accuracy: number | null
   errors: number | null
@@ -57,6 +58,7 @@ export type ScoreMinAggregateOutputType = {
 export type ScoreMaxAggregateOutputType = {
   id: string | null
   username: string | null
+  userId: string | null
   wpm: number | null
   accuracy: number | null
   errors: number | null
@@ -69,6 +71,7 @@ export type ScoreMaxAggregateOutputType = {
 export type ScoreCountAggregateOutputType = {
   id: number
   username: number
+  userId: number
   wpm: number
   accuracy: number
   errors: number
@@ -99,6 +102,7 @@ export type ScoreSumAggregateInputType = {
 export type ScoreMinAggregateInputType = {
   id?: true
   username?: true
+  userId?: true
   wpm?: true
   accuracy?: true
   errors?: true
@@ -111,6 +115,7 @@ export type ScoreMinAggregateInputType = {
 export type ScoreMaxAggregateInputType = {
   id?: true
   username?: true
+  userId?: true
   wpm?: true
   accuracy?: true
   errors?: true
@@ -123,6 +128,7 @@ export type ScoreMaxAggregateInputType = {
 export type ScoreCountAggregateInputType = {
   id?: true
   username?: true
+  userId?: true
   wpm?: true
   accuracy?: true
   errors?: true
@@ -222,6 +228,7 @@ export type ScoreGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalAr
 export type ScoreGroupByOutputType = {
   id: string
   username: string
+  userId: string | null
   wpm: number
   accuracy: number
   errors: number
@@ -257,6 +264,7 @@ export type ScoreWhereInput = {
   NOT?: Prisma.ScoreWhereInput | Prisma.ScoreWhereInput[]
   id?: Prisma.StringFilter<"Score"> | string
   username?: Prisma.StringFilter<"Score"> | string
+  userId?: Prisma.StringNullableFilter<"Score"> | string | null
   wpm?: Prisma.IntFilter<"Score"> | number
   accuracy?: Prisma.FloatFilter<"Score"> | number
   errors?: Prisma.IntFilter<"Score"> | number
@@ -264,11 +272,13 @@ export type ScoreWhereInput = {
   timeTaken?: Prisma.FloatFilter<"Score"> | number
   flagged?: Prisma.BoolFilter<"Score"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Score"> | Date | string
+  user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
 }
 
 export type ScoreOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   username?: Prisma.SortOrder
+  userId?: Prisma.SortOrderInput | Prisma.SortOrder
   wpm?: Prisma.SortOrder
   accuracy?: Prisma.SortOrder
   errors?: Prisma.SortOrder
@@ -276,6 +286,7 @@ export type ScoreOrderByWithRelationInput = {
   timeTaken?: Prisma.SortOrder
   flagged?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  user?: Prisma.UserOrderByWithRelationInput
 }
 
 export type ScoreWhereUniqueInput = Prisma.AtLeast<{
@@ -284,6 +295,7 @@ export type ScoreWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.ScoreWhereInput[]
   NOT?: Prisma.ScoreWhereInput | Prisma.ScoreWhereInput[]
   username?: Prisma.StringFilter<"Score"> | string
+  userId?: Prisma.StringNullableFilter<"Score"> | string | null
   wpm?: Prisma.IntFilter<"Score"> | number
   accuracy?: Prisma.FloatFilter<"Score"> | number
   errors?: Prisma.IntFilter<"Score"> | number
@@ -291,11 +303,13 @@ export type ScoreWhereUniqueInput = Prisma.AtLeast<{
   timeTaken?: Prisma.FloatFilter<"Score"> | number
   flagged?: Prisma.BoolFilter<"Score"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Score"> | Date | string
+  user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
 }, "id">
 
 export type ScoreOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   username?: Prisma.SortOrder
+  userId?: Prisma.SortOrderInput | Prisma.SortOrder
   wpm?: Prisma.SortOrder
   accuracy?: Prisma.SortOrder
   errors?: Prisma.SortOrder
@@ -316,6 +330,7 @@ export type ScoreScalarWhereWithAggregatesInput = {
   NOT?: Prisma.ScoreScalarWhereWithAggregatesInput | Prisma.ScoreScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"Score"> | string
   username?: Prisma.StringWithAggregatesFilter<"Score"> | string
+  userId?: Prisma.StringNullableWithAggregatesFilter<"Score"> | string | null
   wpm?: Prisma.IntWithAggregatesFilter<"Score"> | number
   accuracy?: Prisma.FloatWithAggregatesFilter<"Score"> | number
   errors?: Prisma.IntWithAggregatesFilter<"Score"> | number
@@ -335,11 +350,13 @@ export type ScoreCreateInput = {
   timeTaken: number
   flagged?: boolean
   createdAt?: Date | string
+  user?: Prisma.UserCreateNestedOneWithoutScoresInput
 }
 
 export type ScoreUncheckedCreateInput = {
   id?: string
   username: string
+  userId?: string | null
   wpm: number
   accuracy: number
   errors: number
@@ -359,11 +376,13 @@ export type ScoreUpdateInput = {
   timeTaken?: Prisma.FloatFieldUpdateOperationsInput | number
   flagged?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneWithoutScoresNestedInput
 }
 
 export type ScoreUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   wpm?: Prisma.IntFieldUpdateOperationsInput | number
   accuracy?: Prisma.FloatFieldUpdateOperationsInput | number
   errors?: Prisma.IntFieldUpdateOperationsInput | number
@@ -376,6 +395,7 @@ export type ScoreUncheckedUpdateInput = {
 export type ScoreCreateManyInput = {
   id?: string
   username: string
+  userId?: string | null
   wpm: number
   accuracy: number
   errors: number
@@ -400,6 +420,7 @@ export type ScoreUpdateManyMutationInput = {
 export type ScoreUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   wpm?: Prisma.IntFieldUpdateOperationsInput | number
   accuracy?: Prisma.FloatFieldUpdateOperationsInput | number
   errors?: Prisma.IntFieldUpdateOperationsInput | number
@@ -412,6 +433,7 @@ export type ScoreUncheckedUpdateManyInput = {
 export type ScoreCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   username?: Prisma.SortOrder
+  userId?: Prisma.SortOrder
   wpm?: Prisma.SortOrder
   accuracy?: Prisma.SortOrder
   errors?: Prisma.SortOrder
@@ -432,6 +454,7 @@ export type ScoreAvgOrderByAggregateInput = {
 export type ScoreMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   username?: Prisma.SortOrder
+  userId?: Prisma.SortOrder
   wpm?: Prisma.SortOrder
   accuracy?: Prisma.SortOrder
   errors?: Prisma.SortOrder
@@ -444,6 +467,7 @@ export type ScoreMaxOrderByAggregateInput = {
 export type ScoreMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   username?: Prisma.SortOrder
+  userId?: Prisma.SortOrder
   wpm?: Prisma.SortOrder
   accuracy?: Prisma.SortOrder
   errors?: Prisma.SortOrder
@@ -461,11 +485,178 @@ export type ScoreSumOrderByAggregateInput = {
   timeTaken?: Prisma.SortOrder
 }
 
+export type ScoreListRelationFilter = {
+  every?: Prisma.ScoreWhereInput
+  some?: Prisma.ScoreWhereInput
+  none?: Prisma.ScoreWhereInput
+}
+
+export type ScoreOrderByRelationAggregateInput = {
+  _count?: Prisma.SortOrder
+}
+
+export type ScoreCreateNestedManyWithoutUserInput = {
+  create?: Prisma.XOR<Prisma.ScoreCreateWithoutUserInput, Prisma.ScoreUncheckedCreateWithoutUserInput> | Prisma.ScoreCreateWithoutUserInput[] | Prisma.ScoreUncheckedCreateWithoutUserInput[]
+  connectOrCreate?: Prisma.ScoreCreateOrConnectWithoutUserInput | Prisma.ScoreCreateOrConnectWithoutUserInput[]
+  createMany?: Prisma.ScoreCreateManyUserInputEnvelope
+  connect?: Prisma.ScoreWhereUniqueInput | Prisma.ScoreWhereUniqueInput[]
+}
+
+export type ScoreUncheckedCreateNestedManyWithoutUserInput = {
+  create?: Prisma.XOR<Prisma.ScoreCreateWithoutUserInput, Prisma.ScoreUncheckedCreateWithoutUserInput> | Prisma.ScoreCreateWithoutUserInput[] | Prisma.ScoreUncheckedCreateWithoutUserInput[]
+  connectOrCreate?: Prisma.ScoreCreateOrConnectWithoutUserInput | Prisma.ScoreCreateOrConnectWithoutUserInput[]
+  createMany?: Prisma.ScoreCreateManyUserInputEnvelope
+  connect?: Prisma.ScoreWhereUniqueInput | Prisma.ScoreWhereUniqueInput[]
+}
+
+export type ScoreUpdateManyWithoutUserNestedInput = {
+  create?: Prisma.XOR<Prisma.ScoreCreateWithoutUserInput, Prisma.ScoreUncheckedCreateWithoutUserInput> | Prisma.ScoreCreateWithoutUserInput[] | Prisma.ScoreUncheckedCreateWithoutUserInput[]
+  connectOrCreate?: Prisma.ScoreCreateOrConnectWithoutUserInput | Prisma.ScoreCreateOrConnectWithoutUserInput[]
+  upsert?: Prisma.ScoreUpsertWithWhereUniqueWithoutUserInput | Prisma.ScoreUpsertWithWhereUniqueWithoutUserInput[]
+  createMany?: Prisma.ScoreCreateManyUserInputEnvelope
+  set?: Prisma.ScoreWhereUniqueInput | Prisma.ScoreWhereUniqueInput[]
+  disconnect?: Prisma.ScoreWhereUniqueInput | Prisma.ScoreWhereUniqueInput[]
+  delete?: Prisma.ScoreWhereUniqueInput | Prisma.ScoreWhereUniqueInput[]
+  connect?: Prisma.ScoreWhereUniqueInput | Prisma.ScoreWhereUniqueInput[]
+  update?: Prisma.ScoreUpdateWithWhereUniqueWithoutUserInput | Prisma.ScoreUpdateWithWhereUniqueWithoutUserInput[]
+  updateMany?: Prisma.ScoreUpdateManyWithWhereWithoutUserInput | Prisma.ScoreUpdateManyWithWhereWithoutUserInput[]
+  deleteMany?: Prisma.ScoreScalarWhereInput | Prisma.ScoreScalarWhereInput[]
+}
+
+export type ScoreUncheckedUpdateManyWithoutUserNestedInput = {
+  create?: Prisma.XOR<Prisma.ScoreCreateWithoutUserInput, Prisma.ScoreUncheckedCreateWithoutUserInput> | Prisma.ScoreCreateWithoutUserInput[] | Prisma.ScoreUncheckedCreateWithoutUserInput[]
+  connectOrCreate?: Prisma.ScoreCreateOrConnectWithoutUserInput | Prisma.ScoreCreateOrConnectWithoutUserInput[]
+  upsert?: Prisma.ScoreUpsertWithWhereUniqueWithoutUserInput | Prisma.ScoreUpsertWithWhereUniqueWithoutUserInput[]
+  createMany?: Prisma.ScoreCreateManyUserInputEnvelope
+  set?: Prisma.ScoreWhereUniqueInput | Prisma.ScoreWhereUniqueInput[]
+  disconnect?: Prisma.ScoreWhereUniqueInput | Prisma.ScoreWhereUniqueInput[]
+  delete?: Prisma.ScoreWhereUniqueInput | Prisma.ScoreWhereUniqueInput[]
+  connect?: Prisma.ScoreWhereUniqueInput | Prisma.ScoreWhereUniqueInput[]
+  update?: Prisma.ScoreUpdateWithWhereUniqueWithoutUserInput | Prisma.ScoreUpdateWithWhereUniqueWithoutUserInput[]
+  updateMany?: Prisma.ScoreUpdateManyWithWhereWithoutUserInput | Prisma.ScoreUpdateManyWithWhereWithoutUserInput[]
+  deleteMany?: Prisma.ScoreScalarWhereInput | Prisma.ScoreScalarWhereInput[]
+}
+
+export type ScoreCreateWithoutUserInput = {
+  id?: string
+  username: string
+  wpm: number
+  accuracy: number
+  errors: number
+  paragraphLength: number
+  timeTaken: number
+  flagged?: boolean
+  createdAt?: Date | string
+}
+
+export type ScoreUncheckedCreateWithoutUserInput = {
+  id?: string
+  username: string
+  wpm: number
+  accuracy: number
+  errors: number
+  paragraphLength: number
+  timeTaken: number
+  flagged?: boolean
+  createdAt?: Date | string
+}
+
+export type ScoreCreateOrConnectWithoutUserInput = {
+  where: Prisma.ScoreWhereUniqueInput
+  create: Prisma.XOR<Prisma.ScoreCreateWithoutUserInput, Prisma.ScoreUncheckedCreateWithoutUserInput>
+}
+
+export type ScoreCreateManyUserInputEnvelope = {
+  data: Prisma.ScoreCreateManyUserInput | Prisma.ScoreCreateManyUserInput[]
+  skipDuplicates?: boolean
+}
+
+export type ScoreUpsertWithWhereUniqueWithoutUserInput = {
+  where: Prisma.ScoreWhereUniqueInput
+  update: Prisma.XOR<Prisma.ScoreUpdateWithoutUserInput, Prisma.ScoreUncheckedUpdateWithoutUserInput>
+  create: Prisma.XOR<Prisma.ScoreCreateWithoutUserInput, Prisma.ScoreUncheckedCreateWithoutUserInput>
+}
+
+export type ScoreUpdateWithWhereUniqueWithoutUserInput = {
+  where: Prisma.ScoreWhereUniqueInput
+  data: Prisma.XOR<Prisma.ScoreUpdateWithoutUserInput, Prisma.ScoreUncheckedUpdateWithoutUserInput>
+}
+
+export type ScoreUpdateManyWithWhereWithoutUserInput = {
+  where: Prisma.ScoreScalarWhereInput
+  data: Prisma.XOR<Prisma.ScoreUpdateManyMutationInput, Prisma.ScoreUncheckedUpdateManyWithoutUserInput>
+}
+
+export type ScoreScalarWhereInput = {
+  AND?: Prisma.ScoreScalarWhereInput | Prisma.ScoreScalarWhereInput[]
+  OR?: Prisma.ScoreScalarWhereInput[]
+  NOT?: Prisma.ScoreScalarWhereInput | Prisma.ScoreScalarWhereInput[]
+  id?: Prisma.StringFilter<"Score"> | string
+  username?: Prisma.StringFilter<"Score"> | string
+  userId?: Prisma.StringNullableFilter<"Score"> | string | null
+  wpm?: Prisma.IntFilter<"Score"> | number
+  accuracy?: Prisma.FloatFilter<"Score"> | number
+  errors?: Prisma.IntFilter<"Score"> | number
+  paragraphLength?: Prisma.IntFilter<"Score"> | number
+  timeTaken?: Prisma.FloatFilter<"Score"> | number
+  flagged?: Prisma.BoolFilter<"Score"> | boolean
+  createdAt?: Prisma.DateTimeFilter<"Score"> | Date | string
+}
+
+export type ScoreCreateManyUserInput = {
+  id?: string
+  username: string
+  wpm: number
+  accuracy: number
+  errors: number
+  paragraphLength: number
+  timeTaken: number
+  flagged?: boolean
+  createdAt?: Date | string
+}
+
+export type ScoreUpdateWithoutUserInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  wpm?: Prisma.IntFieldUpdateOperationsInput | number
+  accuracy?: Prisma.FloatFieldUpdateOperationsInput | number
+  errors?: Prisma.IntFieldUpdateOperationsInput | number
+  paragraphLength?: Prisma.IntFieldUpdateOperationsInput | number
+  timeTaken?: Prisma.FloatFieldUpdateOperationsInput | number
+  flagged?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type ScoreUncheckedUpdateWithoutUserInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  wpm?: Prisma.IntFieldUpdateOperationsInput | number
+  accuracy?: Prisma.FloatFieldUpdateOperationsInput | number
+  errors?: Prisma.IntFieldUpdateOperationsInput | number
+  paragraphLength?: Prisma.IntFieldUpdateOperationsInput | number
+  timeTaken?: Prisma.FloatFieldUpdateOperationsInput | number
+  flagged?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type ScoreUncheckedUpdateManyWithoutUserInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  wpm?: Prisma.IntFieldUpdateOperationsInput | number
+  accuracy?: Prisma.FloatFieldUpdateOperationsInput | number
+  errors?: Prisma.IntFieldUpdateOperationsInput | number
+  paragraphLength?: Prisma.IntFieldUpdateOperationsInput | number
+  timeTaken?: Prisma.FloatFieldUpdateOperationsInput | number
+  flagged?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
 
 
 export type ScoreSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   username?: boolean
+  userId?: boolean
   wpm?: boolean
   accuracy?: boolean
   errors?: boolean
@@ -473,11 +664,13 @@ export type ScoreSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   timeTaken?: boolean
   flagged?: boolean
   createdAt?: boolean
+  user?: boolean | Prisma.Score$userArgs<ExtArgs>
 }, ExtArgs["result"]["score"]>
 
 export type ScoreSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   username?: boolean
+  userId?: boolean
   wpm?: boolean
   accuracy?: boolean
   errors?: boolean
@@ -485,11 +678,13 @@ export type ScoreSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   timeTaken?: boolean
   flagged?: boolean
   createdAt?: boolean
+  user?: boolean | Prisma.Score$userArgs<ExtArgs>
 }, ExtArgs["result"]["score"]>
 
 export type ScoreSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   username?: boolean
+  userId?: boolean
   wpm?: boolean
   accuracy?: boolean
   errors?: boolean
@@ -497,11 +692,13 @@ export type ScoreSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   timeTaken?: boolean
   flagged?: boolean
   createdAt?: boolean
+  user?: boolean | Prisma.Score$userArgs<ExtArgs>
 }, ExtArgs["result"]["score"]>
 
 export type ScoreSelectScalar = {
   id?: boolean
   username?: boolean
+  userId?: boolean
   wpm?: boolean
   accuracy?: boolean
   errors?: boolean
@@ -511,14 +708,26 @@ export type ScoreSelectScalar = {
   createdAt?: boolean
 }
 
-export type ScoreOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "username" | "wpm" | "accuracy" | "errors" | "paragraphLength" | "timeTaken" | "flagged" | "createdAt", ExtArgs["result"]["score"]>
+export type ScoreOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "username" | "userId" | "wpm" | "accuracy" | "errors" | "paragraphLength" | "timeTaken" | "flagged" | "createdAt", ExtArgs["result"]["score"]>
+export type ScoreInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  user?: boolean | Prisma.Score$userArgs<ExtArgs>
+}
+export type ScoreIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  user?: boolean | Prisma.Score$userArgs<ExtArgs>
+}
+export type ScoreIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  user?: boolean | Prisma.Score$userArgs<ExtArgs>
+}
 
 export type $ScorePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Score"
-  objects: {}
+  objects: {
+    user: Prisma.$UserPayload<ExtArgs> | null
+  }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     username: string
+    userId: string | null
     wpm: number
     accuracy: number
     errors: number
@@ -920,6 +1129,7 @@ readonly fields: ScoreFieldRefs;
  */
 export interface Prisma__ScoreClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  user<T extends Prisma.Score$userArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Score$userArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -951,6 +1161,7 @@ export interface Prisma__ScoreClient<T, Null = never, ExtArgs extends runtime.Ty
 export interface ScoreFieldRefs {
   readonly id: Prisma.FieldRef<"Score", 'String'>
   readonly username: Prisma.FieldRef<"Score", 'String'>
+  readonly userId: Prisma.FieldRef<"Score", 'String'>
   readonly wpm: Prisma.FieldRef<"Score", 'Int'>
   readonly accuracy: Prisma.FieldRef<"Score", 'Float'>
   readonly errors: Prisma.FieldRef<"Score", 'Int'>
@@ -975,6 +1186,10 @@ export type ScoreFindUniqueArgs<ExtArgs extends runtime.Types.Extensions.Interna
    */
   omit?: Prisma.ScoreOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ScoreInclude<ExtArgs> | null
+  /**
    * Filter, which Score to fetch.
    */
   where: Prisma.ScoreWhereUniqueInput
@@ -993,6 +1208,10 @@ export type ScoreFindUniqueOrThrowArgs<ExtArgs extends runtime.Types.Extensions.
    */
   omit?: Prisma.ScoreOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ScoreInclude<ExtArgs> | null
+  /**
    * Filter, which Score to fetch.
    */
   where: Prisma.ScoreWhereUniqueInput
@@ -1010,6 +1229,10 @@ export type ScoreFindFirstArgs<ExtArgs extends runtime.Types.Extensions.Internal
    * Omit specific fields from the Score
    */
   omit?: Prisma.ScoreOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ScoreInclude<ExtArgs> | null
   /**
    * Filter, which Score to fetch.
    */
@@ -1059,6 +1282,10 @@ export type ScoreFindFirstOrThrowArgs<ExtArgs extends runtime.Types.Extensions.I
    */
   omit?: Prisma.ScoreOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ScoreInclude<ExtArgs> | null
+  /**
    * Filter, which Score to fetch.
    */
   where?: Prisma.ScoreWhereInput
@@ -1106,6 +1333,10 @@ export type ScoreFindManyArgs<ExtArgs extends runtime.Types.Extensions.InternalA
    * Omit specific fields from the Score
    */
   omit?: Prisma.ScoreOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ScoreInclude<ExtArgs> | null
   /**
    * Filter, which Scores to fetch.
    */
@@ -1155,6 +1386,10 @@ export type ScoreCreateArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
    */
   omit?: Prisma.ScoreOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ScoreInclude<ExtArgs> | null
+  /**
    * The data needed to create a Score.
    */
   data: Prisma.XOR<Prisma.ScoreCreateInput, Prisma.ScoreUncheckedCreateInput>
@@ -1188,6 +1423,10 @@ export type ScoreCreateManyAndReturnArgs<ExtArgs extends runtime.Types.Extension
    */
   data: Prisma.ScoreCreateManyInput | Prisma.ScoreCreateManyInput[]
   skipDuplicates?: boolean
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ScoreIncludeCreateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -1202,6 +1441,10 @@ export type ScoreUpdateArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
    * Omit specific fields from the Score
    */
   omit?: Prisma.ScoreOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ScoreInclude<ExtArgs> | null
   /**
    * The data needed to update a Score.
    */
@@ -1254,6 +1497,10 @@ export type ScoreUpdateManyAndReturnArgs<ExtArgs extends runtime.Types.Extension
    * Limit how many Scores to update.
    */
   limit?: number
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ScoreIncludeUpdateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -1268,6 +1515,10 @@ export type ScoreUpsertArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
    * Omit specific fields from the Score
    */
   omit?: Prisma.ScoreOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ScoreInclude<ExtArgs> | null
   /**
    * The filter to search for the Score to update in case it exists.
    */
@@ -1295,6 +1546,10 @@ export type ScoreDeleteArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
    */
   omit?: Prisma.ScoreOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ScoreInclude<ExtArgs> | null
+  /**
    * Filter which Score to delete.
    */
   where: Prisma.ScoreWhereUniqueInput
@@ -1315,6 +1570,25 @@ export type ScoreDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Interna
 }
 
 /**
+ * Score.user
+ */
+export type Score$userArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the User
+   */
+  select?: Prisma.UserSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the User
+   */
+  omit?: Prisma.UserOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserInclude<ExtArgs> | null
+  where?: Prisma.UserWhereInput
+}
+
+/**
  * Score without action
  */
 export type ScoreDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1326,4 +1600,8 @@ export type ScoreDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalAr
    * Omit specific fields from the Score
    */
   omit?: Prisma.ScoreOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ScoreInclude<ExtArgs> | null
 }

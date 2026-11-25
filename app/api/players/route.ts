@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { getAuthSession } from '@/lib/auth';
 import { pusherServer } from '@/lib/pusher';
 import { joinRoomSchema } from '@/lib/validation';
 import { checkLimit, getClientIp } from '@/lib/rateLimit';
@@ -24,6 +25,9 @@ export async function POST(req: NextRequest) {
     }
 
     const { roomId, username } = parsed.data;
+    const session = await getAuthSession();
+    const userId = session?.user?.id ?? null;
+    const finalUsername = session?.user?.username || username;
 
     // 3. Database operations
     const room = await db.room.findFirst({
@@ -59,7 +63,7 @@ export async function POST(req: NextRequest) {
     }
 
     const usernameExists = room.players.some(
-      (p) => p.name.trim().toLowerCase() === username.trim().toLowerCase()
+      (p) => p.name.trim().toLowerCase() === finalUsername.trim().toLowerCase()
     );
 
     if (usernameExists) {
@@ -75,8 +79,9 @@ export async function POST(req: NextRequest) {
     const player = await db.player.create({
       data: {
         id: crypto.randomUUID(),
-        name: username,
+        name: finalUsername,
         roomId: room.id,
+        userId,
       },
     });
 

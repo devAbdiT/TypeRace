@@ -114,6 +114,7 @@ export async function POST(req: NextRequest) {
         await tx.score.create({
           data: {
             username: player.name,
+            userId: player.userId ?? null,
             wpm: validation.wpm,
             accuracy: validation.accuracy,
             errors: clampedErrors,

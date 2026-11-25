@@ -48,6 +48,7 @@ export async function POST(
       return {
         id: newId,
         name: p.name,
+        userId: p.userId ?? null,
         progress: 0,
         wpm: 0,
         accuracy: 100,
