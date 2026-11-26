@@ -108,6 +108,21 @@ export const progressSchema = z.object({
  * - errors: integer 0 to 2000 (handles any reasonable keystroke error count without overflow)
  * - wpm: optional client WPM for server referee comparison
  */
+export const keyStatEntrySchema = z.object({
+  hits: z.number().int().min(0).max(10000),
+  misses: z.number().int().min(0).max(10000),
+  totalMs: z.number().min(0).max(3600000),
+});
+
+export const keyStatsSchema = z
+  .record(z.string().min(1).max(4), keyStatEntrySchema)
+  .refine((obj) => Object.keys(obj).length <= 100, {
+    message: 'keyStats cannot exceed 100 unique keys',
+  });
+
+export type KeyStatEntry = z.infer<typeof keyStatEntrySchema>;
+export type KeyStatsMap = z.infer<typeof keyStatsSchema>;
+
 export const finishSchema = z.object({
   roomId: z.string().min(1, 'Room ID is required'),
   playerId: playerIdSchema,
@@ -122,6 +137,7 @@ export const finishSchema = z.object({
     .min(0)
     .max(300)
     .optional(),
+  keyStats: keyStatsSchema.optional(),
 });
 
 export type CreateRoomInput = z.infer<typeof createRoomSchema>;

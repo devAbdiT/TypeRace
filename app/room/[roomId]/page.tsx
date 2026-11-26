@@ -460,7 +460,12 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
   }, []);
 
   const handleFinishRace = useCallback(
-    async (finalWpm: number, errors: number) => {
+    async (
+      finalWpm: number,
+      errors: number,
+      _timeTaken: number,
+      keyStats?: Record<string, { hits: number; misses: number; totalMs: number }>
+    ) => {
       if (!room || !currentPlayer) return;
       setVerificationError('');
 
@@ -473,6 +478,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
             roomId: room.id,
             wpm: finalWpm,
             errors,
+            ...(keyStats ? { keyStats } : {}),
           }),
         });
         const data = await res.json();

@@ -1,13 +1,19 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import type { KeyStatsMap } from '@/lib/validation';
 
 export interface TypingBoxProps {
   paragraph: string;
   initialProgress?: number;
   initialStartTime?: number | null;
   onProgress: (progress: number, wpm: number) => void;
-  onFinish: (wpm: number, errors: number, timeTaken: number) => void;
+  onFinish: (
+    wpm: number,
+    errors: number,
+    timeTaken: number,
+    keyStats: KeyStatsMap
+  ) => void;
   disabled: boolean;
   muted?: boolean;
 }
@@ -54,6 +60,8 @@ export default function TypingBox({
   const currentIndexRef = useRef(initialIndex);
   const mistakesRef = useRef<Set<number>>(new Set());
   const startTimeRef = useRef<number | null>(initialStartTime);
+  const lastKeystrokeAtRef = useRef<number | null>(null);
+  const keyStatsRef = useRef<KeyStatsMap>({});
   const isFinishedRef = useRef(false);
   const onProgressRef = useRef(onProgress);
   const onFinishRef = useRef(onFinish);
@@ -116,7 +124,26 @@ export default function TypingBox({
       const idx = currentIndexRef.current;
       if (idx >= paragraph.length) return;
 
-      const correct = e.key === paragraph[idx];
+      const expectedChar = paragraph[idx];
+      const now = Date.now();
+      const deltaMs =
+        lastKeystrokeAtRef.current !== null
+          ? Math.min(5000, Math.max(0, now - lastKeystrokeAtRef.current))
+          : 0;
+      lastKeystrokeAtRef.current = now;
+
+      const prevStat = keyStatsRef.current[expectedChar] ?? {
+        hits: 0,
+        misses: 0,
+        totalMs: 0,
+      };
+      const correct = e.key === expectedChar;
+      keyStatsRef.current[expectedChar] = {
+        hits: prevStat.hits + (correct ? 1 : 0),
+        misses: prevStat.misses + (correct ? 0 : 1),
+        totalMs: prevStat.totalMs + deltaMs,
+      };
+
       let nextMistakes = mistakesRef.current;
 
       if (!correct) {
@@ -144,7 +171,7 @@ export default function TypingBox({
         setCurrentWpm(finalWpm);
         setElapsedSeconds(Math.floor(timeTaken));
         onProgressRef.current(100, finalWpm);
-        onFinishRef.current(finalWpm, nextMistakes.size, timeTaken);
+        onFinishRef.current(finalWpm, nextMistakes.size, timeTaken, keyStatsRef.current);
         if (!muted) playBeep(1200, 0.3);
         return;
       }

@@ -67,8 +67,14 @@ model Score {
   errors          Int
   paragraphLength Int
   timeTaken       Float
+  mode            String   @default("classic")
+  rank            Int?
+  playersCount    Int      @default(1)
+  keyStats        Json?
   flagged         Boolean  @default(false)
   createdAt       DateTime @default(now())
+
+  @@index([userId, createdAt])
 }
 
 // ─── NextAuth.js Models ───────────────────────────────────────────────────────
