@@ -4,6 +4,7 @@ import React, { useEffect, useState, useRef } from 'react';
 
 interface CountdownProps {
   seconds?: number;
+  startedAt?: string | Date | null;
   onComplete: () => void;
   muted?: boolean;
 }
@@ -27,10 +28,18 @@ function playBeep(frequency: number, duration: number) {
 
 export default function Countdown({
   seconds = 3,
+  startedAt,
   onComplete,
   muted = false,
 }: CountdownProps) {
-  const [count, setCount] = useState(seconds);
+  const [count, setCount] = useState(() => {
+    if (startedAt) {
+      const elapsed = Date.now() - new Date(startedAt).getTime();
+      if (elapsed >= 3500) return 0;
+      return Math.max(1, Math.ceil((3500 - elapsed) / 1000));
+    }
+    return seconds;
+  });
   // key forces re-mount of the animated div each second so the CSS animation replays
   const [animKey, setAnimKey] = useState(0);
   const stableOnComplete = useRef(onComplete);

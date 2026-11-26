@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { getAuthSession } from '@/lib/auth';
 import { getRandomParagraph } from '@/lib/paragraphs';
 import { createRoomSchema } from '@/lib/validation';
 import { checkLimit, getClientIp } from '@/lib/rateLimit';
@@ -28,6 +29,9 @@ export async function POST(req: NextRequest) {
     }
 
     const { username, difficulty } = parsed.data;
+    const session = await getAuthSession();
+    const userId = session?.user?.id ?? null;
+    const finalUsername = session?.user?.username || username;
 
     const roomId = generateRoomId();
     const hostPlayerId = crypto.randomUUID();
@@ -47,8 +51,9 @@ export async function POST(req: NextRequest) {
       db.player.create({
         data: {
           id: hostPlayerId,
-          name: username,
+          name: finalUsername,
           roomId,
+          userId,
         },
       }),
     ]);

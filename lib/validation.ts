@@ -9,6 +9,27 @@ import { z } from 'zod';
  *   SECURITY NOTE: Disallowing characters like '<', '>', '/', '"', and '\'' blocks HTML injection
  *   and script tags (e.g. `<script>`) at the door before text can reach the database or other clients.
  */
+export const RESERVED_USERNAMES = new Set([
+  'admin',
+  'typerace',
+  'support',
+  'moderator',
+  'mod',
+  'system',
+  'root',
+  'api',
+  'signin',
+  'onboarding',
+  'settings',
+  'leaderboard',
+  'profile',
+  'room',
+]);
+
+export function isReservedUsername(name: string): boolean {
+  return RESERVED_USERNAMES.has(name.trim().toLowerCase());
+}
+
 export const usernameSchema = z
   .string()
   .trim()

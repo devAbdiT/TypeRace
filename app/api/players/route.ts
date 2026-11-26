@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { getAuthSession } from '@/lib/auth';
 import { pusherServer } from '@/lib/pusher';
 import { joinRoomSchema } from '@/lib/validation';
 import { checkLimit, getClientIp } from '@/lib/rateLimit';
@@ -24,6 +25,9 @@ export async function POST(req: NextRequest) {
     }
 
     const { roomId, username } = parsed.data;
+    const session = await getAuthSession();
+    const userId = session?.user?.id ?? null;
+    const finalUsername = session?.user?.username || username;
 
     // 3. Database operations
     const room = await db.room.findFirst({
@@ -46,14 +50,28 @@ export async function POST(req: NextRequest) {
 
     if (room.status !== 'WAITING') {
       return NextResponse.json(
-        { error: 'Cannot join room: race has already started or finished' },
+        { error: 'Race already started', reason: 'RACE_IN_PROGRESS' },
         { status: 409 }
       );
     }
 
     if (room.players.length >= MAX_PLAYERS_PER_ROOM) {
       return NextResponse.json(
-        { error: `Room is full (maximum ${MAX_PLAYERS_PER_ROOM} players)` },
+        { error: 'Room is full', reason: 'ROOM_FULL' },
+        { status: 409 }
+      );
+    }
+
+    const usernameExists = room.players.some(
+      (p) => p.name.trim().toLowerCase() === finalUsername.trim().toLowerCase()
+    );
+
+    if (usernameExists) {
+      return NextResponse.json(
+        {
+          error: 'Username is already taken in this room',
+          fields: { username: 'This username is already taken by another player' },
+        },
         { status: 409 }
       );
     }
@@ -61,14 +79,15 @@ export async function POST(req: NextRequest) {
     const player = await db.player.create({
       data: {
         id: crypto.randomUUID(),
-        name: username,
+        name: finalUsername,
         roomId: room.id,
+        userId,
       },
     });
 
-    // Trigger Pusher event to notify other players in the room
+    // Trigger Pusher event to notify other players in the presence room
     try {
-      await pusherServer.trigger(`room-${room.id}`, 'player-joined', player);
+      await pusherServer.trigger(`presence-room-${room.id}`, 'player-joined', player);
     } catch (e) {
       console.warn('Pusher trigger failed (missing config?):', e);
     }

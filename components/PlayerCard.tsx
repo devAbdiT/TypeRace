@@ -2,24 +2,36 @@
 
 import React from 'react';
 import { Player } from '@/types';
-import { User, CheckCircle2, Clock } from 'lucide-react';
+import { User, CheckCircle2, Clock, Crown } from 'lucide-react';
 
 interface PlayerCardProps {
   player: Player;
   isHost?: boolean;
 }
 
-export default function PlayerCard({ player }: PlayerCardProps) {
+export default function PlayerCard({ player, isHost = false }: PlayerCardProps) {
   const isFinished = player.status === 'FINISHED' || player.progress >= 100;
+  const isDisconnected = player.connected === false;
 
   return (
-    <div className="flex items-center justify-between p-4 rounded-xl bg-slate-900/60 border border-slate-800 backdrop-blur-sm">
+    <div
+      className={`flex items-center justify-between p-4 rounded-xl bg-slate-900/60 border border-slate-800 backdrop-blur-sm transition-all duration-300 ${
+        isDisconnected ? 'opacity-50 grayscale-[50%]' : ''
+      }`}
+    >
       <div className="flex items-center gap-3">
         <div className="p-2.5 rounded-lg bg-slate-800 text-cyan-400 border border-slate-700">
           <User className="w-5 h-5" />
         </div>
         <div>
-          <h4 className="font-semibold text-slate-100 font-mono">{player.name}</h4>
+          <div className="flex items-center gap-1.5">
+            <h4 className="font-semibold text-slate-100 font-mono">{player.name}</h4>
+            {isHost && (
+              <span title="Room Host" className="inline-flex items-center text-amber-400">
+                <Crown className="w-3.5 h-3.5 fill-amber-400" />
+              </span>
+            )}
+          </div>
           <p className="text-xs text-slate-400">
             Joined {new Date(player.joinedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
           </p>
@@ -27,7 +39,11 @@ export default function PlayerCard({ player }: PlayerCardProps) {
       </div>
 
       <div className="flex items-center gap-2">
-        {isFinished ? (
+        {isDisconnected ? (
+          <span className="flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-amber-400 bg-amber-950/50 border border-amber-800/60 rounded-full">
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" /> Disconnected
+          </span>
+        ) : isFinished ? (
           <span className="flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-emerald-400 bg-emerald-950/50 border border-emerald-800/60 rounded-full">
             <CheckCircle2 className="w-3.5 h-3.5" /> Ready
           </span>

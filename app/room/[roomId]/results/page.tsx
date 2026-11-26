@@ -4,10 +4,18 @@ import { useEffect, useState, use } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Player, Room } from '@/types';
-import { Trophy, RotateCcw, Share2, Keyboard, ArrowLeft } from 'lucide-react';
+import { Trophy, RotateCcw, Share2, Keyboard, ArrowLeft, Loader2 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { getPusherClient } from '@/lib/pusher';
 
-function RankBadge({ rank }: { rank: number }) {
+function RankBadge({ rank, dnf }: { rank?: number | null; dnf?: boolean }) {
+  if (dnf || rank === null) {
+    return (
+      <span className="inline-flex items-center px-2 py-0.5 text-xs font-bold font-mono bg-rose-500/15 text-rose-400 border border-rose-500/30 rounded-full">
+        DNF
+      </span>
+    );
+  }
   if (rank === 1) return <span className="flex items-center gap-1 text-amber-400 font-bold">🥇 1st</span>;
   if (rank === 2) return <span className="flex items-center gap-1 text-slate-300 font-bold">🥈 2nd</span>;
   if (rank === 3) return <span className="flex items-center gap-1 text-amber-600 font-bold">🥉 3rd</span>;
@@ -23,7 +31,6 @@ export default function ResultsPage({
   const router = useRouter();
 
   const [room, setRoom] = useState<Room | null>(null);
-  // Read sessionStorage synchronously at first render — no effect needed
   const [currentPlayer] = useState<Player | null>(() => {
     if (typeof window === 'undefined') return null;
     const stored = sessionStorage.getItem('typeRacePlayer');
@@ -31,6 +38,7 @@ export default function ResultsPage({
   });
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [isRematching, setIsRematching] = useState(false);
 
   useEffect(() => {
     async function fetchResults() {
@@ -53,13 +61,56 @@ export default function ResultsPage({
     confetti({ particleCount: 140, spread: 90, origin: { y: 0.45 } });
   }, [room]);
 
-  // Sort by rank asc, then wpm desc for unranked players
+  // Pusher real-time listener for rematch transport
+  useEffect(() => {
+    if (!room?.id) return;
+
+    const pusher = getPusherClient();
+    const channelName = `presence-room-${room.id}`;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const channel = pusher.subscribe(channelName) as any;
+
+    const handleRematch = (payload: {
+      newRoomCode: string;
+      newRoomId: string;
+      playerMap?: Record<string, { id: string; name: string }>;
+    }) => {
+      if (currentPlayer && payload.playerMap && payload.playerMap[currentPlayer.id]) {
+        const mapped = payload.playerMap[currentPlayer.id];
+        const updatedPlayer = { ...currentPlayer, id: mapped.id };
+        sessionStorage.setItem('typeRacePlayer', JSON.stringify(updatedPlayer));
+        localStorage.setItem(
+          'typerace-session',
+          JSON.stringify({
+            roomId: payload.newRoomCode,
+            playerId: mapped.id,
+            username: mapped.name,
+          })
+        );
+      }
+      router.push(`/room/${payload.newRoomCode}`);
+    };
+
+    channel.bind('rematch', handleRematch);
+
+    return () => {
+      channel.unbind('rematch', handleRematch);
+      pusher.unsubscribe(channelName);
+    };
+  }, [room?.id, currentPlayer, router]);
+
+  // Sort by rank asc, then finishers first, then wpm desc
   const sortedPlayers = room
     ? [...room.players].sort((a, b) => {
+        const aFinished = a.finishedAt !== null;
+        const bFinished = b.finishedAt !== null;
+        if (aFinished && !bFinished) return -1;
+        if (!aFinished && bFinished) return 1;
+
         const ra = a.rank ?? 999;
         const rb = b.rank ?? 999;
         if (ra !== rb) return ra - rb;
-        return b.wpm - a.wpm;
+        return (b.serverWpm ?? b.wpm) - (a.serverWpm ?? a.wpm);
       })
     : [];
 
@@ -73,23 +124,41 @@ export default function ResultsPage({
   };
 
   const handlePlayAgain = async () => {
-    if (!currentPlayer) {
+    if (!currentPlayer || !room) {
       router.push('/');
       return;
     }
+
+    setIsRematching(true);
     try {
-      const res = await fetch('/api/rooms', {
+      const res = await fetch(`/api/rooms/${room.id}/rematch`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: currentPlayer.name }),
+        body: JSON.stringify({ playerId: currentPlayer.id }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      sessionStorage.setItem('typeRacePlayer', JSON.stringify(data.player));
-      router.push(`/room/${data.roomId}`);
+
+      if (data.playerMap && data.playerMap[currentPlayer.id]) {
+        const mapped = data.playerMap[currentPlayer.id];
+        const updatedPlayer = { ...currentPlayer, id: mapped.id };
+        sessionStorage.setItem('typeRacePlayer', JSON.stringify(updatedPlayer));
+        localStorage.setItem(
+          'typerace-session',
+          JSON.stringify({
+            roomId: data.newRoomCode,
+            playerId: mapped.id,
+            username: mapped.name,
+          })
+        );
+      }
+
+      router.push(`/room/${data.newRoomCode}`);
     } catch (e) {
-      console.error(e);
+      console.error('Play again error:', e);
       router.push('/');
+    } finally {
+      setIsRematching(false);
     }
   };
 
@@ -147,6 +216,7 @@ export default function ResultsPage({
             <tbody className="divide-y divide-slate-800/60 font-mono text-sm">
               {sortedPlayers.map((player, index) => {
                 const isCurrent = player.id === currentPlayer?.id;
+                const isDnf = !player.finishedAt;
                 const errors = player.errors ?? 0;
                 const displayWpm = player.serverWpm ?? player.wpm;
                 const displayAccuracy =
@@ -163,9 +233,9 @@ export default function ResultsPage({
                     new Date(player.finishedAt).getTime() -
                     new Date(room.startedAt).getTime();
                   timeTaken = (ms / 1000).toFixed(1) + 's';
+                } else if (isDnf) {
+                  timeTaken = 'DNF';
                 }
-
-                const rank = player.rank ?? index + 1;
 
                 return (
                   <tr
@@ -173,14 +243,14 @@ export default function ResultsPage({
                     className={`animate-fade-slide-in transition-colors ${
                       isCurrent
                         ? 'bg-cyan-950/30 border-l-2 border-l-cyan-500'
-                        : index === 0
+                        : index === 0 && !isDnf
                           ? 'bg-amber-950/10 hover:bg-amber-950/20'
                           : 'hover:bg-slate-800/40'
                     }`}
                     style={{ animationDelay: `${index * 100}ms` }}
                   >
                     <td className="py-4 px-4">
-                      <RankBadge rank={rank} />
+                      <RankBadge rank={player.rank} dnf={isDnf} />
                     </td>
                     <td className="py-4 px-4 font-semibold text-slate-100">
                       {player.name}
@@ -214,9 +284,15 @@ export default function ResultsPage({
         <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
           <button
             onClick={handlePlayAgain}
-            className="flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-bold font-mono hover:from-cyan-400 hover:to-blue-500 shadow-lg shadow-cyan-500/20 transition-all active:scale-[0.98]"
+            disabled={isRematching}
+            className="flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-bold font-mono hover:from-cyan-400 hover:to-blue-500 shadow-lg shadow-cyan-500/20 transition-all active:scale-[0.98] disabled:opacity-50"
           >
-            <RotateCcw className="w-4 h-4" /> Play Again
+            {isRematching ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <RotateCcw className="w-4 h-4" />
+            )}
+            Play Again
           </button>
 
           <button

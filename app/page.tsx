@@ -1,15 +1,18 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Keyboard, Zap, Trophy, Users, ArrowRight, Play, AlertCircle } from 'lucide-react';
+import { useSession } from 'next-auth/react';
+import { Zap, Users, ArrowRight, Play, AlertCircle, Lock, Sparkles } from 'lucide-react';
 import FloatingLetters from '@/components/FloatingLetters';
-import MuteButton from '@/components/MuteButton';
+import Navbar from '@/components/Navbar';
 import { usernameSchema, roomIdSchema } from '@/lib/validation';
 
 export default function HomePage() {
   const router = useRouter();
+  const { data: session, status } = useSession();
+
   const [playerName, setPlayerName] = useState('');
   const [roomCodeInput, setRoomCodeInput] = useState('');
   const [isCreating, setIsCreating] = useState(false);
@@ -17,6 +20,16 @@ export default function HomePage() {
   const [globalError, setGlobalError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Redirect newly signed-in users without a username to /onboarding
+  useEffect(() => {
+    if (status === 'authenticated' && session?.user && !session.user.username) {
+      router.push('/onboarding');
+    }
+  }, [status, session, router]);
+
+  const isLoggedInWithHandle = status === 'authenticated' && Boolean(session?.user?.username);
+  const activeUsername = isLoggedInWithHandle ? session!.user!.username! : playerName;
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -31,7 +44,7 @@ export default function HomePage() {
     setFieldErrors({});
 
     // Client-side pre-validation using Zod username schema
-    const usernameValidation = usernameSchema.safeParse(playerName);
+    const usernameValidation = usernameSchema.safeParse(activeUsername);
     if (!usernameValidation.success) {
       setFieldErrors({ username: usernameValidation.error.issues[0]?.message });
       return;
@@ -62,8 +75,16 @@ export default function HomePage() {
         throw new Error(data.error || 'Failed to create room');
       }
 
-      // Store player in session storage
+      // Store player in session storage and persistent reconnection session in localStorage
       sessionStorage.setItem('typeRacePlayer', JSON.stringify(data.player));
+      localStorage.setItem(
+        'typerace-session',
+        JSON.stringify({
+          roomId: data.roomId,
+          playerId: data.player.id,
+          username: data.player.name,
+        })
+      );
       router.push(`/room/${data.roomId}`);
     } catch (err: unknown) {
       console.error(err);
@@ -79,7 +100,7 @@ export default function HomePage() {
     setFieldErrors({});
 
     // Client-side pre-validation
-    const usernameValidation = usernameSchema.safeParse(playerName);
+    const usernameValidation = usernameSchema.safeParse(activeUsername);
     if (!usernameValidation.success) {
       setFieldErrors((prev) => ({
         ...prev,
@@ -137,6 +158,14 @@ export default function HomePage() {
       }
 
       sessionStorage.setItem('typeRacePlayer', JSON.stringify(playerData.player));
+      localStorage.setItem(
+        'typerace-session',
+        JSON.stringify({
+          roomId: room.code,
+          playerId: playerData.player.id,
+          username: playerData.player.name,
+        })
+      );
       router.push(`/room/${room.code}`);
     } catch (err: unknown) {
       console.error(err);
@@ -161,26 +190,8 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* Header Badge */}
-      <header className="w-full max-w-4xl flex justify-between items-center py-6 mb-8 border-b border-[#2A2A2A] z-10">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-blue-600 text-white shadow-lg shadow-blue-500/20">
-            <Keyboard className="w-6 h-6" />
-          </div>
-          <span className="font-mono text-2xl font-black tracking-tight text-white">
-            Type<span className="text-blue-400">Race</span>
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <Link
-            href="/leaderboard"
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1A1A1A] border border-[#2A2A2A] hover:border-slate-600 font-mono text-sm text-slate-300 hover:text-blue-400 transition-all duration-200"
-          >
-            <Trophy className="w-4 h-4 text-amber-400" /> Leaderboard
-          </Link>
-          <MuteButton />
-        </div>
-      </header>
+      {/* Navigation Header */}
+      <Navbar />
 
       {/* Hero Section */}
       <div className="w-full max-w-md space-y-8 z-10">
@@ -203,13 +214,22 @@ export default function HomePage() {
         {/* Form Card */}
         <div className="p-6 md:p-8 rounded-2xl bg-[#1A1A1A] border border-[#2A2A2A] shadow-2xl space-y-6">
           <div className="space-y-1.5">
-            <label className="block text-xs uppercase font-mono tracking-wider text-slate-400">
-              Player Name
-            </label>
+            <div className="flex items-center justify-between">
+              <label className="block text-xs uppercase font-mono tracking-wider text-slate-400">
+                Player Name
+              </label>
+              {isLoggedInWithHandle && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-mono text-blue-400 bg-blue-500/10 border border-blue-500/30 px-2 py-0.5 rounded-full">
+                  <Lock className="w-2.5 h-2.5" /> Account Handle
+                </span>
+              )}
+            </div>
             <input
               type="text"
-              value={playerName}
+              value={activeUsername}
+              readOnly={isLoggedInWithHandle}
               onChange={(e) => {
+                if (isLoggedInWithHandle) return;
                 setPlayerName(e.target.value);
                 if (fieldErrors.username) {
                   setFieldErrors((prev) => {
@@ -298,6 +318,27 @@ export default function HomePage() {
             </form>
           </div>
         </div>
+
+        {/* Guest Nudge Banner */}
+        {status === 'unauthenticated' && (
+          <Link
+            href="/signin"
+            className="flex items-center justify-between p-4 rounded-2xl bg-blue-950/30 border border-blue-500/30 hover:border-blue-400/60 transition-all group"
+          >
+            <div className="flex items-center gap-3">
+              <Sparkles className="w-5 h-5 text-blue-400 shrink-0" />
+              <div className="text-left">
+                <p className="font-mono text-xs font-bold text-blue-200">
+                  Sign in to save your stats
+                </p>
+                <p className="font-mono text-[11px] text-slate-400">
+                  Track your WPM history &amp; claim a unique handle
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-blue-400 group-hover:translate-x-1 transition-transform" />
+          </Link>
+        )}
 
         {/* Feature Highlights */}
         <div className="grid grid-cols-2 gap-4 text-center">

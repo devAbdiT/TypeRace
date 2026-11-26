@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/lib/db';
+import { evaluateRoomLifecycle } from '@/lib/raceLifecycle';
 
-// GET /api/rooms/[roomId] - Fetch room state and all players
+// GET /api/rooms/[roomId] - Fetch room state and evaluate lazy lifecycle checks
 export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ roomId: string }> }
@@ -14,20 +14,7 @@ export async function GET(
       return NextResponse.json({ error: 'Room ID is required' }, { status: 400 });
     }
 
-    const room = await db.room.findFirst({
-      where: {
-        OR: [
-          { id: normalizedId },
-          { id: normalizedId.toUpperCase() },
-          { code: normalizedId.toUpperCase() },
-        ],
-      },
-      include: {
-        players: {
-          orderBy: { joinedAt: 'asc' },
-        },
-      },
-    });
+    const room = await evaluateRoomLifecycle(normalizedId);
 
     if (!room) {
       return NextResponse.json({ error: 'Room not found' }, { status: 404 });

@@ -3,12 +3,13 @@
 import React, { useEffect, useState } from 'react';
 import { getPusherClient } from '@/lib/pusher';
 import { Player } from '@/types';
-import { Trophy, Zap } from 'lucide-react';
+import { Trophy, Zap, Crown } from 'lucide-react';
 
 interface ProgressBarsProps {
   roomId: string;
   initialPlayers: Player[];
   currentPlayerId?: string;
+  hostId?: string | null;
 }
 
 interface ProgressPayload {
@@ -43,8 +44,10 @@ export default function ProgressBars({
   roomId,
   initialPlayers,
   currentPlayerId,
+  hostId,
 }: ProgressBarsProps) {
   const [overrides, setOverrides] = useState<Record<string, Partial<Player>>>({});
+  const [currentHostId, setCurrentHostId] = useState(hostId);
 
   // Stable color map keyed by playerId (preserves colors as players join/leave)
   const colorMap = Object.fromEntries(
@@ -60,7 +63,7 @@ export default function ProgressBars({
     if (!roomId) return;
 
     const pusher = getPusherClient();
-    const channel = pusher.subscribe(`room-${roomId}`);
+    const channel = pusher.subscribe(`presence-room-${roomId}`);
 
     const handleProgressUpdate = (payload: ProgressPayload) => {
       setOverrides((prev) => ({
@@ -88,18 +91,68 @@ export default function ProgressBars({
     };
 
     const handlePlayerJoined = (newPlayer: Player) => {
-      setOverrides((prev) => ({ ...prev, [newPlayer.id]: prev[newPlayer.id] ?? {} }));
+      setOverrides((prev) => ({
+        ...prev,
+        [newPlayer.id]: {
+          ...(prev[newPlayer.id] ?? {}),
+          ...newPlayer,
+          connected: true,
+        },
+      }));
+    };
+
+    const handlePlayerReconnected = (payload: { player: Player }) => {
+      setOverrides((prev) => ({
+        ...prev,
+        [payload.player.id]: {
+          ...(prev[payload.player.id] ?? {}),
+          ...payload.player,
+          connected: true,
+        },
+      }));
+    };
+
+    const handleMemberAdded = (member: { id: string }) => {
+      setOverrides((prev) => ({
+        ...prev,
+        [member.id]: {
+          ...(prev[member.id] ?? {}),
+          connected: true,
+        },
+      }));
+    };
+
+    const handleMemberRemoved = (member: { id: string }) => {
+      setOverrides((prev) => ({
+        ...prev,
+        [member.id]: {
+          ...(prev[member.id] ?? {}),
+          connected: false,
+        },
+      }));
+    };
+
+    const handleHostChanged = (payload: { hostId: string }) => {
+      setCurrentHostId(payload.hostId);
     };
 
     channel.bind('progress-update', handleProgressUpdate);
     channel.bind('player-finished', handlePlayerFinished);
     channel.bind('player-joined', handlePlayerJoined);
+    channel.bind('player-reconnected', handlePlayerReconnected);
+    channel.bind('host-changed', handleHostChanged);
+    channel.bind('pusher:member_added', handleMemberAdded);
+    channel.bind('pusher:member_removed', handleMemberRemoved);
 
     return () => {
       channel.unbind('progress-update', handleProgressUpdate);
       channel.unbind('player-finished', handlePlayerFinished);
       channel.unbind('player-joined', handlePlayerJoined);
-      pusher.unsubscribe(`room-${roomId}`);
+      channel.unbind('player-reconnected', handlePlayerReconnected);
+      channel.unbind('host-changed', handleHostChanged);
+      channel.unbind('pusher:member_added', handleMemberAdded);
+      channel.unbind('pusher:member_removed', handleMemberRemoved);
+      pusher.unsubscribe(`presence-room-${roomId}`);
     };
   }, [roomId]);
 
@@ -119,12 +172,15 @@ export default function ProgressBars({
         const isCurrent = player.id === currentPlayerId;
         const isLeader = player.id === leaderId && player.progress > 0;
         const isFinished = player.status === 'FINISHED' || player.progress >= 100;
+        const isDisconnected = player.connected === false;
         const colors = colorMap[player.id] ?? PLAYER_COLORS[0];
 
         return (
           <div
             key={player.id}
             className={`p-3.5 rounded-xl border transition-all duration-300 ${
+              isDisconnected ? 'opacity-60 grayscale-[40%]' : ''
+            } ${
               isCurrent
                 ? `bg-[#1A1A1A] border-[#2A2A2A] ring-2 ${colors.ring} ring-offset-1 ring-offset-[#0F0F0F]`
                 : 'bg-[#1A1A1A] border-[#2A2A2A]'
@@ -134,7 +190,7 @@ export default function ProgressBars({
             <div className="flex items-center justify-between mb-2 font-mono text-xs">
               <div className="flex items-center gap-2 min-w-0">
                 {/* Leader badge */}
-                {isLeader && !isFinished && (
+                {isLeader && !isFinished && !isDisconnected && (
                   <span className="leader-bounce text-yellow-400" title="Leading!">
                     <Zap className="w-3 h-3 inline" />
                   </span>
@@ -142,11 +198,25 @@ export default function ProgressBars({
                 {isFinished && <Trophy className="w-3 h-3 text-amber-400 shrink-0" />}
 
                 <span
-                  className={`font-semibold truncate ${isCurrent ? colors.text : 'text-slate-200'}`}
+                  className={`font-semibold truncate flex items-center gap-1 ${
+                    isCurrent ? colors.text : 'text-slate-200'
+                  }`}
                 >
                   {player.name}
+                  {player.id === currentHostId && (
+                    <span title="Host" className="inline-flex items-center">
+                      <Crown className="w-3 h-3 text-amber-400 fill-amber-400" />
+                    </span>
+                  )}
                   {isCurrent && <span className="text-slate-500 font-normal ml-1">(you)</span>}
                 </span>
+
+                {isDisconnected && (
+                  <span className="shrink-0 px-1.5 py-0.5 text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 rounded-full flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                    Disconnected
+                  </span>
+                )}
 
                 {isFinished && (
                   <span className="shrink-0 px-1.5 py-0.5 text-[10px] font-bold bg-green-500/15 text-green-400 border border-green-500/30 rounded-full">
