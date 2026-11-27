@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { getPusherClient } from '@/lib/pusher';
 import { Player } from '@/types';
 import { Trophy, Zap, Crown } from 'lucide-react';
+import TierBadge from '@/components/TierBadge';
 
 interface ProgressBarsProps {
   roomId: string;
@@ -208,6 +209,7 @@ export default function ProgressBars({
                       <Crown className="w-3 h-3 text-amber-400 fill-amber-400" />
                     </span>
                   )}
+                  {player.user && <TierBadge rating={player.user.rating} />}
                   {isCurrent && <span className="text-slate-500 font-normal ml-1">(you)</span>}
                 </span>
 

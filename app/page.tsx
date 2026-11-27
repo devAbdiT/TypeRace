@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
-import { Zap, Users, ArrowRight, Play, AlertCircle, Lock, Sparkles } from 'lucide-react';
+import { Zap, Users, ArrowRight, Play, AlertCircle, Lock, Sparkles, Shield } from 'lucide-react';
 import FloatingLetters from '@/components/FloatingLetters';
 import Navbar from '@/components/Navbar';
 import { usernameSchema, roomIdSchema } from '@/lib/validation';
@@ -16,6 +16,7 @@ export default function HomePage() {
   const [playerName, setPlayerName] = useState('');
   const [roomCodeInput, setRoomCodeInput] = useState('');
   const [isCreating, setIsCreating] = useState(false);
+  const [isQuickMatching, setIsQuickMatching] = useState(false);
   const [isJoining, setIsJoining] = useState(false);
   const [globalError, setGlobalError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -91,6 +92,52 @@ export default function HomePage() {
       setGlobalError(err instanceof Error ? err.message : 'Something went wrong');
     } finally {
       setIsCreating(false);
+    }
+  };
+
+  const handleQuickMatch = async () => {
+    setGlobalError('');
+    setFieldErrors({});
+
+    const usernameValidation = usernameSchema.safeParse(activeUsername);
+    if (!usernameValidation.success) {
+      setFieldErrors({ username: usernameValidation.error.issues[0]?.message });
+      return;
+    }
+
+    setIsQuickMatching(true);
+    try {
+      const res = await fetch('/api/rooms/quick-match', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: usernameValidation.data }),
+      });
+      const data = await res.json();
+
+      if (res.status === 429) {
+        showToast(data.error || 'Slow down! Try again in a few seconds.');
+        return;
+      }
+
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to find quick match');
+      }
+
+      sessionStorage.setItem('typeRacePlayer', JSON.stringify(data.player));
+      localStorage.setItem(
+        'typerace-session',
+        JSON.stringify({
+          roomId: data.roomId,
+          playerId: data.player.id,
+          username: data.player.name,
+        })
+      );
+      router.push(`/room/${data.roomId}`);
+    } catch (err: unknown) {
+      console.error(err);
+      setGlobalError(err instanceof Error ? err.message : 'Could not join quick match');
+    } finally {
+      setIsQuickMatching(false);
     }
   };
 
@@ -254,18 +301,34 @@ export default function HomePage() {
             )}
           </div>
 
-          <div className="grid grid-cols-1 gap-4 pt-2">
-            {/* Create Room Button */}
+          <div className="grid grid-cols-1 gap-3 pt-2">
+            {/* Quick Match (Ranked) Button */}
+            <button
+              type="button"
+              onClick={handleQuickMatch}
+              disabled={isCreating || isJoining || isQuickMatching}
+              className="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white font-bold font-mono tracking-wide active:scale-[0.98] transition-all duration-200 shadow-lg shadow-purple-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isQuickMatching ? (
+                <span>Finding Match...</span>
+              ) : (
+                <>
+                  <Shield className="w-5 h-5" /> Quick Match (Ranked)
+                </>
+              )}
+            </button>
+
+            {/* Create Private Room Button */}
             <button
               onClick={handleCreateRoom}
-              disabled={isCreating || isJoining}
-              className="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold font-mono tracking-wide active:scale-[0.98] transition-all duration-200 shadow-lg shadow-blue-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={isCreating || isJoining || isQuickMatching}
+              className="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl bg-[#222222] hover:bg-[#2A2A2A] border border-[#333333] text-white font-bold font-mono tracking-wide active:scale-[0.98] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isCreating ? (
                 <span>Creating Room...</span>
               ) : (
                 <>
-                  <Zap className="w-5 h-5 fill-white" /> Create New Room
+                  <Zap className="w-5 h-5 text-blue-400" /> Create Private Room
                 </>
               )}
             </button>

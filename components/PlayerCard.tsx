@@ -3,6 +3,7 @@
 import React from 'react';
 import { Player } from '@/types';
 import { User, CheckCircle2, Clock, Crown } from 'lucide-react';
+import TierBadge from '@/components/TierBadge';
 
 interface PlayerCardProps {
   player: Player;
@@ -24,13 +25,14 @@ export default function PlayerCard({ player, isHost = false }: PlayerCardProps) 
           <User className="w-5 h-5" />
         </div>
         <div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 flex-wrap">
             <h4 className="font-semibold text-slate-100 font-mono">{player.name}</h4>
             {isHost && (
               <span title="Room Host" className="inline-flex items-center text-amber-400">
                 <Crown className="w-3.5 h-3.5 fill-amber-400" />
               </span>
             )}
+            {player.user && <TierBadge rating={player.user.rating} />}
           </div>
           <p className="text-xs text-slate-400">
             Joined {new Date(player.joinedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}

@@ -38,6 +38,11 @@ export type Score = Prisma.ScoreModel
  */
 export type User = Prisma.UserModel
 /**
+ * Model RatingChange
+ * 
+ */
+export type RatingChange = Prisma.RatingChangeModel
+/**
  * Model DailyScore
  * 
  */

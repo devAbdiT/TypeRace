@@ -9,10 +9,13 @@ import {
   getRecentRaces,
 } from '@/lib/stats';
 import { getTodayKey, getLastNDaysKeys } from '@/lib/daily';
+import { getTier } from '@/lib/tiers';
 import Navbar from '@/components/Navbar';
 import FloatingLetters from '@/components/FloatingLetters';
 import WpmChart from '@/components/WpmChart';
+import RatingChart from '@/components/RatingChart';
 import DailyStreakCard from '@/components/DailyStreakCard';
+import TierBadge from '@/components/TierBadge';
 import {
   User,
   Calendar,
@@ -64,6 +67,9 @@ export default async function ProfilePage({
       createdAt: true,
       currentStreak: true,
       longestStreak: true,
+      rating: true,
+      peakRating: true,
+      rankedRaces: true,
     },
   });
 
@@ -74,17 +80,34 @@ export default async function ProfilePage({
   const todayKey = getTodayKey();
   const last7Keys = getLastNDaysKeys(7, todayKey).map((d) => d.dateKey);
 
-  const [summary, history, weakKeys, modeBests, recentRaces, recentDaily] = await Promise.all([
-    getSummary(user.id),
-    getWpmHistory(user.id, 50),
-    getWeakKeys(user.id),
-    getPersonalBestsByMode(user.id),
-    getRecentRaces(user.id, 10),
-    db.dailyScore.findMany({
-      where: { userId: user.id, date: { in: last7Keys } },
-      select: { date: true },
-    }),
-  ]);
+  const [summary, history, weakKeys, modeBests, recentRaces, recentDaily, ratingHistoryRows] =
+    await Promise.all([
+      getSummary(user.id),
+      getWpmHistory(user.id, 50),
+      getWeakKeys(user.id),
+      getPersonalBestsByMode(user.id),
+      getRecentRaces(user.id, 10),
+      db.dailyScore.findMany({
+        where: { userId: user.id, date: { in: last7Keys } },
+        select: { date: true },
+      }),
+      db.ratingChange.findMany({
+        where: { userId: user.id },
+        orderBy: { createdAt: 'asc' },
+        take: 50,
+        select: { id: true, before: true, after: true, delta: true, createdAt: true },
+      }),
+    ]);
+
+  const tierInfo = getTier(user.rating);
+  const ratingHistory = ratingHistoryRows.map((row, idx) => ({
+    id: row.id,
+    label: `#${idx + 1}`,
+    date: row.createdAt.toISOString(),
+    before: row.before,
+    after: row.after,
+    delta: row.delta,
+  }));
 
   const unlockedCharts = summary.totalRaces >= 3;
 
@@ -119,7 +142,10 @@ export default async function ProfilePage({
             )}
 
             <div className="text-center sm:text-left space-y-1.5">
-              <h1 className="text-3xl font-extrabold font-mono text-white">@{user.username}</h1>
+              <div className="flex items-center justify-center sm:justify-start gap-2.5 flex-wrap">
+                <h1 className="text-3xl font-extrabold font-mono text-white">@{user.username}</h1>
+                <TierBadge rating={user.rating} size="md" />
+              </div>
               <p className="flex items-center justify-center sm:justify-start gap-2 font-mono text-xs text-slate-400">
                 <Calendar className="w-3.5 h-3.5 text-blue-400" />
                 Joined{' '}
@@ -157,6 +183,60 @@ export default async function ProfilePage({
                     ? `Your average is down ${Math.abs(summary.trendDelta)} WPM compared to your previous 10 races.`
                     : 'Your average is steady compared to your previous 10 races.'}
               </span>
+            </div>
+          )}
+        </section>
+
+        {/* Ranked Elo Rating & Tier Progress Card */}
+        <section className="p-5 sm:p-6 rounded-2xl bg-[#1A1A1A] border border-[#2A2A2A] space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <p className="font-mono text-xs uppercase tracking-wider text-slate-400">
+                Competitive Rating
+              </p>
+              <div className="flex items-center gap-3">
+                <span className="font-mono text-3xl font-black text-purple-400">
+                  {user.rating}
+                </span>
+                <TierBadge rating={user.rating} size="md" />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-6 font-mono text-xs">
+              <div>
+                <p className="text-slate-500 uppercase">Peak Rating</p>
+                <p className="text-lg font-bold text-white">{user.peakRating}</p>
+              </div>
+              <div>
+                <p className="text-slate-500 uppercase">Ranked Races</p>
+                <p className="text-lg font-bold text-white">{user.rankedRaces}</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex justify-between font-mono text-[11px] text-slate-400">
+              <span>{tierInfo.name}</span>
+              <span>
+                {tierInfo.nextTierAt
+                  ? `${tierInfo.nextTierAt - user.rating} pts to next tier`
+                  : 'Highest Tier Reached'}
+              </span>
+            </div>
+            <div className="w-full h-2.5 bg-[#0F0F0F] rounded-full overflow-hidden border border-[#2A2A2A]">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-purple-500 to-blue-400 transition-all duration-500"
+                style={{ width: `${tierInfo.progressPercent}%` }}
+              />
+            </div>
+          </div>
+
+          {ratingHistory.length > 0 && (
+            <div className="pt-2">
+              <p className="font-mono text-xs uppercase tracking-wider text-slate-400 mb-2">
+                Rating Over Time
+              </p>
+              <RatingChart data={ratingHistory} />
             </div>
           )}
         </section>

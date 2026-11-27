@@ -5,6 +5,13 @@ export interface Player {
   id: string;
   name: string;
   roomId: string;
+  userId?: string | null;
+  user?: {
+    id: string;
+    username?: string | null;
+    rating: number;
+    rankedRaces?: number;
+  } | null;
   progress: number; // 0 to 100
   wpm: number;
   accuracy: number;
@@ -20,17 +27,31 @@ export interface Player {
   joinedAt: string | Date;
 }
 
+export interface RatingChange {
+  id: string;
+  userId: string;
+  roomId: string;
+  before: number;
+  after: number;
+  delta: number;
+  createdAt: string | Date;
+}
+
 export interface Room {
   id: string;
   code: string;
   paragraph: string;
   status: RoomStatus;
+  mode?: string;
+  isPublic?: boolean;
+  isRanked?: boolean;
   hostId?: string | null;
   startedAt?: string | Date | null;
   finishedAt?: string | Date | null;
   createdAt: string | Date;
   updatedAt: string | Date;
   players: Player[];
+  ratingChanges?: RatingChange[];
 }
 
 export interface Score {

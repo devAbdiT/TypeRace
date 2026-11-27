@@ -6,6 +6,7 @@ import {
   FINISH_GRACE_MS,
   HOST_TIMEOUT_MS,
 } from '@/lib/config';
+import { calculateRaceRatings, type EloPlayerResult } from '@/lib/elo';
 
 export interface FinalRankingsItem {
   id: string;
@@ -128,10 +129,21 @@ export async function finalizeRace(roomId: string): Promise<{
     return { finalized: false, rankings: existingRankings };
   }
 
-  // Fetch all players to assign final ranks
-  const players = await db.player.findMany({
-    where: { roomId },
-  });
+  // Fetch room metadata + all players (including linked user ratings)
+  const [roomMeta, players] = await Promise.all([
+    db.room.findUnique({
+      where: { id: roomId },
+      select: { id: true, isPublic: true, mode: true },
+    }),
+    db.player.findMany({
+      where: { roomId },
+      include: {
+        user: {
+          select: { id: true, rating: true, peakRating: true, rankedRaces: true },
+        },
+      },
+    }),
+  ]);
 
   // Separate finishers vs DNF (Did Not Finish)
   const finishers = players.filter((p) => p.finishedAt !== null);
@@ -209,8 +221,74 @@ export async function finalizeRace(roomId: string): Promise<{
     });
   }
 
+  // Check ranked eligibility:
+  // Public Quick Match + classic mode + >= 2 logged-in players + no flagged results
+  const loggedInPlayers = players.filter((p) => p.userId !== null && p.user !== null);
+  const anyFlagged = players.some((p) => p.flagged);
+  const isRankedEligible =
+    Boolean(roomMeta?.isPublic) &&
+    roomMeta?.mode === 'classic' &&
+    loggedInPlayers.length >= 2 &&
+    !anyFlagged;
+
+  let ratingChanges: EloPlayerResult[] = [];
+
+  if (isRankedEligible) {
+    // Map each logged-in player's assigned rank (null for DNF)
+    const rankByPlayerId = new Map<string, number | null>();
+    for (const r of finalRankings) {
+      rankByPlayerId.set(r.id, r.rank);
+    }
+
+    const eloInputs = loggedInPlayers.map((p) => ({
+      userId: p.userId!,
+      rating: p.user!.rating,
+      rank: rankByPlayerId.get(p.id) ?? null,
+      rankedRaces: p.user!.rankedRaces,
+    }));
+
+    ratingChanges = calculateRaceRatings(eloInputs);
+
+    // Apply all rating updates, peakRating, rankedRaces, and RatingChange records in one atomic transaction
+    await db.$transaction(async (tx) => {
+      await tx.room.update({
+        where: { id: roomId },
+        data: { isRanked: true },
+      });
+
+      for (const change of ratingChanges) {
+        const userRec = loggedInPlayers.find((p) => p.userId === change.userId)?.user;
+        const newPeak = Math.max(userRec?.peakRating ?? change.before, change.after);
+
+        await tx.user.update({
+          where: { id: change.userId },
+          data: {
+            rating: change.after,
+            peakRating: newPeak,
+            rankedRaces: { increment: 1 },
+          },
+        });
+
+        await tx.ratingChange.create({
+          data: {
+            userId: change.userId,
+            roomId,
+            before: change.before,
+            after: change.after,
+            delta: change.delta,
+          },
+        });
+      }
+    });
+  }
+
   // Broadcast race completion event across presence channel to redirect all racers
-  const payload = { roomId, rankings: finalRankings };
+  const payload = {
+    roomId,
+    isRanked: isRankedEligible,
+    rankings: finalRankings,
+    ratingChanges,
+  };
   try {
     await Promise.all([
       pusherServer.trigger(`presence-room-${roomId}`, 'race-finished', payload),
@@ -301,7 +379,13 @@ export async function evaluateRoomLifecycle(roomId: string) {
     include: {
       players: {
         orderBy: { joinedAt: 'asc' },
+        include: {
+          user: {
+            select: { id: true, username: true, rating: true, rankedRaces: true },
+          },
+        },
       },
+      ratingChanges: true,
     },
   });
 
@@ -322,7 +406,17 @@ export async function evaluateRoomLifecycle(roomId: string) {
       // Refresh room status
       const updated = await db.room.findUnique({
         where: { id: room.id },
-        include: { players: { orderBy: { rank: 'asc' } } },
+        include: {
+          players: {
+            orderBy: { rank: 'asc' },
+            include: {
+              user: {
+                select: { id: true, username: true, rating: true, rankedRaces: true },
+              },
+            },
+          },
+          ratingChanges: true,
+        },
       });
       return updated;
     }
