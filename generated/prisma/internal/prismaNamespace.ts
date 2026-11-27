@@ -401,6 +401,8 @@ export const ModelName = {
   Player: 'Player',
   Score: 'Score',
   User: 'User',
+  DailyScore: 'DailyScore',
+  DailyAttempt: 'DailyAttempt',
   Account: 'Account',
   Session: 'Session',
   VerificationToken: 'VerificationToken'
@@ -419,7 +421,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "room" | "player" | "score" | "user" | "account" | "session" | "verificationToken"
+    modelProps: "room" | "player" | "score" | "user" | "dailyScore" | "dailyAttempt" | "account" | "session" | "verificationToken"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -716,6 +718,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.UserCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.UserCountAggregateOutputType> | number
+        }
+      }
+    }
+    DailyScore: {
+      payload: Prisma.$DailyScorePayload<ExtArgs>
+      fields: Prisma.DailyScoreFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DailyScoreFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyScorePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DailyScoreFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyScorePayload>
+        }
+        findFirst: {
+          args: Prisma.DailyScoreFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyScorePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DailyScoreFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyScorePayload>
+        }
+        findMany: {
+          args: Prisma.DailyScoreFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyScorePayload>[]
+        }
+        create: {
+          args: Prisma.DailyScoreCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyScorePayload>
+        }
+        createMany: {
+          args: Prisma.DailyScoreCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.DailyScoreCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyScorePayload>[]
+        }
+        delete: {
+          args: Prisma.DailyScoreDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyScorePayload>
+        }
+        update: {
+          args: Prisma.DailyScoreUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyScorePayload>
+        }
+        deleteMany: {
+          args: Prisma.DailyScoreDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DailyScoreUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DailyScoreUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyScorePayload>[]
+        }
+        upsert: {
+          args: Prisma.DailyScoreUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyScorePayload>
+        }
+        aggregate: {
+          args: Prisma.DailyScoreAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDailyScore>
+        }
+        groupBy: {
+          args: Prisma.DailyScoreGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DailyScoreGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DailyScoreCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DailyScoreCountAggregateOutputType> | number
+        }
+      }
+    }
+    DailyAttempt: {
+      payload: Prisma.$DailyAttemptPayload<ExtArgs>
+      fields: Prisma.DailyAttemptFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DailyAttemptFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyAttemptPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DailyAttemptFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyAttemptPayload>
+        }
+        findFirst: {
+          args: Prisma.DailyAttemptFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyAttemptPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DailyAttemptFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyAttemptPayload>
+        }
+        findMany: {
+          args: Prisma.DailyAttemptFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyAttemptPayload>[]
+        }
+        create: {
+          args: Prisma.DailyAttemptCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyAttemptPayload>
+        }
+        createMany: {
+          args: Prisma.DailyAttemptCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.DailyAttemptCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyAttemptPayload>[]
+        }
+        delete: {
+          args: Prisma.DailyAttemptDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyAttemptPayload>
+        }
+        update: {
+          args: Prisma.DailyAttemptUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyAttemptPayload>
+        }
+        deleteMany: {
+          args: Prisma.DailyAttemptDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DailyAttemptUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DailyAttemptUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyAttemptPayload>[]
+        }
+        upsert: {
+          args: Prisma.DailyAttemptUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyAttemptPayload>
+        }
+        aggregate: {
+          args: Prisma.DailyAttemptAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDailyAttempt>
+        }
+        groupBy: {
+          args: Prisma.DailyAttemptGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DailyAttemptGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DailyAttemptCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DailyAttemptCountAggregateOutputType> | number
         }
       }
     }
@@ -1045,11 +1195,37 @@ export const UserScalarFieldEnum = {
   emailVerified: 'emailVerified',
   image: 'image',
   username: 'username',
+  currentStreak: 'currentStreak',
+  longestStreak: 'longestStreak',
+  lastDailyDate: 'lastDailyDate',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
+
+
+export const DailyScoreScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  date: 'date',
+  wpm: 'wpm',
+  accuracy: 'accuracy',
+  timeTaken: 'timeTaken',
+  createdAt: 'createdAt'
+} as const
+
+export type DailyScoreScalarFieldEnum = (typeof DailyScoreScalarFieldEnum)[keyof typeof DailyScoreScalarFieldEnum]
+
+
+export const DailyAttemptScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  date: 'date',
+  startedAt: 'startedAt'
+} as const
+
+export type DailyAttemptScalarFieldEnum = (typeof DailyAttemptScalarFieldEnum)[keyof typeof DailyAttemptScalarFieldEnum]
 
 
 export const AccountScalarFieldEnum = {
@@ -1395,6 +1571,8 @@ export type GlobalOmitConfig = {
   player?: Prisma.PlayerOmit
   score?: Prisma.ScoreOmit
   user?: Prisma.UserOmit
+  dailyScore?: Prisma.DailyScoreOmit
+  dailyAttempt?: Prisma.DailyAttemptOmit
   account?: Prisma.AccountOmit
   session?: Prisma.SessionOmit
   verificationToken?: Prisma.VerificationTokenOmit
