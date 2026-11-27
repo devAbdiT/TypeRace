@@ -62,6 +62,16 @@ export type Score = Prisma.ScoreModel
  */
 export type User = Prisma.UserModel
 /**
+ * Model DailyScore
+ * 
+ */
+export type DailyScore = Prisma.DailyScoreModel
+/**
+ * Model DailyAttempt
+ * 
+ */
+export type DailyAttempt = Prisma.DailyAttemptModel
+/**
  * Model Account
  * 
  */

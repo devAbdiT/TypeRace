@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { useSession, signOut } from 'next-auth/react';
-import { Keyboard, Trophy, User, Settings, LogOut, LogIn, ChevronDown } from 'lucide-react';
+import { Keyboard, Trophy, User, Settings, LogOut, LogIn, ChevronDown, Flame } from 'lucide-react';
 import MuteButton from '@/components/MuteButton';
 
 export default function Navbar() {
@@ -36,6 +36,14 @@ export default function Navbar() {
       </Link>
 
       <div className="flex items-center gap-2 sm:gap-3">
+        <Link
+          href="/daily"
+          className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-[#1A1A1A] border border-[#2A2A2A] hover:border-orange-500/50 font-mono text-sm text-slate-300 hover:text-orange-400 transition-all duration-200"
+        >
+          <Flame className="w-4 h-4 text-orange-400" />
+          <span className="hidden sm:inline">Daily</span>
+        </Link>
+
         <Link
           href="/leaderboard"
           className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-[#1A1A1A] border border-[#2A2A2A] hover:border-slate-600 font-mono text-sm text-slate-300 hover:text-blue-400 transition-all duration-200"

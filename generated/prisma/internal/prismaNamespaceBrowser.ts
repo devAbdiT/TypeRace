@@ -55,6 +55,8 @@ export const ModelName = {
   Player: 'Player',
   Score: 'Score',
   User: 'User',
+  DailyScore: 'DailyScore',
+  DailyAttempt: 'DailyAttempt',
   Account: 'Account',
   Session: 'Session',
   VerificationToken: 'VerificationToken'
@@ -141,11 +143,37 @@ export const UserScalarFieldEnum = {
   emailVerified: 'emailVerified',
   image: 'image',
   username: 'username',
+  currentStreak: 'currentStreak',
+  longestStreak: 'longestStreak',
+  lastDailyDate: 'lastDailyDate',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
+
+
+export const DailyScoreScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  date: 'date',
+  wpm: 'wpm',
+  accuracy: 'accuracy',
+  timeTaken: 'timeTaken',
+  createdAt: 'createdAt'
+} as const
+
+export type DailyScoreScalarFieldEnum = (typeof DailyScoreScalarFieldEnum)[keyof typeof DailyScoreScalarFieldEnum]
+
+
+export const DailyAttemptScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  date: 'date',
+  startedAt: 'startedAt'
+} as const
+
+export type DailyAttemptScalarFieldEnum = (typeof DailyAttemptScalarFieldEnum)[keyof typeof DailyAttemptScalarFieldEnum]
 
 
 export const AccountScalarFieldEnum = {

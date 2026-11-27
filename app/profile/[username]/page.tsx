@@ -8,9 +8,11 @@ import {
   getPersonalBestsByMode,
   getRecentRaces,
 } from '@/lib/stats';
+import { getTodayKey, getLastNDaysKeys } from '@/lib/daily';
 import Navbar from '@/components/Navbar';
 import FloatingLetters from '@/components/FloatingLetters';
 import WpmChart from '@/components/WpmChart';
+import DailyStreakCard from '@/components/DailyStreakCard';
 import {
   User,
   Calendar,
@@ -60,6 +62,8 @@ export default async function ProfilePage({
       username: true,
       image: true,
       createdAt: true,
+      currentStreak: true,
+      longestStreak: true,
     },
   });
 
@@ -67,12 +71,19 @@ export default async function ProfilePage({
     notFound();
   }
 
-  const [summary, history, weakKeys, modeBests, recentRaces] = await Promise.all([
+  const todayKey = getTodayKey();
+  const last7Keys = getLastNDaysKeys(7, todayKey).map((d) => d.dateKey);
+
+  const [summary, history, weakKeys, modeBests, recentRaces, recentDaily] = await Promise.all([
     getSummary(user.id),
     getWpmHistory(user.id, 50),
     getWeakKeys(user.id),
     getPersonalBestsByMode(user.id),
     getRecentRaces(user.id, 10),
+    db.dailyScore.findMany({
+      where: { userId: user.id, date: { in: last7Keys } },
+      select: { date: true },
+    }),
   ]);
 
   const unlockedCharts = summary.totalRaces >= 3;
@@ -149,6 +160,14 @@ export default async function ProfilePage({
             </div>
           )}
         </section>
+
+        {/* Daily Streak Card */}
+        <DailyStreakCard
+          currentStreak={user.currentStreak}
+          longestStreak={user.longestStreak}
+          completedDates={recentDaily.map((d) => d.date)}
+          todayKey={todayKey}
+        />
 
         {/* Summary Cards */}
         <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">

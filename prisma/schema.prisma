@@ -80,18 +80,47 @@ model Score {
 // ─── NextAuth.js Models ───────────────────────────────────────────────────────
 
 model User {
-  id            String    @id @default(cuid())
+  id            String         @id @default(cuid())
   name          String?
-  email         String?   @unique
+  email         String?        @unique
   emailVerified DateTime?
   image         String?
-  username      String?   @unique
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  username      String?        @unique
+  currentStreak Int            @default(0)
+  longestStreak Int            @default(0)
+  lastDailyDate String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
   accounts      Account[]
   sessions      Session[]
   players       Player[]
   scores        Score[]
+  dailyScores   DailyScore[]
+  dailyAttempts DailyAttempt[]
+}
+
+model DailyScore {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      String   // UTC date in YYYY-MM-DD format
+  wpm       Int
+  accuracy  Float
+  timeTaken Float
+  createdAt DateTime @default(now())
+
+  @@unique([userId, date])
+  @@index([date, wpm])
+}
+
+model DailyAttempt {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      String   // UTC date in YYYY-MM-DD format when the run started
+  startedAt DateTime @default(now())
+
+  @@unique([userId, date])
 }
 
 model Account {
