@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
       return parsed.response;
     }
 
-    const { playerId, roomId, errors: rawClientErrors, wpm: clientWpm = 0 } = parsed.data;
+    const { playerId, roomId, errors: rawClientErrors, wpm: clientWpm = 0, keyStats } = parsed.data;
 
     // 2. Rate Limit (5 per minute per playerId) - blocks repeated finish score injection
     const limitResult = await checkLimit('finish', playerId);
@@ -82,9 +82,14 @@ export async function POST(req: NextRequest) {
 
     // Atomic transaction with conditional update prevents race conditions if two finish requests arrive simultaneously
     const txResult = await db.$transaction(async (tx) => {
-      const finishedCount = await tx.player.count({
-        where: { roomId: room.id, finishedAt: { not: null } },
-      });
+      const [finishedCount, playersCount] = await Promise.all([
+        tx.player.count({
+          where: { roomId: room.id, finishedAt: { not: null } },
+        }),
+        tx.player.count({
+          where: { roomId: room.id },
+        }),
+      ]);
       const rank = finishedCount + 1;
 
       const updated = await tx.player.updateMany({
@@ -120,6 +125,10 @@ export async function POST(req: NextRequest) {
             errors: clampedErrors,
             paragraphLength: room.paragraph.length,
             timeTaken: validation.timeTakenSec,
+            mode: 'classic',
+            rank,
+            playersCount,
+            ...(keyStats ? { keyStats } : {}),
             flagged: false,
           },
         });

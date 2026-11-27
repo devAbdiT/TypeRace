@@ -1,9 +1,44 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { db } from '@/lib/db';
+import {
+  getSummary,
+  getWpmHistory,
+  getWeakKeys,
+  getPersonalBestsByMode,
+  getRecentRaces,
+} from '@/lib/stats';
 import Navbar from '@/components/Navbar';
 import FloatingLetters from '@/components/FloatingLetters';
-import { User, Calendar, Trophy, Zap, Gauge, ArrowLeft } from 'lucide-react';
+import WpmChart from '@/components/WpmChart';
+import {
+  User,
+  Calendar,
+  Trophy,
+  Zap,
+  Gauge,
+  ArrowLeft,
+  Target,
+  TrendingUp,
+  TrendingDown,
+  Minus,
+  Keyboard,
+  Clock,
+  Award,
+} from 'lucide-react';
+
+function formatKeyLabel(key: string) {
+  if (key === ' ') return 'SPACE';
+  return key;
+}
+
+function formatRank(rank: number | null, playersCount: number) {
+  if (playersCount <= 1) return 'Solo';
+  if (rank === 1) return '🥇 1st';
+  if (rank === 2) return '🥈 2nd';
+  if (rank === 3) return '🥉 3rd';
+  return rank ? `${rank}th` : 'DNF';
+}
 
 export default async function ProfilePage({
   params,
@@ -20,12 +55,11 @@ export default async function ProfilePage({
         mode: 'insensitive',
       },
     },
-    include: {
-      scores: {
-        where: { flagged: false },
-        orderBy: { createdAt: 'desc' },
-        take: 50,
-      },
+    select: {
+      id: true,
+      username: true,
+      image: true,
+      createdAt: true,
     },
   });
 
@@ -33,12 +67,15 @@ export default async function ProfilePage({
     notFound();
   }
 
-  const racesPlayed = user.scores.length;
-  const bestWpm = racesPlayed > 0 ? Math.max(...user.scores.map((s) => s.wpm)) : 0;
-  const avgWpm =
-    racesPlayed > 0
-      ? Math.round(user.scores.reduce((sum, s) => sum + s.wpm, 0) / racesPlayed)
-      : 0;
+  const [summary, history, weakKeys, modeBests, recentRaces] = await Promise.all([
+    getSummary(user.id),
+    getWpmHistory(user.id, 50),
+    getWeakKeys(user.id),
+    getPersonalBestsByMode(user.id),
+    getRecentRaces(user.id, 10),
+  ]);
+
+  const unlockedCharts = summary.totalRaces >= 3;
 
   return (
     <main className="min-h-screen bg-[#0F0F0F] text-slate-100 flex flex-col items-center p-4 relative overflow-hidden">
@@ -54,69 +91,254 @@ export default async function ProfilePage({
         </Link>
 
         {/* Profile Header Card */}
-        <section className="p-6 md:p-8 rounded-2xl bg-[#1A1A1A] border border-[#2A2A2A] shadow-2xl flex flex-col sm:flex-row items-center gap-6">
-          {user.image ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={user.image}
-              alt={user.username}
-              referrerPolicy="no-referrer"
-              className="w-20 h-20 rounded-2xl object-cover border-2 border-blue-500/40 shadow-lg"
-            />
-          ) : (
-            <div className="w-20 h-20 rounded-2xl bg-blue-600/20 border-2 border-blue-500/40 flex items-center justify-center text-blue-400">
-              <User className="w-10 h-10" />
+        <section className="p-6 md:p-8 rounded-2xl bg-[#1A1A1A] border border-[#2A2A2A] shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-6">
+          <div className="flex flex-col sm:flex-row items-center gap-5">
+            {user.image ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={user.image}
+                alt={user.username}
+                referrerPolicy="no-referrer"
+                className="w-20 h-20 rounded-2xl object-cover border-2 border-blue-500/40 shadow-lg"
+              />
+            ) : (
+              <div className="w-20 h-20 rounded-2xl bg-blue-600/20 border-2 border-blue-500/40 flex items-center justify-center text-blue-400">
+                <User className="w-10 h-10" />
+              </div>
+            )}
+
+            <div className="text-center sm:text-left space-y-1.5">
+              <h1 className="text-3xl font-extrabold font-mono text-white">@{user.username}</h1>
+              <p className="flex items-center justify-center sm:justify-start gap-2 font-mono text-xs text-slate-400">
+                <Calendar className="w-3.5 h-3.5 text-blue-400" />
+                Joined{' '}
+                {new Date(user.createdAt).toLocaleDateString('en-US', {
+                  month: 'long',
+                  day: 'numeric',
+                  year: 'numeric',
+                })}
+              </p>
+            </div>
+          </div>
+
+          {/* Trend Banner */}
+          {summary.trendDelta !== null && (
+            <div
+              className={`px-4 py-3 rounded-xl border font-mono text-xs flex items-center gap-2.5 max-w-xs ${
+                summary.trendDelta > 0
+                  ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300'
+                  : summary.trendDelta < 0
+                    ? 'bg-rose-950/40 border-rose-500/40 text-rose-300'
+                    : 'bg-slate-900 border-slate-700 text-slate-300'
+              }`}
+            >
+              {summary.trendDelta > 0 ? (
+                <TrendingUp className="w-4 h-4 text-emerald-400 shrink-0" />
+              ) : summary.trendDelta < 0 ? (
+                <TrendingDown className="w-4 h-4 text-rose-400 shrink-0" />
+              ) : (
+                <Minus className="w-4 h-4 text-slate-400 shrink-0" />
+              )}
+              <span>
+                {summary.trendDelta > 0
+                  ? `Your average is up ${summary.trendDelta} WPM compared to your previous 10 races.`
+                  : summary.trendDelta < 0
+                    ? `Your average is down ${Math.abs(summary.trendDelta)} WPM compared to your previous 10 races.`
+                    : 'Your average is steady compared to your previous 10 races.'}
+              </span>
             </div>
           )}
+        </section>
 
-          <div className="text-center sm:text-left space-y-1.5">
-            <h1 className="text-3xl font-extrabold font-mono text-white">@{user.username}</h1>
-            <p className="flex items-center justify-center sm:justify-start gap-2 font-mono text-xs text-slate-400">
-              <Calendar className="w-3.5 h-3.5 text-blue-400" />
-              Joined{' '}
-              {new Date(user.createdAt).toLocaleDateString('en-US', {
-                month: 'long',
-                day: 'numeric',
-                year: 'numeric',
-              })}
+        {/* Summary Cards */}
+        <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+          <div className="p-4 sm:p-5 rounded-2xl bg-[#1A1A1A] border border-[#2A2A2A] space-y-1.5">
+            <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-slate-400">
+              <Trophy className="w-3.5 h-3.5 text-amber-400" />
+              Races
+            </div>
+            <p className="text-2xl sm:text-3xl font-black font-mono text-white">
+              {summary.totalRaces}
+            </p>
+          </div>
+
+          <div className="p-4 sm:p-5 rounded-2xl bg-[#1A1A1A] border border-[#2A2A2A] space-y-1.5">
+            <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-slate-400">
+              <Zap className="w-3.5 h-3.5 text-emerald-400" />
+              Best WPM
+            </div>
+            <p className="text-2xl sm:text-3xl font-black font-mono text-emerald-400">
+              {summary.bestWpm}
+            </p>
+          </div>
+
+          <div className="p-4 sm:p-5 rounded-2xl bg-[#1A1A1A] border border-[#2A2A2A] space-y-1.5">
+            <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-slate-400">
+              <Gauge className="w-3.5 h-3.5 text-blue-400" />
+              Avg (20)
+            </div>
+            <p className="text-2xl sm:text-3xl font-black font-mono text-blue-400">
+              {summary.avgWpmLast20}
+            </p>
+          </div>
+
+          <div className="p-4 sm:p-5 rounded-2xl bg-[#1A1A1A] border border-[#2A2A2A] space-y-1.5">
+            <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-slate-400">
+              <Target className="w-3.5 h-3.5 text-teal-400" />
+              Accuracy
+            </div>
+            <p className="text-2xl sm:text-3xl font-black font-mono text-teal-400">
+              {summary.avgAccuracy}%
+            </p>
+          </div>
+
+          <div className="p-4 sm:p-5 rounded-2xl bg-[#1A1A1A] border border-[#2A2A2A] space-y-1.5 col-span-2 sm:col-span-1">
+            <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-slate-400">
+              <Award className="w-3.5 h-3.5 text-purple-400" />
+              Win Rate
+            </div>
+            <p className="text-2xl sm:text-3xl font-black font-mono text-purple-400">
+              {summary.winRate !== null ? `${summary.winRate}%` : '—'}
             </p>
           </div>
         </section>
 
-        {/* Stats Grid */}
-        <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="p-5 rounded-2xl bg-[#1A1A1A] border border-[#2A2A2A] space-y-2">
-            <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-slate-400">
-              <Trophy className="w-4 h-4 text-amber-400" />
-              Races Played
-            </div>
-            <p className="text-3xl font-black font-mono text-white">{racesPlayed}</p>
+        {/* WPM & Accuracy Chart Section */}
+        <section className="p-5 sm:p-6 rounded-2xl bg-[#1A1A1A] border border-[#2A2A2A] space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-mono text-sm uppercase tracking-wider text-slate-300 font-bold">
+              Performance Over Last 50 Races
+            </h2>
+            {unlockedCharts && (
+              <span className="font-mono text-xs text-slate-500">
+                {history.length} race{history.length !== 1 ? 's' : ''}
+              </span>
+            )}
           </div>
 
-          <div className="p-5 rounded-2xl bg-[#1A1A1A] border border-[#2A2A2A] space-y-2">
-            <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-slate-400">
-              <Zap className="w-4 h-4 text-emerald-400" />
-              Best WPM
+          {!unlockedCharts ? (
+            <div className="py-12 px-4 rounded-xl bg-[#141414] border border-dashed border-[#2A2A2A] text-center space-y-3">
+              <Keyboard className="w-8 h-8 text-blue-400 mx-auto opacity-80" />
+              <p className="font-mono text-sm font-semibold text-slate-200">
+                Play 3 races to unlock your charts.
+              </p>
+              <p className="font-mono text-xs text-slate-500">
+                {summary.totalRaces} / 3 races completed
+              </p>
+              <Link
+                href="/"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-mono text-xs font-bold transition-all"
+              >
+                Race Now
+              </Link>
             </div>
-            <p className="text-3xl font-black font-mono text-emerald-400">{bestWpm}</p>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-[#1A1A1A] border border-[#2A2A2A] space-y-2">
-            <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-slate-400">
-              <Gauge className="w-4 h-4 text-blue-400" />
-              Average WPM
-            </div>
-            <p className="text-3xl font-black font-mono text-blue-400">{avgWpm}</p>
-          </div>
+          ) : (
+            <WpmChart data={history} />
+          )}
         </section>
 
-        {/* Recent Races */}
-        <section className="space-y-4">
+        {/* Keys to Practice (Weakest & Slowest Keys) */}
+        {unlockedCharts &&
+          (weakKeys.lowestAccuracyKeys.length > 0 || weakKeys.slowestKeys.length > 0) && (
+            <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Lowest Accuracy Keycaps */}
+              <div className="p-5 sm:p-6 rounded-2xl bg-[#1A1A1A] border border-[#2A2A2A] space-y-4">
+                <h2 className="font-mono text-sm uppercase tracking-wider text-slate-300 font-bold flex items-center gap-2">
+                  <Target className="w-4 h-4 text-rose-400" />
+                  Keys to Practice (Lowest Accuracy)
+                </h2>
+                <div className="flex flex-wrap gap-3">
+                  {weakKeys.lowestAccuracyKeys.map((item) => (
+                    <div
+                      key={item.key}
+                      className="flex flex-col items-center justify-center min-w-[74px] px-3 py-3 rounded-xl bg-[#141414] border-2 border-[#2E2E2E] border-b-4 border-b-[#3A3A3A] shadow-md"
+                    >
+                      <span className="font-mono text-lg font-black text-white">
+                        {formatKeyLabel(item.key)}
+                      </span>
+                      <span className="font-mono text-xs font-bold text-rose-400 mt-1">
+                        {item.accuracy}%
+                      </span>
+                      <span className="font-mono text-[10px] text-slate-500">
+                        {item.misses} miss{item.misses !== 1 ? 'es' : ''}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Slowest Keycaps */}
+              <div className="p-5 sm:p-6 rounded-2xl bg-[#1A1A1A] border border-[#2A2A2A] space-y-4">
+                <h2 className="font-mono text-sm uppercase tracking-wider text-slate-300 font-bold flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-amber-400" />
+                  Slowest Keys (Avg Response)
+                </h2>
+                <div className="flex flex-wrap gap-3">
+                  {weakKeys.slowestKeys.map((item) => (
+                    <div
+                      key={item.key}
+                      className="flex flex-col items-center justify-center min-w-[74px] px-3 py-3 rounded-xl bg-[#141414] border-2 border-[#2E2E2E] border-b-4 border-b-[#3A3A3A] shadow-md"
+                    >
+                      <span className="font-mono text-lg font-black text-white">
+                        {formatKeyLabel(item.key)}
+                      </span>
+                      <span className="font-mono text-xs font-bold text-amber-400 mt-1">
+                        {item.avgMs} ms
+                      </span>
+                      <span className="font-mono text-[10px] text-slate-500">
+                        {item.hits} hits
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+          )}
+
+        {/* Personal Bests by Mode */}
+        {modeBests.length > 0 && (
+          <section className="space-y-3">
+            <h2 className="font-mono text-sm uppercase tracking-wider text-slate-400">
+              Personal Bests by Mode
+            </h2>
+            <div className="overflow-hidden rounded-2xl border border-[#2A2A2A] bg-[#1A1A1A]">
+              <table className="w-full text-left border-collapse font-mono text-sm">
+                <thead>
+                  <tr className="border-b border-[#2A2A2A] bg-[#141414] text-xs uppercase tracking-wider text-slate-400">
+                    <th className="py-3 px-4">Mode</th>
+                    <th className="py-3 px-4 text-right">Best WPM</th>
+                    <th className="py-3 px-4 text-right">Best Accuracy</th>
+                    <th className="py-3 px-4 text-right">Races</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#2A2A2A]">
+                  {modeBests.map((m) => (
+                    <tr key={m.mode} className="hover:bg-[#222222] transition-colors">
+                      <td className="py-3.5 px-4 font-semibold capitalize text-white">
+                        {m.mode}
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-bold text-emerald-400">
+                        {m.bestWpm} WPM
+                      </td>
+                      <td className="py-3.5 px-4 text-right text-teal-400">
+                        {m.bestAccuracy}%
+                      </td>
+                      <td className="py-3.5 px-4 text-right text-slate-400">{m.races}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        {/* Last 10 Races Table */}
+        <section className="space-y-3">
           <h2 className="font-mono text-sm uppercase tracking-wider text-slate-400">
-            Recent Races
+            Last 10 Races
           </h2>
 
-          {racesPlayed === 0 ? (
+          {recentRaces.length === 0 ? (
             <div className="p-8 rounded-2xl bg-[#1A1A1A] border border-[#2A2A2A] text-center space-y-3">
               <p className="font-mono text-sm text-slate-400">
                 No completed races recorded yet.
@@ -133,26 +355,30 @@ export default async function ProfilePage({
               <table className="w-full text-left border-collapse font-mono text-sm">
                 <thead>
                   <tr className="border-b border-[#2A2A2A] bg-[#141414] text-xs uppercase tracking-wider text-slate-400">
-                    <th className="py-3 px-4">WPM</th>
-                    <th className="py-3 px-4">Accuracy</th>
-                    <th className="py-3 px-4 hidden sm:table-cell">Errors</th>
-                    <th className="py-3 px-4 text-right">Date</th>
+                    <th className="py-3 px-4">Date</th>
+                    <th className="py-3 px-4 text-right">WPM</th>
+                    <th className="py-3 px-4 text-right">Accuracy</th>
+                    <th className="py-3 px-4 text-right">Rank</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#2A2A2A]">
-                  {user.scores.map((score) => (
+                  {recentRaces.map((score) => (
                     <tr key={score.id} className="hover:bg-[#222222] transition-colors">
-                      <td className="py-3.5 px-4 font-bold text-blue-400">{score.wpm} WPM</td>
-                      <td className="py-3.5 px-4 text-emerald-400">{score.accuracy.toFixed(1)}%</td>
-                      <td className="py-3.5 px-4 text-rose-400 hidden sm:table-cell">
-                        {score.errors}
-                      </td>
-                      <td className="py-3.5 px-4 text-right text-slate-400 text-xs">
+                      <td className="py-3.5 px-4 text-slate-300 text-xs">
                         {new Date(score.createdAt).toLocaleDateString('en-US', {
                           month: 'short',
                           day: 'numeric',
                           year: 'numeric',
                         })}
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-bold text-blue-400">
+                        {score.wpm} WPM
+                      </td>
+                      <td className="py-3.5 px-4 text-right text-emerald-400">
+                        {score.accuracy.toFixed(1)}%
+                      </td>
+                      <td className="py-3.5 px-4 text-right text-slate-300">
+                        {formatRank(score.rank, score.playersCount)}
                       </td>
                     </tr>
                   ))}
