@@ -95,6 +95,29 @@ export default function HomePage() {
     }
   };
 
+  const handleFindRace = () => {
+    setGlobalError('');
+    setFieldErrors({});
+
+    if (isLoggedInWithHandle) {
+      router.push('/play');
+      return;
+    }
+
+    const trimmed = activeUsername.trim();
+    if (trimmed) {
+      const usernameValidation = usernameSchema.safeParse(trimmed);
+      if (!usernameValidation.success) {
+        setFieldErrors({ username: usernameValidation.error.issues[0]?.message });
+        return;
+      }
+      router.push(`/play?username=${encodeURIComponent(usernameValidation.data)}`);
+      return;
+    }
+
+    router.push('/play');
+  };
+
   const handleQuickMatch = async () => {
     setGlobalError('');
     setFieldErrors({});
@@ -302,36 +325,39 @@ export default function HomePage() {
           </div>
 
           <div className="grid grid-cols-1 gap-3 pt-2">
-            {/* Quick Match (Ranked) Button */}
+            {/* Find Race (Skill-Matched Public Matchmaking) & Create Room */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={handleFindRace}
+                disabled={isCreating || isJoining || isQuickMatching}
+                className="w-full flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white font-bold font-mono tracking-wide active:scale-[0.98] transition-all duration-200 shadow-lg shadow-purple-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <Shield className="w-5 h-5" /> Find Race
+              </button>
+
+              <button
+                onClick={handleCreateRoom}
+                disabled={isCreating || isJoining || isQuickMatching}
+                className="w-full flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl bg-[#222222] hover:bg-[#2A2A2A] border border-[#333333] text-white font-bold font-mono tracking-wide active:scale-[0.98] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isCreating ? (
+                  <span>Creating...</span>
+                ) : (
+                  <>
+                    <Zap className="w-5 h-5 text-blue-400" /> Create Room
+                  </>
+                )}
+              </button>
+            </div>
+
             <button
               type="button"
               onClick={handleQuickMatch}
               disabled={isCreating || isJoining || isQuickMatching}
-              className="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white font-bold font-mono tracking-wide active:scale-[0.98] transition-all duration-200 shadow-lg shadow-purple-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isQuickMatching ? (
-                <span>Finding Match...</span>
-              ) : (
-                <>
-                  <Shield className="w-5 h-5" /> Quick Match (Ranked)
-                </>
-              )}
-            </button>
-
-            {/* Create Private Room Button */}
-            <button
-              onClick={handleCreateRoom}
-              disabled={isCreating || isJoining || isQuickMatching}
-              className="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl bg-[#222222] hover:bg-[#2A2A2A] border border-[#333333] text-white font-bold font-mono tracking-wide active:scale-[0.98] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isCreating ? (
-                <span>Creating Room...</span>
-              ) : (
-                <>
-                  <Zap className="w-5 h-5 text-blue-400" /> Create Private Room
-                </>
-              )}
-            </button>
+              className="hidden"
+              aria-hidden="true"
+            />
 
             <div className="relative flex py-2 items-center">
               <div className="flex-grow border-t border-[#2A2A2A]"></div>

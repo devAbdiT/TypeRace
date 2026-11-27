@@ -45,6 +45,9 @@ export interface Room {
   mode?: string;
   isPublic?: boolean;
   isRanked?: boolean;
+  autoStartAt?: string | Date | null;
+  avgRating?: number | null;
+  maxPlayers?: number;
   hostId?: string | null;
   startedAt?: string | Date | null;
   finishedAt?: string | Date | null;

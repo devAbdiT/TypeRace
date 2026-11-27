@@ -17,8 +17,8 @@
 
 import * as runtime from "@prisma/client/runtime/index-browser"
 
-export type * from '../models'
-export type * from './prismaNamespace'
+export type * from '../models.ts'
+export type * from './prismaNamespace.ts'
 
 export const Decimal = runtime.Decimal
 
@@ -87,6 +87,9 @@ export const RoomScalarFieldEnum = {
   mode: 'mode',
   isPublic: 'isPublic',
   isRanked: 'isRanked',
+  autoStartAt: 'autoStartAt',
+  avgRating: 'avgRating',
+  maxPlayers: 'maxPlayers',
   hostId: 'hostId',
   startedAt: 'startedAt',
   finishedAt: 'finishedAt',

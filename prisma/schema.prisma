@@ -30,6 +30,9 @@ model Room {
   mode          String         @default("classic")
   isPublic      Boolean        @default(false)
   isRanked      Boolean        @default(false)
+  autoStartAt   DateTime?
+  avgRating     Int?
+  maxPlayers    Int            @default(6)
   hostId        String?
   startedAt     DateTime?
   finishedAt    DateTime?
