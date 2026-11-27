@@ -23,16 +23,20 @@ enum PlayerStatus {
 }
 
 model Room {
-  id         String     @id @default(cuid())
-  code       String     @unique
-  paragraph  String
-  status     RoomStatus @default(WAITING)
-  hostId     String?
-  startedAt  DateTime?
-  finishedAt DateTime?
-  createdAt  DateTime   @default(now())
-  updatedAt  DateTime   @updatedAt
-  players    Player[]
+  id            String         @id @default(cuid())
+  code          String         @unique
+  paragraph     String
+  status        RoomStatus     @default(WAITING)
+  mode          String         @default("classic")
+  isPublic      Boolean        @default(false)
+  isRanked      Boolean        @default(false)
+  hostId        String?
+  startedAt     DateTime?
+  finishedAt    DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  players       Player[]
+  ratingChanges RatingChange[]
 }
 
 model Player {
@@ -89,6 +93,9 @@ model User {
   currentStreak Int            @default(0)
   longestStreak Int            @default(0)
   lastDailyDate String?
+  rating        Int            @default(1000)
+  peakRating    Int            @default(1000)
+  rankedRaces   Int            @default(0)
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
   accounts      Account[]
@@ -97,6 +104,22 @@ model User {
   scores        Score[]
   dailyScores   DailyScore[]
   dailyAttempts DailyAttempt[]
+  ratingChanges RatingChange[]
+}
+
+model RatingChange {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roomId    String
+  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  before    Int
+  after     Int
+  delta     Int
+  createdAt DateTime @default(now())
+
+  @@unique([userId, roomId])
+  @@index([userId, createdAt])
 }
 
 model DailyScore {

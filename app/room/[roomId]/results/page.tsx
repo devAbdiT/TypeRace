@@ -4,9 +4,11 @@ import { useEffect, useState, use } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Player, Room } from '@/types';
-import { Trophy, RotateCcw, Share2, Keyboard, ArrowLeft, Loader2 } from 'lucide-react';
+import { Trophy, RotateCcw, Share2, Keyboard, ArrowLeft, Loader2, Shield, Sparkles } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { getPusherClient } from '@/lib/pusher';
+import { getTier } from '@/lib/tiers';
+import TierBadge from '@/components/TierBadge';
 
 function RankBadge({ rank, dnf }: { rank?: number | null; dnf?: boolean }) {
   if (dnf || rank === null) {
@@ -194,9 +196,16 @@ export default function ResultsPage({
           <h1 className="text-4xl font-extrabold tracking-tight font-mono bg-gradient-to-r from-amber-200 via-amber-400 to-yellow-500 bg-clip-text text-transparent">
             Race Finished!
           </h1>
-          <p className="text-slate-400 text-sm font-mono">
-            Room <strong className="text-slate-200">{room.code}</strong> ·{' '}
-            {sortedPlayers.length} player{sortedPlayers.length !== 1 ? 's' : ''}
+          <p className="text-slate-400 text-sm font-mono flex items-center justify-center gap-2 flex-wrap">
+            <span>
+              Room <strong className="text-slate-200">{room.code}</strong> ·{' '}
+              {sortedPlayers.length} player{sortedPlayers.length !== 1 ? 's' : ''}
+            </span>
+            {room.isRanked && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-purple-500/15 border border-purple-500/30 text-purple-300 text-xs font-bold">
+                <Shield className="w-3 h-3" /> Ranked Match
+              </span>
+            )}
           </p>
         </div>
 
@@ -237,6 +246,14 @@ export default function ResultsPage({
                   timeTaken = 'DNF';
                 }
 
+                const ratingChange = player.userId
+                  ? room.ratingChanges?.find((rc) => rc.userId === player.userId)
+                  : undefined;
+                const tierUp =
+                  ratingChange &&
+                  ratingChange.delta > 0 &&
+                  getTier(ratingChange.after).name !== getTier(ratingChange.before).name;
+
                 return (
                   <tr
                     key={player.id}
@@ -253,15 +270,41 @@ export default function ResultsPage({
                       <RankBadge rank={player.rank} dnf={isDnf} />
                     </td>
                     <td className="py-4 px-4 font-semibold text-slate-100">
-                      {player.name}
-                      {isCurrent && (
-                        <span className="ml-2 text-xs text-cyan-400 font-normal">(you)</span>
-                      )}
-                      {player.flagged && (
-                        <span className="ml-2 px-1.5 py-0.5 text-[10px] rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                          Flagged
-                        </span>
-                      )}
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span>{player.name}</span>
+                        {isCurrent && (
+                          <span className="text-xs text-cyan-400 font-normal">(you)</span>
+                        )}
+                        {ratingChange ? (
+                          <span className="inline-flex items-center gap-1.5">
+                            <span
+                              className={`text-xs font-bold px-2 py-0.5 rounded-full border ${
+                                ratingChange.delta >= 0
+                                  ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                                  : 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                              }`}
+                            >
+                              {ratingChange.delta >= 0
+                                ? `+${ratingChange.delta}`
+                                : ratingChange.delta}{' '}
+                              ({ratingChange.after})
+                            </span>
+                            <TierBadge rating={ratingChange.after} />
+                            {tierUp && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 text-[10px] font-black animate-bounce">
+                                <Sparkles className="w-3 h-3" /> TIER UP!
+                              </span>
+                            )}
+                          </span>
+                        ) : (
+                          player.user && <TierBadge rating={player.user.rating} />
+                        )}
+                        {player.flagged && (
+                          <span className="px-1.5 py-0.5 text-[10px] rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                            Flagged
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="py-4 px-4 text-right font-bold text-cyan-400">
                       {displayWpm}

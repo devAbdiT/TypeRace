@@ -401,6 +401,7 @@ export const ModelName = {
   Player: 'Player',
   Score: 'Score',
   User: 'User',
+  RatingChange: 'RatingChange',
   DailyScore: 'DailyScore',
   DailyAttempt: 'DailyAttempt',
   Account: 'Account',
@@ -421,7 +422,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "room" | "player" | "score" | "user" | "dailyScore" | "dailyAttempt" | "account" | "session" | "verificationToken"
+    modelProps: "room" | "player" | "score" | "user" | "ratingChange" | "dailyScore" | "dailyAttempt" | "account" | "session" | "verificationToken"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -718,6 +719,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.UserCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.UserCountAggregateOutputType> | number
+        }
+      }
+    }
+    RatingChange: {
+      payload: Prisma.$RatingChangePayload<ExtArgs>
+      fields: Prisma.RatingChangeFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.RatingChangeFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RatingChangePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.RatingChangeFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RatingChangePayload>
+        }
+        findFirst: {
+          args: Prisma.RatingChangeFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RatingChangePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.RatingChangeFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RatingChangePayload>
+        }
+        findMany: {
+          args: Prisma.RatingChangeFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RatingChangePayload>[]
+        }
+        create: {
+          args: Prisma.RatingChangeCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RatingChangePayload>
+        }
+        createMany: {
+          args: Prisma.RatingChangeCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.RatingChangeCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RatingChangePayload>[]
+        }
+        delete: {
+          args: Prisma.RatingChangeDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RatingChangePayload>
+        }
+        update: {
+          args: Prisma.RatingChangeUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RatingChangePayload>
+        }
+        deleteMany: {
+          args: Prisma.RatingChangeDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.RatingChangeUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.RatingChangeUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RatingChangePayload>[]
+        }
+        upsert: {
+          args: Prisma.RatingChangeUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RatingChangePayload>
+        }
+        aggregate: {
+          args: Prisma.RatingChangeAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateRatingChange>
+        }
+        groupBy: {
+          args: Prisma.RatingChangeGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.RatingChangeGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.RatingChangeCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.RatingChangeCountAggregateOutputType> | number
         }
       }
     }
@@ -1135,6 +1210,9 @@ export const RoomScalarFieldEnum = {
   code: 'code',
   paragraph: 'paragraph',
   status: 'status',
+  mode: 'mode',
+  isPublic: 'isPublic',
+  isRanked: 'isRanked',
   hostId: 'hostId',
   startedAt: 'startedAt',
   finishedAt: 'finishedAt',
@@ -1198,11 +1276,27 @@ export const UserScalarFieldEnum = {
   currentStreak: 'currentStreak',
   longestStreak: 'longestStreak',
   lastDailyDate: 'lastDailyDate',
+  rating: 'rating',
+  peakRating: 'peakRating',
+  rankedRaces: 'rankedRaces',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
+
+
+export const RatingChangeScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  roomId: 'roomId',
+  before: 'before',
+  after: 'after',
+  delta: 'delta',
+  createdAt: 'createdAt'
+} as const
+
+export type RatingChangeScalarFieldEnum = (typeof RatingChangeScalarFieldEnum)[keyof typeof RatingChangeScalarFieldEnum]
 
 
 export const DailyScoreScalarFieldEnum = {
@@ -1341,6 +1435,13 @@ export type ListEnumRoomStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$P
 
 
 /**
+ * Reference to a field of type 'Boolean'
+ */
+export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
+    
+
+
+/**
  * Reference to a field of type 'DateTime'
  */
 export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>
@@ -1379,13 +1480,6 @@ export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'In
  * Reference to a field of type 'Int[]'
  */
 export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
-    
-
-
-/**
- * Reference to a field of type 'Boolean'
- */
-export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
     
 
 
@@ -1571,6 +1665,7 @@ export type GlobalOmitConfig = {
   player?: Prisma.PlayerOmit
   score?: Prisma.ScoreOmit
   user?: Prisma.UserOmit
+  ratingChange?: Prisma.RatingChangeOmit
   dailyScore?: Prisma.DailyScoreOmit
   dailyAttempt?: Prisma.DailyAttemptOmit
   account?: Prisma.AccountOmit

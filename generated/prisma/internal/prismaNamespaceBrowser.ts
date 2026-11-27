@@ -55,6 +55,7 @@ export const ModelName = {
   Player: 'Player',
   Score: 'Score',
   User: 'User',
+  RatingChange: 'RatingChange',
   DailyScore: 'DailyScore',
   DailyAttempt: 'DailyAttempt',
   Account: 'Account',
@@ -83,6 +84,9 @@ export const RoomScalarFieldEnum = {
   code: 'code',
   paragraph: 'paragraph',
   status: 'status',
+  mode: 'mode',
+  isPublic: 'isPublic',
+  isRanked: 'isRanked',
   hostId: 'hostId',
   startedAt: 'startedAt',
   finishedAt: 'finishedAt',
@@ -146,11 +150,27 @@ export const UserScalarFieldEnum = {
   currentStreak: 'currentStreak',
   longestStreak: 'longestStreak',
   lastDailyDate: 'lastDailyDate',
+  rating: 'rating',
+  peakRating: 'peakRating',
+  rankedRaces: 'rankedRaces',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
+
+
+export const RatingChangeScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  roomId: 'roomId',
+  before: 'before',
+  after: 'after',
+  delta: 'delta',
+  createdAt: 'createdAt'
+} as const
+
+export type RatingChangeScalarFieldEnum = (typeof RatingChangeScalarFieldEnum)[keyof typeof RatingChangeScalarFieldEnum]
 
 
 export const DailyScoreScalarFieldEnum = {
