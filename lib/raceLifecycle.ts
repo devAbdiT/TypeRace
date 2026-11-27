@@ -7,6 +7,7 @@ import {
   HOST_TIMEOUT_MS,
 } from '@/lib/config';
 import { calculateRaceRatings, type EloPlayerResult } from '@/lib/elo';
+import { tryAutoStartRoom } from '@/lib/matchmaking';
 
 export interface FinalRankingsItem {
   id: string;
@@ -391,8 +392,17 @@ export async function evaluateRoomLifecycle(roomId: string) {
 
   if (!room) return null;
 
-  // 1. Host transfer check if room is not finished
-  if (room.status !== 'FINISHED') {
+  // 1. Lazy auto-start fallback for public rooms waiting past autoStartAt
+  if (room.isPublic && room.status === 'WAITING' && room.autoStartAt) {
+    const autoResult = await tryAutoStartRoom(room.id);
+    if (autoResult.started) {
+      room.status = 'IN_PROGRESS';
+      room.startedAt = autoResult.startedAt;
+    }
+  }
+
+  // 2. Host transfer check for private rooms
+  if (!room.isPublic && room.status !== 'FINISHED') {
     const hostResult = await checkAndTransferHost(room, room.players);
     if (hostResult.hostTransferred && hostResult.newHostId) {
       room.hostId = hostResult.newHostId;

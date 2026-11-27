@@ -48,7 +48,12 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
   const [tabId] = useState(() => (typeof window !== 'undefined' ? crypto.randomUUID() : ''));
   const [timeLeftSec, setTimeLeftSec] = useState<number | null>(null);
   const [timerLabel, setTimerLabel] = useState<string>('Race ends in');
+  const [autoStartSec, setAutoStartSec] = useState<number | null>(null);
+  const [waitElapsedSec, setWaitElapsedSec] = useState(0);
+  const [isSoloPractice, setIsSoloPractice] = useState(false);
+  const [isLeaving, setIsLeaving] = useState(false);
   const hasTriggeredCheckRef = useRef(false);
+  const hasTriggeredAutoStartRef = useRef(false);
   const lobbyDropTimers = useRef<Record<string, NodeJS.Timeout>>({});
 
   const showToast = useCallback((msg: string) => {
@@ -324,6 +329,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
 
     // Race Started Event -> Start Countdown on all clients
     channel.bind('race-started', (payload: { startedAt?: string }) => {
+      setIsSoloPractice(false);
       setRoom((prev) => {
         if (!prev) return prev;
         return {
@@ -332,6 +338,26 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
           startedAt: payload.startedAt ?? new Date().toISOString(),
         };
       });
+    });
+
+    // Public Matchmaking Auto-start Events
+    channel.bind('autostart-scheduled', (payload: { autoStartAt: string }) => {
+      hasTriggeredAutoStartRef.current = false;
+      setRoom((prev) => (prev ? { ...prev, autoStartAt: payload.autoStartAt } : null));
+    });
+
+    channel.bind('autostart-cancelled', () => {
+      hasTriggeredAutoStartRef.current = false;
+      setAutoStartSec(null);
+      setRoom((prev) => (prev ? { ...prev, autoStartAt: null } : null));
+    });
+
+    channel.bind('player-left', (payload: { playerId: string }) => {
+      setRoom((prev) =>
+        prev
+          ? { ...prev, players: prev.players.filter((p) => p.id !== payload.playerId) }
+          : null
+      );
     });
 
     // Host Changed Event
@@ -404,6 +430,50 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
 
     return () => clearInterval(interval);
   }, [room?.status, room?.startedAt, room?.players, room?.id, roomId, router]);
+
+  // 5. Public Lobby Auto-start Countdown & 30s Solo Practice Offer Timer
+  useEffect(() => {
+    if (!room?.isPublic || room.status !== 'WAITING') {
+      return;
+    }
+
+    const interval = setInterval(() => {
+      setWaitElapsedSec((s) => s + 1);
+
+      if (room.autoStartAt) {
+        const diffSec = Math.max(
+          0,
+          Math.ceil((new Date(room.autoStartAt).getTime() - Date.now()) / 1000)
+        );
+        setAutoStartSec(diffSec);
+
+        if (diffSec === 0 && !hasTriggeredAutoStartRef.current) {
+          hasTriggeredAutoStartRef.current = true;
+          fetch(`/api/rooms/${room.id}/auto-start`, { method: 'POST' }).catch(console.error);
+        }
+      } else {
+        setAutoStartSec(null);
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [room?.isPublic, room?.status, room?.autoStartAt, room?.id]);
+
+  const handleLeavePublicRoom = async () => {
+    if (!room || !currentPlayer || isLeaving) return;
+    setIsLeaving(true);
+    try {
+      await fetch('/api/matchmaking/leave', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ roomId: room.id, playerId: currentPlayer.id }),
+      });
+    } catch (e) {
+      console.error(e);
+    } finally {
+      router.push('/');
+    }
+  };
 
   const handleTypingProgress = useCallback(
     (progress: number, liveWpm: number) => {
@@ -654,8 +724,70 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
                 Share room code <strong className="text-blue-400 font-mono">{room.code}</strong> with your friends to join the race.
               </p>
 
-              <div className="flex flex-col items-center gap-2 pt-2">
-                {currentPlayer.id === room.hostId ? (
+              <div className="flex flex-col items-center gap-3 pt-2">
+                {room.isPublic ? (
+                  <>
+                    {autoStartSec !== null ? (
+                      <div className="w-full max-w-md space-y-2">
+                        <div className="flex items-center justify-between font-mono text-xs text-blue-300 font-bold">
+                          <span>Race starts in {autoStartSec}...</span>
+                          <span>
+                            {room.players.length}/{room.maxPlayers ?? 6} players
+                          </span>
+                        </div>
+                        <div className="w-full h-2.5 bg-[#0F0F0F] rounded-full overflow-hidden border border-[#2A2A2A]">
+                          <div
+                            className="h-full bg-gradient-to-r from-purple-500 to-blue-400 transition-all duration-500"
+                            style={{
+                              width: `${Math.min(100, Math.max(0, (autoStartSec / 15) * 100))}%`,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[#222222] text-slate-300 font-mono text-sm border border-slate-700">
+                        <Clock className="w-4 h-4 text-blue-400 animate-spin" />
+                        Waiting for another player to join...
+                      </div>
+                    )}
+
+                    <div className="flex items-center gap-3 flex-wrap justify-center pt-1">
+                      <button
+                        type="button"
+                        onClick={handleLeavePublicRoom}
+                        disabled={isLeaving}
+                        className="px-5 py-2.5 rounded-xl bg-[#252525] hover:bg-rose-950/60 border border-[#333333] hover:border-rose-500/40 text-slate-300 hover:text-rose-300 font-mono text-xs font-bold transition-all disabled:opacity-50"
+                      >
+                        {isLeaving ? 'Leaving...' : 'Leave Lobby'}
+                      </button>
+
+                      {waitElapsedSec >= 30 && room.players.length < 2 && !isSoloPractice && (
+                        <button
+                          type="button"
+                          onClick={() => setIsSoloPractice(true)}
+                          className="px-5 py-2.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-blue-300 font-mono text-xs font-bold transition-all"
+                        >
+                          Practice solo while you wait
+                        </button>
+                      )}
+                    </div>
+
+                    {isSoloPractice && (
+                      <div className="w-full text-left pt-4 space-y-2">
+                        <p className="font-mono text-xs text-amber-400 text-center">
+                          Solo Practice Mode (does not affect rating — will pause automatically when opponents join)
+                        </p>
+                        <TypingBox
+                          paragraph={room.paragraph}
+                          disabled={false}
+                          muted={muted}
+                          onProgress={() => {}}
+                          onFinish={() => setIsSoloPractice(false)}
+                        />
+                      </div>
+                    )}
+                  </>
+                ) : currentPlayer.id === room.hostId ? (
                   <>
                     <button
                       onClick={handleStartGame}
