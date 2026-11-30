@@ -32,7 +32,12 @@ export interface FinalRankingsItem {
  * 4. Zero connected players remaining
  */
 export function shouldFinalize(
-  room: { status: string; startedAt: Date | string | null },
+  room: {
+    status: string;
+    startedAt: Date | string | null;
+    mode?: string;
+    durationSec?: number | null;
+  },
   players: { connected?: boolean; finishedAt: Date | string | null }[]
 ): boolean {
   if (room.status !== 'IN_PROGRESS' || !room.startedAt) {
@@ -42,6 +47,13 @@ export function shouldFinalize(
   const now = Date.now();
   const startedAtMs = new Date(room.startedAt).getTime();
   const typingStartMs = startedAtMs + COUNTDOWN_MS;
+
+  // 0. Time mode: finalize immediately once fixed duration expires
+  if (room.mode?.startsWith('time') && room.durationSec) {
+    if (now > typingStartMs + room.durationSec * 1000) {
+      return true;
+    }
+  }
 
   // 1. Hard deadline: 2 minutes after typing started
   if (now > typingStartMs + RACE_MAX_MS) {
@@ -150,13 +162,22 @@ export async function finalizeRace(roomId: string): Promise<{
   const finishers = players.filter((p) => p.finishedAt !== null);
   const dnfPlayers = players.filter((p) => p.finishedAt === null);
 
-  // Sort finishers by finishedAt ascending (earliest first).
-  // Break any ties deterministically by player.id so sorting is completely stable across calls.
-  finishers.sort((a, b) => {
-    const diff = new Date(a.finishedAt!).getTime() - new Date(b.finishedAt!).getTime();
-    if (diff !== 0) return diff;
-    return a.id.localeCompare(b.id);
-  });
+  // Sort finishers:
+  // - Time mode: everyone finishes together when timer ends, so rank by WPM desc, then accuracy desc, then id asc.
+  // - Completion modes: earliest finishedAt asc, breaking ties by id asc.
+  if (roomMeta?.mode?.startsWith('time')) {
+    finishers.sort((a, b) => {
+      if (b.wpm !== a.wpm) return b.wpm - a.wpm;
+      if (b.accuracy !== a.accuracy) return b.accuracy - a.accuracy;
+      return a.id.localeCompare(b.id);
+    });
+  } else {
+    finishers.sort((a, b) => {
+      const diff = new Date(a.finishedAt!).getTime() - new Date(b.finishedAt!).getTime();
+      if (diff !== 0) return diff;
+      return a.id.localeCompare(b.id);
+    });
+  }
 
   // Sort DNF players by progress descending (furthest typed first), then by id
   dnfPlayers.sort((a, b) => {

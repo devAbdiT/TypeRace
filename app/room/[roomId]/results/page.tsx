@@ -8,6 +8,7 @@ import { Trophy, RotateCcw, Share2, Keyboard, ArrowLeft, Loader2, Shield, Sparkl
 import confetti from 'canvas-confetti';
 import { getPusherClient } from '@/lib/pusher';
 import { getTier } from '@/lib/tiers';
+import { formatModeLabel } from '@/lib/modes';
 import TierBadge from '@/components/TierBadge';
 
 function RankBadge({ rank, dnf }: { rank?: number | null; dnf?: boolean }) {
@@ -200,6 +201,9 @@ export default function ResultsPage({
             <span>
               Room <strong className="text-slate-200">{room.code}</strong> ·{' '}
               {sortedPlayers.length} player{sortedPlayers.length !== 1 ? 's' : ''}
+            </span>
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-blue-500/15 border border-blue-500/30 text-blue-300 text-xs font-bold">
+              {formatModeLabel(room.mode)}
             </span>
             {room.isRanked && (
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-purple-500/15 border border-purple-500/30 text-purple-300 text-xs font-bold">

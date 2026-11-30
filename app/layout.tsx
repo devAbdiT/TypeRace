@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Inter, JetBrains_Mono } from 'next/font/google';
+import { Inter, JetBrains_Mono, Noto_Sans_Ethiopic } from 'next/font/google';
 import AuthProvider from '@/components/AuthProvider';
 import './globals.css';
 
@@ -15,6 +15,12 @@ const jetbrainsMono = JetBrains_Mono({
   display: 'swap',
 });
 
+const notoSansEthiopic = Noto_Sans_Ethiopic({
+  variable: '--font-ethiopic',
+  subsets: ['ethiopic'],
+  display: 'swap',
+});
+
 export const metadata: Metadata = {
   title: 'TypeRace — Real-time Multiplayer Typing',
   description:
@@ -26,7 +32,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${jetbrainsMono.variable} ${notoSansEthiopic.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-[#0F0F0F] text-slate-100">
         <AuthProvider>{children}</AuthProvider>

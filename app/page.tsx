@@ -4,16 +4,27 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
-import { Zap, Users, ArrowRight, Play, AlertCircle, Lock, Sparkles, Shield } from 'lucide-react';
+import { Zap, Users, ArrowRight, Play, AlertCircle, Lock, Sparkles, Shield, FileText, Hash, Timer, Flame, Languages } from 'lucide-react';
 import FloatingLetters from '@/components/FloatingLetters';
 import Navbar from '@/components/Navbar';
 import { usernameSchema, roomIdSchema } from '@/lib/validation';
+import { MODE_CONFIGS, type GameModeId } from '@/lib/modes';
+
+const MODE_OPTIONS: Array<{ id: GameModeId; icon: React.ReactNode }> = [
+  { id: 'classic', icon: <FileText className="w-4 h-4" /> },
+  { id: 'words', icon: <Hash className="w-4 h-4" /> },
+  { id: 'time', icon: <Timer className="w-4 h-4" /> },
+  { id: 'hard', icon: <Flame className="w-4 h-4" /> },
+  { id: 'amharic', icon: <Languages className="w-4 h-4" /> },
+];
 
 export default function HomePage() {
   const router = useRouter();
   const { data: session, status } = useSession();
 
   const [playerName, setPlayerName] = useState('');
+  const [selectedMode, setSelectedMode] = useState<GameModeId>('classic');
+  const [selectedLength, setSelectedLength] = useState<number>(25);
   const [roomCodeInput, setRoomCodeInput] = useState('');
   const [isCreating, setIsCreating] = useState(false);
   const [isQuickMatching, setIsQuickMatching] = useState(false);
@@ -57,7 +68,11 @@ export default function HomePage() {
       const roomRes = await fetch('/api/rooms', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: usernameValidation.data }),
+        body: JSON.stringify({
+          username: usernameValidation.data,
+          mode: selectedMode,
+          ...(MODE_CONFIGS[selectedMode].lengthOptions ? { length: selectedLength } : {}),
+        }),
       });
       const data = await roomRes.json();
 
@@ -321,6 +336,62 @@ export default function HomePage() {
               <p className="text-xs text-red-400 font-mono mt-1">
                 {fieldErrors.username}
               </p>
+            )}
+          </div>
+
+          {/* Mode Selector */}
+          <div className="space-y-2">
+            <label className="block text-xs uppercase font-mono tracking-wider text-slate-400">
+              Game Mode (Private Room)
+            </label>
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+              {MODE_OPTIONS.map(({ id, icon }) => {
+                const cfg = MODE_CONFIGS[id];
+                const active = selectedMode === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedMode(id);
+                      if (cfg.defaultLength) setSelectedLength(cfg.defaultLength);
+                    }}
+                    className={`flex flex-col items-center justify-center gap-1 p-2.5 rounded-xl border font-mono text-[11px] transition-all ${
+                      active
+                        ? 'bg-blue-600/20 border-blue-500 text-blue-300 font-bold shadow-sm'
+                        : 'bg-[#141414] border-[#2A2A2A] text-slate-400 hover:border-slate-600 hover:text-slate-200'
+                    }`}
+                    title={cfg.description}
+                  >
+                    {icon}
+                    <span>{cfg.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {MODE_CONFIGS[selectedMode].lengthOptions && (
+              <div className="flex items-center justify-between pt-1">
+                <span className="font-mono text-[11px] text-slate-400">
+                  {selectedMode === 'time' ? 'Duration:' : 'Word count:'}
+                </span>
+                <div className="flex gap-1.5">
+                  {MODE_CONFIGS[selectedMode].lengthOptions!.map((opt) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => setSelectedLength(opt)}
+                      className={`px-3 py-1 rounded-lg font-mono text-xs font-semibold border transition-all ${
+                        selectedLength === opt
+                          ? 'bg-blue-600 border-blue-500 text-white'
+                          : 'bg-[#141414] border-[#2A2A2A] text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      {selectedMode === 'time' ? `${opt}s` : `${opt} words`}
+                    </button>
+                  ))}
+                </div>
+              </div>
             )}
           </div>
 

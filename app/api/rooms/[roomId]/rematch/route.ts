@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { pusherServer } from '@/lib/pusher';
-import { getRandomParagraph } from '@/lib/paragraphs';
+import { MODE_CONFIGS, getBaseMode } from '@/lib/modes';
 
 function generateRoomId() {
   const letters = Math.random().toString(36).substring(2, 6).toUpperCase();
@@ -38,7 +38,10 @@ export async function POST(
 
     const callingPlayer = currentRoom.players.find((p) => p.id === playerId);
     const newRoomCode = generateRoomId();
-    const newParagraph = getRandomParagraph();
+    const baseMode = getBaseMode(currentRoom.mode);
+    const wordLength =
+      currentRoom.mode === 'words-50' ? 50 : currentRoom.mode === 'words-25' ? 25 : undefined;
+    const newParagraph = MODE_CONFIGS[baseMode].generateText({ length: wordLength });
 
     // Map old playerId -> new playerId so each player's local session can update seamlessly
     const playerMap: Record<string, { id: string; name: string }> = {};
@@ -69,6 +72,8 @@ export async function POST(
         id: newRoomCode,
         code: newRoomCode,
         paragraph: newParagraph,
+        mode: currentRoom.mode,
+        durationSec: currentRoom.durationSec,
         status: 'WAITING',
         hostId: newHostId,
         players: {

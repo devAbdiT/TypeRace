@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getAuthSession } from '@/lib/auth';
+import { MODE_CONFIGS, formatModeKey, type GameModeId } from '@/lib/modes';
 import { getRandomParagraph } from '@/lib/paragraphs';
 import { createRoomSchema } from '@/lib/validation';
 import { checkLimit, getClientIp } from '@/lib/rateLimit';
@@ -28,14 +29,20 @@ export async function POST(req: NextRequest) {
       return parsed.response;
     }
 
-    const { username, difficulty } = parsed.data;
+    const { username, difficulty, mode = 'classic', length } = parsed.data;
     const session = await getAuthSession();
     const userId = session?.user?.id ?? null;
     const finalUsername = session?.user?.username || username;
 
     const roomId = generateRoomId();
     const hostPlayerId = crypto.randomUUID();
-    const paragraph = getRandomParagraph(difficulty);
+    const baseMode = mode as GameModeId;
+    const modeKey = formatModeKey(baseMode, length);
+    const durationSec = baseMode === 'time' ? (length === 60 ? 60 : 30) : null;
+    const paragraph =
+      baseMode === 'classic' && difficulty
+        ? getRandomParagraph(difficulty)
+        : MODE_CONFIGS[baseMode].generateText({ length });
 
     // 3. Database operation (atomic transaction)
     const [room, player] = await db.$transaction([
@@ -44,6 +51,8 @@ export async function POST(req: NextRequest) {
           id: roomId,
           code: roomId,
           paragraph,
+          mode: modeKey,
+          durationSec,
           status: 'WAITING',
           hostId: hostPlayerId,
         },

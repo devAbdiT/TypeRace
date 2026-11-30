@@ -70,6 +70,8 @@ export const playerIdSchema = z
 export const createRoomSchema = z.object({
   username: usernameSchema,
   difficulty: z.enum(['easy', 'medium', 'hard']).optional(),
+  mode: z.enum(['classic', 'words', 'time', 'hard', 'amharic']).optional(),
+  length: z.number().int().min(10).max(120).optional(),
 });
 
 /**
@@ -137,6 +139,7 @@ export const finishSchema = z.object({
     .min(0)
     .max(300)
     .optional(),
+  correctChars: z.number().int().min(0).max(5000).optional(),
   keyStats: keyStatsSchema.optional(),
 });
 

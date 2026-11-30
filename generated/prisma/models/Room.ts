@@ -27,11 +27,13 @@ export type AggregateRoom = {
 }
 
 export type RoomAvgAggregateOutputType = {
+  durationSec: number | null
   avgRating: number | null
   maxPlayers: number | null
 }
 
 export type RoomSumAggregateOutputType = {
+  durationSec: number | null
   avgRating: number | null
   maxPlayers: number | null
 }
@@ -42,6 +44,7 @@ export type RoomMinAggregateOutputType = {
   paragraph: string | null
   status: $Enums.RoomStatus | null
   mode: string | null
+  durationSec: number | null
   isPublic: boolean | null
   isRanked: boolean | null
   autoStartAt: Date | null
@@ -60,6 +63,7 @@ export type RoomMaxAggregateOutputType = {
   paragraph: string | null
   status: $Enums.RoomStatus | null
   mode: string | null
+  durationSec: number | null
   isPublic: boolean | null
   isRanked: boolean | null
   autoStartAt: Date | null
@@ -78,6 +82,7 @@ export type RoomCountAggregateOutputType = {
   paragraph: number
   status: number
   mode: number
+  durationSec: number
   isPublic: number
   isRanked: number
   autoStartAt: number
@@ -93,11 +98,13 @@ export type RoomCountAggregateOutputType = {
 
 
 export type RoomAvgAggregateInputType = {
+  durationSec?: true
   avgRating?: true
   maxPlayers?: true
 }
 
 export type RoomSumAggregateInputType = {
+  durationSec?: true
   avgRating?: true
   maxPlayers?: true
 }
@@ -108,6 +115,7 @@ export type RoomMinAggregateInputType = {
   paragraph?: true
   status?: true
   mode?: true
+  durationSec?: true
   isPublic?: true
   isRanked?: true
   autoStartAt?: true
@@ -126,6 +134,7 @@ export type RoomMaxAggregateInputType = {
   paragraph?: true
   status?: true
   mode?: true
+  durationSec?: true
   isPublic?: true
   isRanked?: true
   autoStartAt?: true
@@ -144,6 +153,7 @@ export type RoomCountAggregateInputType = {
   paragraph?: true
   status?: true
   mode?: true
+  durationSec?: true
   isPublic?: true
   isRanked?: true
   autoStartAt?: true
@@ -249,6 +259,7 @@ export type RoomGroupByOutputType = {
   paragraph: string
   status: $Enums.RoomStatus
   mode: string
+  durationSec: number | null
   isPublic: boolean
   isRanked: boolean
   autoStartAt: Date | null
@@ -290,6 +301,7 @@ export type RoomWhereInput = {
   paragraph?: Prisma.StringFilter<"Room"> | string
   status?: Prisma.EnumRoomStatusFilter<"Room"> | $Enums.RoomStatus
   mode?: Prisma.StringFilter<"Room"> | string
+  durationSec?: Prisma.IntNullableFilter<"Room"> | number | null
   isPublic?: Prisma.BoolFilter<"Room"> | boolean
   isRanked?: Prisma.BoolFilter<"Room"> | boolean
   autoStartAt?: Prisma.DateTimeNullableFilter<"Room"> | Date | string | null
@@ -310,6 +322,7 @@ export type RoomOrderByWithRelationInput = {
   paragraph?: Prisma.SortOrder
   status?: Prisma.SortOrder
   mode?: Prisma.SortOrder
+  durationSec?: Prisma.SortOrderInput | Prisma.SortOrder
   isPublic?: Prisma.SortOrder
   isRanked?: Prisma.SortOrder
   autoStartAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -333,6 +346,7 @@ export type RoomWhereUniqueInput = Prisma.AtLeast<{
   paragraph?: Prisma.StringFilter<"Room"> | string
   status?: Prisma.EnumRoomStatusFilter<"Room"> | $Enums.RoomStatus
   mode?: Prisma.StringFilter<"Room"> | string
+  durationSec?: Prisma.IntNullableFilter<"Room"> | number | null
   isPublic?: Prisma.BoolFilter<"Room"> | boolean
   isRanked?: Prisma.BoolFilter<"Room"> | boolean
   autoStartAt?: Prisma.DateTimeNullableFilter<"Room"> | Date | string | null
@@ -353,6 +367,7 @@ export type RoomOrderByWithAggregationInput = {
   paragraph?: Prisma.SortOrder
   status?: Prisma.SortOrder
   mode?: Prisma.SortOrder
+  durationSec?: Prisma.SortOrderInput | Prisma.SortOrder
   isPublic?: Prisma.SortOrder
   isRanked?: Prisma.SortOrder
   autoStartAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -379,6 +394,7 @@ export type RoomScalarWhereWithAggregatesInput = {
   paragraph?: Prisma.StringWithAggregatesFilter<"Room"> | string
   status?: Prisma.EnumRoomStatusWithAggregatesFilter<"Room"> | $Enums.RoomStatus
   mode?: Prisma.StringWithAggregatesFilter<"Room"> | string
+  durationSec?: Prisma.IntNullableWithAggregatesFilter<"Room"> | number | null
   isPublic?: Prisma.BoolWithAggregatesFilter<"Room"> | boolean
   isRanked?: Prisma.BoolWithAggregatesFilter<"Room"> | boolean
   autoStartAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Room"> | Date | string | null
@@ -397,6 +413,7 @@ export type RoomCreateInput = {
   paragraph: string
   status?: $Enums.RoomStatus
   mode?: string
+  durationSec?: number | null
   isPublic?: boolean
   isRanked?: boolean
   autoStartAt?: Date | string | null
@@ -417,6 +434,7 @@ export type RoomUncheckedCreateInput = {
   paragraph: string
   status?: $Enums.RoomStatus
   mode?: string
+  durationSec?: number | null
   isPublic?: boolean
   isRanked?: boolean
   autoStartAt?: Date | string | null
@@ -437,6 +455,7 @@ export type RoomUpdateInput = {
   paragraph?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumRoomStatusFieldUpdateOperationsInput | $Enums.RoomStatus
   mode?: Prisma.StringFieldUpdateOperationsInput | string
+  durationSec?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
   autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -457,6 +476,7 @@ export type RoomUncheckedUpdateInput = {
   paragraph?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumRoomStatusFieldUpdateOperationsInput | $Enums.RoomStatus
   mode?: Prisma.StringFieldUpdateOperationsInput | string
+  durationSec?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
   autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -477,6 +497,7 @@ export type RoomCreateManyInput = {
   paragraph: string
   status?: $Enums.RoomStatus
   mode?: string
+  durationSec?: number | null
   isPublic?: boolean
   isRanked?: boolean
   autoStartAt?: Date | string | null
@@ -495,6 +516,7 @@ export type RoomUpdateManyMutationInput = {
   paragraph?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumRoomStatusFieldUpdateOperationsInput | $Enums.RoomStatus
   mode?: Prisma.StringFieldUpdateOperationsInput | string
+  durationSec?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
   autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -513,6 +535,7 @@ export type RoomUncheckedUpdateManyInput = {
   paragraph?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumRoomStatusFieldUpdateOperationsInput | $Enums.RoomStatus
   mode?: Prisma.StringFieldUpdateOperationsInput | string
+  durationSec?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
   autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -531,6 +554,7 @@ export type RoomCountOrderByAggregateInput = {
   paragraph?: Prisma.SortOrder
   status?: Prisma.SortOrder
   mode?: Prisma.SortOrder
+  durationSec?: Prisma.SortOrder
   isPublic?: Prisma.SortOrder
   isRanked?: Prisma.SortOrder
   autoStartAt?: Prisma.SortOrder
@@ -544,6 +568,7 @@ export type RoomCountOrderByAggregateInput = {
 }
 
 export type RoomAvgOrderByAggregateInput = {
+  durationSec?: Prisma.SortOrder
   avgRating?: Prisma.SortOrder
   maxPlayers?: Prisma.SortOrder
 }
@@ -554,6 +579,7 @@ export type RoomMaxOrderByAggregateInput = {
   paragraph?: Prisma.SortOrder
   status?: Prisma.SortOrder
   mode?: Prisma.SortOrder
+  durationSec?: Prisma.SortOrder
   isPublic?: Prisma.SortOrder
   isRanked?: Prisma.SortOrder
   autoStartAt?: Prisma.SortOrder
@@ -572,6 +598,7 @@ export type RoomMinOrderByAggregateInput = {
   paragraph?: Prisma.SortOrder
   status?: Prisma.SortOrder
   mode?: Prisma.SortOrder
+  durationSec?: Prisma.SortOrder
   isPublic?: Prisma.SortOrder
   isRanked?: Prisma.SortOrder
   autoStartAt?: Prisma.SortOrder
@@ -585,6 +612,7 @@ export type RoomMinOrderByAggregateInput = {
 }
 
 export type RoomSumOrderByAggregateInput = {
+  durationSec?: Prisma.SortOrder
   avgRating?: Prisma.SortOrder
   maxPlayers?: Prisma.SortOrder
 }
@@ -602,20 +630,20 @@ export type EnumRoomStatusFieldUpdateOperationsInput = {
   set?: $Enums.RoomStatus
 }
 
-export type BoolFieldUpdateOperationsInput = {
-  set?: boolean
-}
-
-export type NullableDateTimeFieldUpdateOperationsInput = {
-  set?: Date | string | null
-}
-
 export type NullableIntFieldUpdateOperationsInput = {
   set?: number | null
   increment?: number
   decrement?: number
   multiply?: number
   divide?: number
+}
+
+export type BoolFieldUpdateOperationsInput = {
+  set?: boolean
+}
+
+export type NullableDateTimeFieldUpdateOperationsInput = {
+  set?: Date | string | null
 }
 
 export type IntFieldUpdateOperationsInput = {
@@ -668,6 +696,7 @@ export type RoomCreateWithoutPlayersInput = {
   paragraph: string
   status?: $Enums.RoomStatus
   mode?: string
+  durationSec?: number | null
   isPublic?: boolean
   isRanked?: boolean
   autoStartAt?: Date | string | null
@@ -687,6 +716,7 @@ export type RoomUncheckedCreateWithoutPlayersInput = {
   paragraph: string
   status?: $Enums.RoomStatus
   mode?: string
+  durationSec?: number | null
   isPublic?: boolean
   isRanked?: boolean
   autoStartAt?: Date | string | null
@@ -722,6 +752,7 @@ export type RoomUpdateWithoutPlayersInput = {
   paragraph?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumRoomStatusFieldUpdateOperationsInput | $Enums.RoomStatus
   mode?: Prisma.StringFieldUpdateOperationsInput | string
+  durationSec?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
   autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -741,6 +772,7 @@ export type RoomUncheckedUpdateWithoutPlayersInput = {
   paragraph?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumRoomStatusFieldUpdateOperationsInput | $Enums.RoomStatus
   mode?: Prisma.StringFieldUpdateOperationsInput | string
+  durationSec?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
   autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -760,6 +792,7 @@ export type RoomCreateWithoutRatingChangesInput = {
   paragraph: string
   status?: $Enums.RoomStatus
   mode?: string
+  durationSec?: number | null
   isPublic?: boolean
   isRanked?: boolean
   autoStartAt?: Date | string | null
@@ -779,6 +812,7 @@ export type RoomUncheckedCreateWithoutRatingChangesInput = {
   paragraph: string
   status?: $Enums.RoomStatus
   mode?: string
+  durationSec?: number | null
   isPublic?: boolean
   isRanked?: boolean
   autoStartAt?: Date | string | null
@@ -814,6 +848,7 @@ export type RoomUpdateWithoutRatingChangesInput = {
   paragraph?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumRoomStatusFieldUpdateOperationsInput | $Enums.RoomStatus
   mode?: Prisma.StringFieldUpdateOperationsInput | string
+  durationSec?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
   autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -833,6 +868,7 @@ export type RoomUncheckedUpdateWithoutRatingChangesInput = {
   paragraph?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumRoomStatusFieldUpdateOperationsInput | $Enums.RoomStatus
   mode?: Prisma.StringFieldUpdateOperationsInput | string
+  durationSec?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
   autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -892,6 +928,7 @@ export type RoomSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   paragraph?: boolean
   status?: boolean
   mode?: boolean
+  durationSec?: boolean
   isPublic?: boolean
   isRanked?: boolean
   autoStartAt?: boolean
@@ -913,6 +950,7 @@ export type RoomSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   paragraph?: boolean
   status?: boolean
   mode?: boolean
+  durationSec?: boolean
   isPublic?: boolean
   isRanked?: boolean
   autoStartAt?: boolean
@@ -931,6 +969,7 @@ export type RoomSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   paragraph?: boolean
   status?: boolean
   mode?: boolean
+  durationSec?: boolean
   isPublic?: boolean
   isRanked?: boolean
   autoStartAt?: boolean
@@ -949,6 +988,7 @@ export type RoomSelectScalar = {
   paragraph?: boolean
   status?: boolean
   mode?: boolean
+  durationSec?: boolean
   isPublic?: boolean
   isRanked?: boolean
   autoStartAt?: boolean
@@ -961,7 +1001,7 @@ export type RoomSelectScalar = {
   updatedAt?: boolean
 }
 
-export type RoomOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "paragraph" | "status" | "mode" | "isPublic" | "isRanked" | "autoStartAt" | "avgRating" | "maxPlayers" | "hostId" | "startedAt" | "finishedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["room"]>
+export type RoomOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "paragraph" | "status" | "mode" | "durationSec" | "isPublic" | "isRanked" | "autoStartAt" | "avgRating" | "maxPlayers" | "hostId" | "startedAt" | "finishedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["room"]>
 export type RoomInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   players?: boolean | Prisma.Room$playersArgs<ExtArgs>
   ratingChanges?: boolean | Prisma.Room$ratingChangesArgs<ExtArgs>
@@ -982,6 +1022,7 @@ export type $RoomPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     paragraph: string
     status: $Enums.RoomStatus
     mode: string
+    durationSec: number | null
     isPublic: boolean
     isRanked: boolean
     autoStartAt: Date | null
@@ -1422,6 +1463,7 @@ export interface RoomFieldRefs {
   readonly paragraph: Prisma.FieldRef<"Room", 'String'>
   readonly status: Prisma.FieldRef<"Room", 'RoomStatus'>
   readonly mode: Prisma.FieldRef<"Room", 'String'>
+  readonly durationSec: Prisma.FieldRef<"Room", 'Int'>
   readonly isPublic: Prisma.FieldRef<"Room", 'Boolean'>
   readonly isRanked: Prisma.FieldRef<"Room", 'Boolean'>
   readonly autoStartAt: Prisma.FieldRef<"Room", 'DateTime'>
