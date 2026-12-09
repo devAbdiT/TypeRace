@@ -5,6 +5,7 @@ import { finalizeRace } from '@/lib/raceLifecycle';
 
 const TEN_MINUTES_MS = 10 * 60 * 1000;
 const TWO_MINUTES_MS = 2 * 60 * 1000;
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
 // GET /api/cleanup — Daily automated maintenance cron
 export async function GET(req: NextRequest) {
@@ -60,9 +61,34 @@ export async function GET(req: NextRequest) {
       }),
     ]);
 
+    // 3. Delete replays older than 30 days EXCEPT each user's personal best per paragraphHash
+    const thirtyDaysAgo = new Date(now - THIRTY_DAYS_MS);
+    const allUserReplays = await db.replay.findMany({
+      where: { userId: { not: null } },
+      include: { score: { select: { wpm: true } } },
+    });
+
+    const bestReplayIdByUserAndHash = new Map<string, { id: string; wpm: number }>();
+    for (const r of allUserReplays) {
+      const key = `${r.userId}:${r.paragraphHash}`;
+      const existing = bestReplayIdByUserAndHash.get(key);
+      if (!existing || r.score.wpm > existing.wpm) {
+        bestReplayIdByUserAndHash.set(key, { id: r.id, wpm: r.score.wpm });
+      }
+    }
+    const protectedIds = Array.from(bestReplayIdByUserAndHash.values()).map((v) => v.id);
+
+    const replayDeleteResult = await db.replay.deleteMany({
+      where: {
+        createdAt: { lt: thirtyDaysAgo },
+        ...(protectedIds.length > 0 ? { id: { notIn: protectedIds } } : {}),
+      },
+    });
+
     return NextResponse.json({
       forceFinishedCount: stuckRooms.length,
       deletedCount: deleteResult.count + publicDeleteResult.count,
+      deletedReplaysCount: replayDeleteResult.count,
       cleanedBefore: lobbyThreshold.toISOString(),
     });
   } catch (error) {

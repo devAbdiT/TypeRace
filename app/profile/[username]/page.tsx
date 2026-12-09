@@ -7,6 +7,7 @@ import {
   getWeakKeys,
   getPersonalBestsByMode,
   getRecentRaces,
+  getMergedKeyStats,
 } from '@/lib/stats';
 import { getTodayKey, getLastNDaysKeys } from '@/lib/daily';
 import { getTier } from '@/lib/tiers';
@@ -16,6 +17,7 @@ import WpmChart from '@/components/WpmChart';
 import RatingChart from '@/components/RatingChart';
 import DailyStreakCard from '@/components/DailyStreakCard';
 import TierBadge from '@/components/TierBadge';
+import KeyHeatmap from '@/components/KeyHeatmap';
 import {
   User,
   Calendar,
@@ -80,24 +82,33 @@ export default async function ProfilePage({
   const todayKey = getTodayKey();
   const last7Keys = getLastNDaysKeys(7, todayKey).map((d) => d.dateKey);
 
-  const [summary, history, weakKeys, modeBests, recentRaces, recentDaily, ratingHistoryRows] =
-    await Promise.all([
-      getSummary(user.id),
-      getWpmHistory(user.id, 50),
-      getWeakKeys(user.id),
-      getPersonalBestsByMode(user.id),
-      getRecentRaces(user.id, 10),
-      db.dailyScore.findMany({
-        where: { userId: user.id, date: { in: last7Keys } },
-        select: { date: true },
-      }),
-      db.ratingChange.findMany({
-        where: { userId: user.id },
-        orderBy: { createdAt: 'asc' },
-        take: 50,
-        select: { id: true, before: true, after: true, delta: true, createdAt: true },
-      }),
-    ]);
+  const [
+    summary,
+    history,
+    weakKeys,
+    modeBests,
+    recentRaces,
+    recentDaily,
+    ratingHistoryRows,
+    mergedKeyStats,
+  ] = await Promise.all([
+    getSummary(user.id),
+    getWpmHistory(user.id, 50),
+    getWeakKeys(user.id),
+    getPersonalBestsByMode(user.id),
+    getRecentRaces(user.id, 10),
+    db.dailyScore.findMany({
+      where: { userId: user.id, date: { in: last7Keys } },
+      select: { date: true },
+    }),
+    db.ratingChange.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: 'asc' },
+      take: 50,
+      select: { id: true, before: true, after: true, delta: true, createdAt: true },
+    }),
+    getMergedKeyStats(user.id),
+  ]);
 
   const tierInfo = getTier(user.rating);
   const ratingHistory = ratingHistoryRows.map((row, idx) => ({
@@ -394,6 +405,11 @@ export default async function ProfilePage({
             </section>
           )}
 
+        {/* Keyboard Accuracy Heatmap */}
+        {unlockedCharts && Object.keys(mergedKeyStats).length > 0 && (
+          <KeyHeatmap keyStats={mergedKeyStats} title="Keyboard Heatmap (Last 50 Races)" />
+        )}
+
         {/* Personal Bests by Mode */}
         {modeBests.length > 0 && (
           <section className="space-y-3">
@@ -458,6 +474,7 @@ export default async function ProfilePage({
                     <th className="py-3 px-4 text-right">WPM</th>
                     <th className="py-3 px-4 text-right">Accuracy</th>
                     <th className="py-3 px-4 text-right">Rank</th>
+                    <th className="py-3 px-4 text-right">Replay</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#2A2A2A]">
@@ -478,6 +495,18 @@ export default async function ProfilePage({
                       </td>
                       <td className="py-3.5 px-4 text-right text-slate-300">
                         {formatRank(score.rank, score.playersCount)}
+                      </td>
+                      <td className="py-3.5 px-4 text-right">
+                        {score.replay ? (
+                          <Link
+                            href={`/replay/${score.id}`}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-600/20 hover:bg-purple-600/30 border border-purple-500/40 text-purple-300 text-xs font-bold transition-colors"
+                          >
+                            Watch
+                          </Link>
+                        ) : (
+                          <span className="text-slate-600 text-xs">—</span>
+                        )}
                       </td>
                     </tr>
                   ))}

@@ -6,6 +6,7 @@ import confetti from 'canvas-confetti';
 import TypingBox from '@/components/TypingBox';
 import DailyStreakCard from '@/components/DailyStreakCard';
 import { useMutedPreference } from '@/components/MuteButton';
+import { useGhostRace } from '@/hooks/useGhostRace';
 import { getMsUntilNextChallenge } from '@/lib/daily';
 import type { Difficulty } from '@/lib/paragraphs';
 import {
@@ -92,7 +93,14 @@ export default function DailyChallengeClient({
   const [streak, setStreak] = useState(initialStreak);
 
   const [isPlaying, setIsPlaying] = useState(false);
+  const [raceGhostEnabled, setRaceGhostEnabled] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
+
+  const { ghost, deltaSec, updatePlayerCursor } = useGhostRace({
+    enabled: raceGhostEnabled && isAuthenticated,
+    paragraph,
+    isRacing: isPlaying,
+  });
   const [activeAttemptDate, setActiveAttemptDate] = useState(todayKey);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
@@ -366,11 +374,39 @@ export default function DailyChallengeClient({
       ) : isPlaying ? (
         /* Active Solo TypingBox Run */
         <section className="space-y-4">
+          {ghost && (
+            <div className="p-4 rounded-2xl bg-[#1A1A1A] border border-dashed border-purple-500/40 space-y-2">
+              <div className="flex items-center justify-between font-mono text-xs">
+                <span className="text-purple-300 font-bold">
+                  👻 {ghost.name} ({ghost.wpm} WPM)
+                </span>
+                {deltaSec !== null && (
+                  <span
+                    className={
+                      deltaSec >= 0 ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'
+                    }
+                  >
+                    {deltaSec >= 0
+                      ? `You are ${deltaSec.toFixed(1)}s ahead of your ghost`
+                      : `You are ${Math.abs(deltaSec).toFixed(1)}s behind your ghost`}
+                  </span>
+                )}
+              </div>
+              <div className="w-full h-2 bg-[#0F0F0F] rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-purple-500 to-fuchsia-400 opacity-75"
+                  style={{ width: `${Math.min(100, Math.max(0, ghost.progress))}%` }}
+                />
+              </div>
+            </div>
+          )}
+
           <TypingBox
             paragraph={paragraph}
             disabled={false}
             muted={muted}
             onProgress={() => {}}
+            onCursorChange={updatePlayerCursor}
             onFinish={handleFinish}
           />
         </section>
@@ -408,23 +444,39 @@ export default function DailyChallengeClient({
             </p>
           )}
 
-          <button
-            type="button"
-            onClick={handleStart}
-            disabled={isStarting}
-            className="inline-flex items-center gap-2.5 px-8 py-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold font-mono text-base shadow-lg shadow-blue-500/25 active:scale-[0.98] transition-all disabled:opacity-60"
-          >
-            {isStarting ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
-            ) : (
-              <Play className="w-5 h-5 fill-white" />
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={handleStart}
+              disabled={isStarting}
+              className="inline-flex items-center gap-2.5 px-8 py-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold font-mono text-base shadow-lg shadow-blue-500/25 active:scale-[0.98] transition-all disabled:opacity-60"
+            >
+              {isStarting ? (
+                <Loader2 className="w-5 h-5 animate-spin" />
+              ) : (
+                <Play className="w-5 h-5 fill-white" />
+              )}
+              {isAuthenticated
+                ? 'Start Daily Challenge'
+                : practiceScore
+                  ? 'Practice Again'
+                  : 'Practice Daily Paragraph'}
+            </button>
+
+            {isAuthenticated && (
+              <button
+                type="button"
+                onClick={() => setRaceGhostEnabled((v) => !v)}
+                className={`inline-flex items-center gap-2 px-5 py-4 rounded-xl border font-mono text-xs font-bold transition-all ${
+                  raceGhostEnabled
+                    ? 'bg-purple-600/25 border-purple-500 text-purple-200'
+                    : 'bg-[#141414] border-[#2A2A2A] text-slate-300 hover:border-purple-500/40'
+                }`}
+              >
+                👻 {raceGhostEnabled ? 'Ghost Enabled' : 'Race your best'}
+              </button>
             )}
-            {isAuthenticated
-              ? 'Start Daily Challenge'
-              : practiceScore
-                ? 'Practice Again'
-                : 'Practice Daily Paragraph'}
-          </button>
+          </div>
         </section>
       )}
 

@@ -6,11 +6,19 @@ import { Player } from '@/types';
 import { Trophy, Zap, Crown } from 'lucide-react';
 import TierBadge from '@/components/TierBadge';
 
+export interface GhostProgress {
+  name: string;
+  progress: number;
+  wpm: number;
+  deltaSec?: number | null;
+}
+
 interface ProgressBarsProps {
   roomId: string;
   initialPlayers: Player[];
   currentPlayerId?: string;
   hostId?: string | null;
+  ghost?: GhostProgress | null;
 }
 
 interface ProgressPayload {
@@ -46,6 +54,7 @@ export default function ProgressBars({
   initialPlayers,
   currentPlayerId,
   hostId,
+  ghost = null,
 }: ProgressBarsProps) {
   const [overrides, setOverrides] = useState<Record<string, Partial<Player>>>({});
   const [currentHostId, setCurrentHostId] = useState(hostId);
@@ -169,6 +178,31 @@ export default function ProgressBars({
 
   return (
     <div className="w-full space-y-2">
+      {ghost && (
+        <div className="p-3.5 rounded-xl border border-dashed border-purple-500/40 bg-[#1A1A1A]/70 opacity-75 transition-all">
+          <div className="flex items-center justify-between mb-2 font-mono text-xs">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="shrink-0">👻</span>
+              <span className="font-semibold text-purple-300 truncate">{ghost.name}</span>
+              <span className="px-1.5 py-0.5 text-[10px] font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30 rounded-full">
+                Ghost
+              </span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0 text-slate-400">
+              <span>
+                <strong className="text-purple-300">{ghost.wpm}</strong> WPM
+              </span>
+            </div>
+          </div>
+          <div className="relative w-full h-2 bg-[#0F0F0F] rounded-full overflow-hidden">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-purple-500 to-fuchsia-400 opacity-75"
+              style={{ width: `${Math.min(100, Math.max(0, ghost.progress))}%` }}
+            />
+          </div>
+        </div>
+      )}
+
       {sorted.map((player) => {
         const isCurrent = player.id === currentPlayerId;
         const isLeader = player.id === leaderId && player.progress > 0;

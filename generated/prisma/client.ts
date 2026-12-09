@@ -57,6 +57,11 @@ export type Player = Prisma.PlayerModel
  */
 export type Score = Prisma.ScoreModel
 /**
+ * Model Replay
+ * 
+ */
+export type Replay = Prisma.ReplayModel
+/**
  * Model User
  * 
  */

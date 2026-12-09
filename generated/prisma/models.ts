@@ -11,6 +11,7 @@
 export type * from './models/Room.ts'
 export type * from './models/Player.ts'
 export type * from './models/Score.ts'
+export type * from './models/Replay.ts'
 export type * from './models/User.ts'
 export type * from './models/RatingChange.ts'
 export type * from './models/DailyScore.ts'
