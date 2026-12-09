@@ -54,6 +54,7 @@ export const ModelName = {
   Room: 'Room',
   Player: 'Player',
   Score: 'Score',
+  Replay: 'Replay',
   User: 'User',
   RatingChange: 'RatingChange',
   DailyScore: 'DailyScore',
@@ -142,6 +143,18 @@ export const ScoreScalarFieldEnum = {
 } as const
 
 export type ScoreScalarFieldEnum = (typeof ScoreScalarFieldEnum)[keyof typeof ScoreScalarFieldEnum]
+
+
+export const ReplayScalarFieldEnum = {
+  id: 'id',
+  scoreId: 'scoreId',
+  userId: 'userId',
+  paragraphHash: 'paragraphHash',
+  samples: 'samples',
+  createdAt: 'createdAt'
+} as const
+
+export type ReplayScalarFieldEnum = (typeof ReplayScalarFieldEnum)[keyof typeof ReplayScalarFieldEnum]
 
 
 export const UserScalarFieldEnum = {
@@ -251,6 +264,13 @@ export const NullableJsonNullValueInput = {
 } as const
 
 export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
 export const QueryMode = {

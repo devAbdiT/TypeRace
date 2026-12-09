@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import type { KeyStatsMap } from '@/lib/validation';
+import type { KeyStatsMap, ReplaySample } from '@/lib/validation';
 import { getBaseMode } from '@/lib/modes';
 import { generateWords } from '@/lib/wordLists';
 
@@ -12,12 +12,14 @@ export interface TypingBoxProps {
   initialProgress?: number;
   initialStartTime?: number | null;
   onProgress: (progress: number, wpm: number) => void;
+  onCursorChange?: (cursorIndex: number, elapsedMs: number) => void;
   onFinish: (
     wpm: number,
     errors: number,
     timeTaken: number,
     keyStats: KeyStatsMap,
-    correctChars?: number
+    correctChars?: number,
+    replay?: ReplaySample[]
   ) => void;
   disabled: boolean;
   muted?: boolean;
@@ -48,6 +50,7 @@ export default function TypingBox({
   initialProgress = 0,
   initialStartTime = null,
   onProgress,
+  onCursorChange,
   onFinish,
   disabled,
   muted = false,
@@ -85,8 +88,10 @@ export default function TypingBox({
   const startTimeRef = useRef<number | null>(initialStartTime);
   const lastKeystrokeAtRef = useRef<number | null>(null);
   const keyStatsRef = useRef<KeyStatsMap>({});
+  const replaySamplesRef = useRef<ReplaySample[]>([]);
   const isFinishedRef = useRef(false);
   const onProgressRef = useRef(onProgress);
+  const onCursorChangeRef = useRef(onCursorChange);
   const onFinishRef = useRef(onFinish);
   const progressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latestProgressRef = useRef<{ progress: number; wpm: number }>({
@@ -100,8 +105,52 @@ export default function TypingBox({
     onProgressRef.current = onProgress;
   }, [onProgress]);
   useEffect(() => {
+    onCursorChangeRef.current = onCursorChange;
+  }, [onCursorChange]);
+  useEffect(() => {
     onFinishRef.current = onFinish;
   }, [onFinish]);
+
+  // Compresses recorded replay samples: keeps only points where cursorIndex changed
+  // (plus the final point), capped at 1500 samples.
+  const buildCompressedReplay = (finalIdx: number, startedAt: number): ReplaySample[] => {
+    const raw = replaySamplesRef.current;
+    const compressed: ReplaySample[] = [];
+    let lastCursor = -1;
+
+    for (const [ms, idx] of raw) {
+      if (idx !== lastCursor) {
+        compressed.push([ms, idx]);
+        lastCursor = idx;
+      }
+    }
+
+    const finalElapsed = Math.max(0, Math.round(Date.now() - startedAt));
+    if (lastCursor !== finalIdx) {
+      compressed.push([finalElapsed, finalIdx]);
+    }
+
+    if (compressed.length <= 1500) return compressed;
+    const step = compressed.length / 1500;
+    const sampled: ReplaySample[] = [];
+    for (let i = 0; i < 1499; i++) {
+      sampled.push(compressed[Math.floor(i * step)]);
+    }
+    sampled.push(compressed[compressed.length - 1]);
+    return sampled;
+  };
+
+  // Sample [elapsedMs, cursorIndex] every 100ms while typing is active
+  useEffect(() => {
+    if (disabled || startTime === null || finished) return;
+    const interval = setInterval(() => {
+      if (isFinishedRef.current) return;
+      const elapsed = Math.max(0, Math.round(Date.now() - startTime));
+      replaySamplesRef.current.push([elapsed, currentIndexRef.current]);
+      onCursorChangeRef.current?.(currentIndexRef.current, elapsed);
+    }, 100);
+    return () => clearInterval(interval);
+  }, [disabled, startTime, finished]);
   useEffect(() => {
     activeTextRef.current = activeText;
   }, [activeText]);
@@ -201,6 +250,8 @@ export default function TypingBox({
         nextMistakes.add(idx);
         mistakesRef.current = nextMistakes;
         setMistakes(nextMistakes);
+        // Record a replay sample on every error
+        replaySamplesRef.current.push([Math.max(0, Math.round(now - t)), idx]);
         if (!muted) playBeep(200, 0.1);
       } else {
         if (!muted) playBeep(800, 0.05);
@@ -235,7 +286,14 @@ export default function TypingBox({
         setCurrentWpm(finalWpm);
         setElapsedSeconds(Math.floor(timeTaken));
         onProgressRef.current(100, finalWpm);
-        onFinishRef.current(finalWpm, nextMistakes.size, timeTaken, keyStatsRef.current);
+        onFinishRef.current(
+          finalWpm,
+          nextMistakes.size,
+          timeTaken,
+          keyStatsRef.current,
+          undefined,
+          buildCompressedReplay(nextIdx, t)
+        );
       } else {
         scheduleProgress(progress, wpm);
       }
@@ -293,7 +351,14 @@ export default function TypingBox({
       setCurrentWpm(finalWpm);
       setElapsedSeconds(Math.floor(timeTaken));
       onProgressRef.current(100, finalWpm);
-      onFinishRef.current(finalWpm, nextMistakes.size, timeTaken, keyStatsRef.current);
+      onFinishRef.current(
+        finalWpm,
+        nextMistakes.size,
+        timeTaken,
+        keyStatsRef.current,
+        undefined,
+        buildCompressedReplay(nextIdx, t)
+      );
     } else {
       scheduleProgress(progress, wpm);
     }
@@ -334,7 +399,8 @@ export default function TypingBox({
             mistakesRef.current.size,
             targetDuration,
             keyStatsRef.current,
-            correctChars
+            correctChars,
+            buildCompressedReplay(currentIndexRef.current, startTime)
           );
         }
       }

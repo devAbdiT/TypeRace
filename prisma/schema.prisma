@@ -81,8 +81,22 @@ model Score {
   keyStats        Json?
   flagged         Boolean  @default(false)
   createdAt       DateTime @default(now())
+  replay          Replay?
 
   @@index([userId, createdAt])
+}
+
+model Replay {
+  id            String   @id @default(cuid())
+  scoreId       String   @unique
+  score         Score    @relation(fields: [scoreId], references: [id], onDelete: Cascade)
+  userId        String?
+  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  paragraphHash String
+  samples       Json
+  createdAt     DateTime @default(now())
+
+  @@index([userId, paragraphHash])
 }
 
 // ─── NextAuth.js Models ───────────────────────────────────────────────────────
@@ -109,6 +123,7 @@ model User {
   dailyScores   DailyScore[]
   dailyAttempts DailyAttempt[]
   ratingChanges RatingChange[]
+  replays       Replay[]
 }
 
 model RatingChange {

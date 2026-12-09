@@ -4,12 +4,14 @@ import { useEffect, useState, use } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Player, Room } from '@/types';
-import { Trophy, RotateCcw, Share2, Keyboard, ArrowLeft, Loader2, Shield, Sparkles } from 'lucide-react';
+import { Trophy, RotateCcw, Share2, Keyboard, ArrowLeft, Loader2, Shield, Sparkles, Play } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { getPusherClient } from '@/lib/pusher';
 import { getTier } from '@/lib/tiers';
 import { formatModeLabel } from '@/lib/modes';
 import TierBadge from '@/components/TierBadge';
+import KeyHeatmap from '@/components/KeyHeatmap';
+import type { KeyStatsMap } from '@/lib/validation';
 
 function RankBadge({ rank, dnf }: { rank?: number | null; dnf?: boolean }) {
   if (dnf || rank === null) {
@@ -38,6 +40,19 @@ export default function ResultsPage({
     if (typeof window === 'undefined') return null;
     const stored = sessionStorage.getItem('typeRacePlayer');
     return stored ? (JSON.parse(stored) as Player) : null;
+  });
+  const [lastRaceKeyStats] = useState<KeyStatsMap | null>(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const raw = sessionStorage.getItem('lastRaceKeyStats');
+      return raw ? (JSON.parse(raw) as KeyStatsMap) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [lastRaceScoreId] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return sessionStorage.getItem('lastRaceScoreId');
   });
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
@@ -350,6 +365,15 @@ export default function ResultsPage({
             {copied ? 'Copied! 🎉' : 'Copy Result'}
           </button>
 
+          {lastRaceScoreId && (
+            <Link
+              href={`/replay/${lastRaceScoreId}`}
+              className="flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-purple-600/20 border border-purple-500/40 text-purple-200 font-bold font-mono hover:bg-purple-600/30 transition-all"
+            >
+              <Play className="w-4 h-4 fill-current" /> Watch Replay
+            </Link>
+          )}
+
           <Link
             href="/leaderboard"
             className="flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 font-bold font-mono hover:bg-slate-800 hover:border-slate-600 transition-all"
@@ -357,6 +381,11 @@ export default function ResultsPage({
             <Trophy className="w-4 h-4 text-amber-400" /> Leaderboard
           </Link>
         </div>
+
+        {/* Local Player Keyboard Accuracy Heatmap */}
+        {lastRaceKeyStats && Object.keys(lastRaceKeyStats).length > 0 && (
+          <KeyHeatmap keyStats={lastRaceKeyStats} title="Your Race Keyboard Heatmap" />
+        )}
       </div>
     </main>
   );

@@ -309,6 +309,7 @@ export type ScoreWhereInput = {
   flagged?: Prisma.BoolFilter<"Score"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Score"> | Date | string
   user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
+  replay?: Prisma.XOR<Prisma.ReplayNullableScalarRelationFilter, Prisma.ReplayWhereInput> | null
 }
 
 export type ScoreOrderByWithRelationInput = {
@@ -327,6 +328,7 @@ export type ScoreOrderByWithRelationInput = {
   flagged?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
+  replay?: Prisma.ReplayOrderByWithRelationInput
 }
 
 export type ScoreWhereUniqueInput = Prisma.AtLeast<{
@@ -348,6 +350,7 @@ export type ScoreWhereUniqueInput = Prisma.AtLeast<{
   flagged?: Prisma.BoolFilter<"Score"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Score"> | Date | string
   user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
+  replay?: Prisma.XOR<Prisma.ReplayNullableScalarRelationFilter, Prisma.ReplayWhereInput> | null
 }, "id">
 
 export type ScoreOrderByWithAggregationInput = {
@@ -407,6 +410,7 @@ export type ScoreCreateInput = {
   flagged?: boolean
   createdAt?: Date | string
   user?: Prisma.UserCreateNestedOneWithoutScoresInput
+  replay?: Prisma.ReplayCreateNestedOneWithoutScoreInput
 }
 
 export type ScoreUncheckedCreateInput = {
@@ -424,6 +428,7 @@ export type ScoreUncheckedCreateInput = {
   keyStats?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   flagged?: boolean
   createdAt?: Date | string
+  replay?: Prisma.ReplayUncheckedCreateNestedOneWithoutScoreInput
 }
 
 export type ScoreUpdateInput = {
@@ -441,6 +446,7 @@ export type ScoreUpdateInput = {
   flagged?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneWithoutScoresNestedInput
+  replay?: Prisma.ReplayUpdateOneWithoutScoreNestedInput
 }
 
 export type ScoreUncheckedUpdateInput = {
@@ -458,6 +464,7 @@ export type ScoreUncheckedUpdateInput = {
   keyStats?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   flagged?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  replay?: Prisma.ReplayUncheckedUpdateOneWithoutScoreNestedInput
 }
 
 export type ScoreCreateManyInput = {
@@ -579,6 +586,11 @@ export type ScoreSumOrderByAggregateInput = {
   playersCount?: Prisma.SortOrder
 }
 
+export type ScoreScalarRelationFilter = {
+  is?: Prisma.ScoreWhereInput
+  isNot?: Prisma.ScoreWhereInput
+}
+
 export type ScoreListRelationFilter = {
   every?: Prisma.ScoreWhereInput
   some?: Prisma.ScoreWhereInput
@@ -587,6 +599,20 @@ export type ScoreListRelationFilter = {
 
 export type ScoreOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
+}
+
+export type ScoreCreateNestedOneWithoutReplayInput = {
+  create?: Prisma.XOR<Prisma.ScoreCreateWithoutReplayInput, Prisma.ScoreUncheckedCreateWithoutReplayInput>
+  connectOrCreate?: Prisma.ScoreCreateOrConnectWithoutReplayInput
+  connect?: Prisma.ScoreWhereUniqueInput
+}
+
+export type ScoreUpdateOneRequiredWithoutReplayNestedInput = {
+  create?: Prisma.XOR<Prisma.ScoreCreateWithoutReplayInput, Prisma.ScoreUncheckedCreateWithoutReplayInput>
+  connectOrCreate?: Prisma.ScoreCreateOrConnectWithoutReplayInput
+  upsert?: Prisma.ScoreUpsertWithoutReplayInput
+  connect?: Prisma.ScoreWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ScoreUpdateToOneWithWhereWithoutReplayInput, Prisma.ScoreUpdateWithoutReplayInput>, Prisma.ScoreUncheckedUpdateWithoutReplayInput>
 }
 
 export type ScoreCreateNestedManyWithoutUserInput = {
@@ -631,6 +657,90 @@ export type ScoreUncheckedUpdateManyWithoutUserNestedInput = {
   deleteMany?: Prisma.ScoreScalarWhereInput | Prisma.ScoreScalarWhereInput[]
 }
 
+export type ScoreCreateWithoutReplayInput = {
+  id?: string
+  username: string
+  wpm: number
+  accuracy: number
+  errors: number
+  paragraphLength: number
+  timeTaken: number
+  mode?: string
+  rank?: number | null
+  playersCount?: number
+  keyStats?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  flagged?: boolean
+  createdAt?: Date | string
+  user?: Prisma.UserCreateNestedOneWithoutScoresInput
+}
+
+export type ScoreUncheckedCreateWithoutReplayInput = {
+  id?: string
+  username: string
+  userId?: string | null
+  wpm: number
+  accuracy: number
+  errors: number
+  paragraphLength: number
+  timeTaken: number
+  mode?: string
+  rank?: number | null
+  playersCount?: number
+  keyStats?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  flagged?: boolean
+  createdAt?: Date | string
+}
+
+export type ScoreCreateOrConnectWithoutReplayInput = {
+  where: Prisma.ScoreWhereUniqueInput
+  create: Prisma.XOR<Prisma.ScoreCreateWithoutReplayInput, Prisma.ScoreUncheckedCreateWithoutReplayInput>
+}
+
+export type ScoreUpsertWithoutReplayInput = {
+  update: Prisma.XOR<Prisma.ScoreUpdateWithoutReplayInput, Prisma.ScoreUncheckedUpdateWithoutReplayInput>
+  create: Prisma.XOR<Prisma.ScoreCreateWithoutReplayInput, Prisma.ScoreUncheckedCreateWithoutReplayInput>
+  where?: Prisma.ScoreWhereInput
+}
+
+export type ScoreUpdateToOneWithWhereWithoutReplayInput = {
+  where?: Prisma.ScoreWhereInput
+  data: Prisma.XOR<Prisma.ScoreUpdateWithoutReplayInput, Prisma.ScoreUncheckedUpdateWithoutReplayInput>
+}
+
+export type ScoreUpdateWithoutReplayInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  wpm?: Prisma.IntFieldUpdateOperationsInput | number
+  accuracy?: Prisma.FloatFieldUpdateOperationsInput | number
+  errors?: Prisma.IntFieldUpdateOperationsInput | number
+  paragraphLength?: Prisma.IntFieldUpdateOperationsInput | number
+  timeTaken?: Prisma.FloatFieldUpdateOperationsInput | number
+  mode?: Prisma.StringFieldUpdateOperationsInput | string
+  rank?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  playersCount?: Prisma.IntFieldUpdateOperationsInput | number
+  keyStats?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  flagged?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneWithoutScoresNestedInput
+}
+
+export type ScoreUncheckedUpdateWithoutReplayInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  wpm?: Prisma.IntFieldUpdateOperationsInput | number
+  accuracy?: Prisma.FloatFieldUpdateOperationsInput | number
+  errors?: Prisma.IntFieldUpdateOperationsInput | number
+  paragraphLength?: Prisma.IntFieldUpdateOperationsInput | number
+  timeTaken?: Prisma.FloatFieldUpdateOperationsInput | number
+  mode?: Prisma.StringFieldUpdateOperationsInput | string
+  rank?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  playersCount?: Prisma.IntFieldUpdateOperationsInput | number
+  keyStats?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  flagged?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
 export type ScoreCreateWithoutUserInput = {
   id?: string
   username: string
@@ -645,6 +755,7 @@ export type ScoreCreateWithoutUserInput = {
   keyStats?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   flagged?: boolean
   createdAt?: Date | string
+  replay?: Prisma.ReplayCreateNestedOneWithoutScoreInput
 }
 
 export type ScoreUncheckedCreateWithoutUserInput = {
@@ -661,6 +772,7 @@ export type ScoreUncheckedCreateWithoutUserInput = {
   keyStats?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   flagged?: boolean
   createdAt?: Date | string
+  replay?: Prisma.ReplayUncheckedCreateNestedOneWithoutScoreInput
 }
 
 export type ScoreCreateOrConnectWithoutUserInput = {
@@ -739,6 +851,7 @@ export type ScoreUpdateWithoutUserInput = {
   keyStats?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   flagged?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  replay?: Prisma.ReplayUpdateOneWithoutScoreNestedInput
 }
 
 export type ScoreUncheckedUpdateWithoutUserInput = {
@@ -755,6 +868,7 @@ export type ScoreUncheckedUpdateWithoutUserInput = {
   keyStats?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   flagged?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  replay?: Prisma.ReplayUncheckedUpdateOneWithoutScoreNestedInput
 }
 
 export type ScoreUncheckedUpdateManyWithoutUserInput = {
@@ -791,6 +905,7 @@ export type ScoreSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   flagged?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.Score$userArgs<ExtArgs>
+  replay?: boolean | Prisma.Score$replayArgs<ExtArgs>
 }, ExtArgs["result"]["score"]>
 
 export type ScoreSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -849,6 +964,7 @@ export type ScoreSelectScalar = {
 export type ScoreOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "username" | "userId" | "wpm" | "accuracy" | "errors" | "paragraphLength" | "timeTaken" | "mode" | "rank" | "playersCount" | "keyStats" | "flagged" | "createdAt", ExtArgs["result"]["score"]>
 export type ScoreInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.Score$userArgs<ExtArgs>
+  replay?: boolean | Prisma.Score$replayArgs<ExtArgs>
 }
 export type ScoreIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.Score$userArgs<ExtArgs>
@@ -861,6 +977,7 @@ export type $ScorePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   name: "Score"
   objects: {
     user: Prisma.$UserPayload<ExtArgs> | null
+    replay: Prisma.$ReplayPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1272,6 +1389,7 @@ readonly fields: ScoreFieldRefs;
 export interface Prisma__ScoreClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   user<T extends Prisma.Score$userArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Score$userArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  replay<T extends Prisma.Score$replayArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Score$replayArgs<ExtArgs>>): Prisma.Prisma__ReplayClient<runtime.Types.Result.GetResult<Prisma.$ReplayPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1732,6 +1850,25 @@ export type Score$userArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs
    */
   include?: Prisma.UserInclude<ExtArgs> | null
   where?: Prisma.UserWhereInput
+}
+
+/**
+ * Score.replay
+ */
+export type Score$replayArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Replay
+   */
+  select?: Prisma.ReplaySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Replay
+   */
+  omit?: Prisma.ReplayOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ReplayInclude<ExtArgs> | null
+  where?: Prisma.ReplayWhereInput
 }
 
 /**

@@ -242,6 +242,44 @@ export async function getRecentRaces(userId: string, limit = 10) {
       rank: true,
       playersCount: true,
       mode: true,
+      replay: { select: { id: true } },
     },
   });
+}
+
+/**
+ * Merges raw keyStats across the last 50 races for rendering the Profile KeyHeatmap.
+ */
+export async function getMergedKeyStats(userId: string): Promise<KeyStatsMap> {
+  const rows = await db.score.findMany({
+    where: { userId, flagged: false },
+    orderBy: { createdAt: 'desc' },
+    take: 50,
+    select: { keyStats: true },
+  });
+
+  const merged: KeyStatsMap = {};
+  for (const row of rows) {
+    if (!row.keyStats || typeof row.keyStats !== 'object' || Array.isArray(row.keyStats)) {
+      continue;
+    }
+    const statsObj = row.keyStats as KeyStatsMap;
+    for (const [char, entry] of Object.entries(statsObj)) {
+      if (
+        !entry ||
+        typeof entry.hits !== 'number' ||
+        typeof entry.misses !== 'number' ||
+        typeof entry.totalMs !== 'number'
+      ) {
+        continue;
+      }
+      if (!merged[char]) {
+        merged[char] = { hits: 0, misses: 0, totalMs: 0 };
+      }
+      merged[char].hits += entry.hits;
+      merged[char].misses += entry.misses;
+      merged[char].totalMs += entry.totalMs;
+    }
+  }
+  return merged;
 }

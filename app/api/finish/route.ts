@@ -3,6 +3,7 @@ import { db } from '@/lib/db';
 import { pusherServer } from '@/lib/pusher';
 import { scoreResult } from '@/lib/scoring';
 import { shouldFinalize, finalizeRace } from '@/lib/raceLifecycle';
+import { hashParagraph } from '@/lib/replay';
 import { finishSchema } from '@/lib/validation';
 import { checkLimit } from '@/lib/rateLimit';
 import { parseBody, rateLimitResponse } from '@/lib/apiHelpers';
@@ -23,6 +24,7 @@ export async function POST(req: NextRequest) {
       wpm: clientWpm = 0,
       correctChars,
       keyStats,
+      replay,
     } = parsed.data;
 
     // 2. Rate Limit (5 per minute per playerId) - blocks repeated finish score injection
@@ -124,8 +126,9 @@ export async function POST(req: NextRequest) {
         return { alreadyFinished: true as const, rank: existingPlayer?.rank ?? rank, player: existingPlayer };
       }
 
+      let createdScoreId: string | null = null;
       if (!validation.flagged && validation.wpm > 0) {
-        await tx.score.create({
+        const createdScore = await tx.score.create({
           data: {
             username: player.name,
             userId: player.userId ?? null,
@@ -141,13 +144,30 @@ export async function POST(req: NextRequest) {
             flagged: false,
           },
         });
+        createdScoreId = createdScore.id;
+
+        if (replay && replay.length > 0) {
+          await tx.replay.create({
+            data: {
+              scoreId: createdScore.id,
+              userId: player.userId ?? null,
+              paragraphHash: hashParagraph(room.paragraph),
+              samples: replay,
+            },
+          });
+        }
       }
 
       const updatedPlayer = await tx.player.findUnique({
         where: { id: player.id },
       });
 
-      return { alreadyFinished: false as const, rank, player: updatedPlayer };
+      return {
+        alreadyFinished: false as const,
+        rank,
+        player: updatedPlayer,
+        scoreId: createdScoreId,
+      };
     });
 
     if (txResult.alreadyFinished) {
@@ -187,6 +207,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       ok: true,
       rank: txResult.rank,
+      scoreId: txResult.scoreId,
       flagged: validation.flagged,
       reason: validation.reason,
       player: txResult.player,

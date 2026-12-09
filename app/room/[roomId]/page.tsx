@@ -11,6 +11,7 @@ import Countdown from '@/components/Countdown';
 import PlayerCard from '@/components/PlayerCard';
 import MuteButton, { useMutedPreference } from '@/components/MuteButton';
 import FloatingLetters from '@/components/FloatingLetters';
+import { useGhostRace } from '@/hooks/useGhostRace';
 import {
   Keyboard,
   Copy,
@@ -52,7 +53,14 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
   const [autoStartSec, setAutoStartSec] = useState<number | null>(null);
   const [waitElapsedSec, setWaitElapsedSec] = useState(0);
   const [isSoloPractice, setIsSoloPractice] = useState(false);
+  const [raceGhostEnabled, setRaceGhostEnabled] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
+
+  const { ghost, deltaSec, updatePlayerCursor } = useGhostRace({
+    enabled: raceGhostEnabled && Boolean(currentPlayer?.userId),
+    paragraph: room?.paragraph ?? '',
+    isRacing: room?.status === 'IN_PROGRESS',
+  });
   const hasTriggeredCheckRef = useRef(false);
   const hasTriggeredAutoStartRef = useRef(false);
   const lobbyDropTimers = useRef<Record<string, NodeJS.Timeout>>({});
@@ -536,10 +544,15 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
       errors: number,
       _timeTaken: number,
       keyStats?: Record<string, { hits: number; misses: number; totalMs: number }>,
-      correctChars?: number
+      correctChars?: number,
+      replay?: [number, number][]
     ) => {
       if (!room || !currentPlayer) return;
       setVerificationError('');
+
+      if (keyStats) {
+        sessionStorage.setItem('lastRaceKeyStats', JSON.stringify(keyStats));
+      }
 
       try {
         const res = await fetch('/api/finish', {
@@ -552,9 +565,13 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
             errors,
             ...(correctChars !== undefined ? { correctChars } : {}),
             ...(keyStats ? { keyStats } : {}),
+            ...(replay ? { replay } : {}),
           }),
         });
         const data = await res.json();
+        if (data.scoreId) {
+          sessionStorage.setItem('lastRaceScoreId', data.scoreId);
+        }
 
         if (res.status === 422) {
           setVerificationError('Result could not be verified');
@@ -802,6 +819,19 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
                     >
                       <Play className="w-5 h-5 fill-white" /> Start Race
                     </button>
+                    {currentPlayer.userId && (
+                      <button
+                        type="button"
+                        onClick={() => setRaceGhostEnabled((v) => !v)}
+                        className={`px-4 py-2 rounded-xl border font-mono text-xs font-bold transition-all ${
+                          raceGhostEnabled
+                            ? 'bg-purple-600/25 border-purple-500 text-purple-200'
+                            : 'bg-[#141414] border-[#2A2A2A] text-slate-300 hover:border-purple-500/40'
+                        }`}
+                      >
+                        👻 {raceGhostEnabled ? 'Ghost Enabled' : 'Race your best'}
+                      </button>
+                    )}
                     {room.players.filter((p) => p.connected !== false).length < 2 && (
                       <p className="text-xs text-slate-400 font-mono">
                         Needs at least 2 connected players to start the race
@@ -844,6 +874,21 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Main typing area */}
             <div className="lg:col-span-8 space-y-6">
+              {ghost && deltaSec !== null && (
+                <div className="px-4 py-2 rounded-xl bg-[#1A1A1A] border border-purple-500/30 font-mono text-xs flex items-center justify-between">
+                  <span className="text-purple-300">👻 Ghost ({ghost.wpm} WPM)</span>
+                  <span
+                    className={
+                      deltaSec >= 0 ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'
+                    }
+                  >
+                    {deltaSec >= 0
+                      ? `You are ${deltaSec.toFixed(1)}s ahead of your ghost`
+                      : `You are ${Math.abs(deltaSec).toFixed(1)}s behind your ghost`}
+                  </span>
+                </div>
+              )}
+
               <TypingBox
                 paragraph={room.paragraph}
                 mode={room.mode}
@@ -855,6 +900,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
                 disabled={room.status !== 'IN_PROGRESS' || isTakenOver}
                 muted={muted}
                 onProgress={handleTypingProgress}
+                onCursorChange={updatePlayerCursor}
                 onFinish={handleFinishRace}
               />
 
@@ -868,6 +914,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
                   initialPlayers={room.players}
                   currentPlayerId={currentPlayer.id}
                   hostId={room.hostId}
+                  ghost={ghost}
                 />
               </div>
             </div>
@@ -882,6 +929,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
                 initialPlayers={room.players}
                 currentPlayerId={currentPlayer.id}
                 hostId={room.hostId}
+                ghost={ghost}
               />
             </aside>
           </div>

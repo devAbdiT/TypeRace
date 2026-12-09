@@ -125,6 +125,17 @@ export const keyStatsSchema = z
 export type KeyStatEntry = z.infer<typeof keyStatEntrySchema>;
 export type KeyStatsMap = z.infer<typeof keyStatsSchema>;
 
+export const replaySampleSchema = z.tuple([
+  z.number().int().min(0).max(3600000),
+  z.number().int().min(0).max(10000),
+]);
+
+export const replaySamplesSchema = z
+  .array(replaySampleSchema)
+  .max(1500, 'Replay cannot exceed 1500 samples');
+
+export type ReplaySample = z.infer<typeof replaySampleSchema>;
+
 export const finishSchema = z.object({
   roomId: z.string().min(1, 'Room ID is required'),
   playerId: playerIdSchema,
@@ -141,6 +152,7 @@ export const finishSchema = z.object({
     .optional(),
   correctChars: z.number().int().min(0).max(5000).optional(),
   keyStats: keyStatsSchema.optional(),
+  replay: replaySamplesSchema.optional(),
 });
 
 export type CreateRoomInput = z.infer<typeof createRoomSchema>;
