@@ -40,6 +40,9 @@ jobs:
       - name: Lint (ESLint directly)
         run: npx eslint .
 
+      - name: Generate Next.js Types
+        run: npx next typegen
+
       - name: Type-check
         run: npx tsc --noEmit
 
