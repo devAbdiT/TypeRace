@@ -709,7 +709,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
 
           <div className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-[#1A1A1A] border border-[#2A2A2A] font-mono">
             <span className="text-xs text-slate-400 uppercase hidden sm:inline">Room:</span>
-            <span className="text-sm sm:text-lg font-bold text-blue-400 tracking-wider">{room.code}</span>
+            <span data-testid="room-code-badge" className="text-sm sm:text-lg font-bold text-blue-400 tracking-wider">{room.code}</span>
             <span className="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30">
               {formatModeLabel(room.mode)}
             </span>
@@ -818,6 +818,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
                 ) : currentPlayer.id === room.hostId ? (
                   <>
                     <button
+                      data-testid="start-race-btn"
                       onClick={handleStartGame}
                       disabled={room.players.filter((p) => p.connected !== false).length < 2}
                       className="flex items-center gap-2 px-8 py-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold font-mono text-lg shadow-lg shadow-blue-500/20 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed"

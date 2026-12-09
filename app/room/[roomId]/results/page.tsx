@@ -243,7 +243,7 @@ export default function ResultsPage({
 
         {/* Results Table */}
         <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 backdrop-blur-md shadow-2xl">
-          <table className="w-full text-left border-collapse">
+          <table data-testid="results-table" className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-800 bg-slate-950/60 font-mono text-xs uppercase tracking-wider text-slate-400">
                 <th className="py-3 px-4">Rank</th>
@@ -289,6 +289,7 @@ export default function ResultsPage({
                 return (
                   <tr
                     key={player.id}
+                    data-testid="results-row"
                     className={`animate-fade-slide-in transition-colors ${
                       isCurrent
                         ? 'bg-cyan-950/30 border-l-2 border-l-cyan-500'
