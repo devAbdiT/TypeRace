@@ -77,7 +77,10 @@ export default function Countdown({
 
   return (
     // Full-screen overlay with backdrop blur
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#0F0F0F]/80 backdrop-blur-sm">
+    <div
+      data-testid="countdown-overlay"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#0F0F0F]/80 backdrop-blur-sm"
+    >
       <div
         key={animKey}
         className="animate-count-pop text-center select-none"

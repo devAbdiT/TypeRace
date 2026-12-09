@@ -1,3 +1,14 @@
+[![CI](https://github.com/devAbdiT/TypeRace/actions/workflows/ci.yml/badge.svg)](https://github.com/devAbdiT/TypeRace/actions/workflows/ci.yml)
+
+# TypeRace
+
+Real-time multiplayer typing battle platform built with Next.js 16, Prisma 7, Neon PostgreSQL, Pusher, NextAuth, and Recharts.
+
+## Running Tests
+
+- **Unit & mocked API tests:** `npm test` (Vitest)
+- **End-to-end browser tests:** `npx playwright test` (configure `.env.test` with a separate Neon `test` database branch)
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started

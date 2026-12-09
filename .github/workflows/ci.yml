@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'feat/**']
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality-and-unit-tests:
+    name: Lint, Typecheck, Unit Tests & Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Lint (ESLint directly)
+        run: npx eslint .
+
+      - name: Type-check
+        run: npx tsc --noEmit
+
+      - name: Run Unit & API Tests
+        run: npm test
+
+      - name: Build Next.js App
+        run: npm run build
+        env:
+          DATABASE_URL: ${{ secrets.TEST_DATABASE_URL || 'postgresql://user:pass@localhost:5432/typerace' }}
+          NEXTAUTH_URL: http://localhost:3000
+          NEXTAUTH_SECRET: ci-build-secret-placeholder
+
+  e2e-playwright:
+    name: Playwright E2E (main only)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: quality-and-unit-tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Push Prisma schema to test database
+        run: npx prisma db push
+        env:
+          DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
+
+      - name: Run Playwright E2E tests
+        run: npx playwright test
+        env:
+          DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
+          PUSHER_APP_ID: ${{ secrets.TEST_PUSHER_APP_ID }}
+          PUSHER_KEY: ${{ secrets.TEST_PUSHER_KEY }}
+          PUSHER_SECRET: ${{ secrets.TEST_PUSHER_SECRET }}
+          PUSHER_CLUSTER: ${{ secrets.TEST_PUSHER_CLUSTER }}
+          NEXT_PUBLIC_PUSHER_KEY: ${{ secrets.TEST_PUSHER_KEY }}
+          NEXT_PUBLIC_PUSHER_CLUSTER: ${{ secrets.TEST_PUSHER_CLUSTER }}
+          NEXTAUTH_URL: http://localhost:3000
+          NEXTAUTH_SECRET: ci-e2e-secret-placeholder

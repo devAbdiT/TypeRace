@@ -528,6 +528,8 @@ export default function TypingBox({
 
       {/* Paragraph display */}
       <div
+        data-testid="typing-paragraph"
+        data-current-index={currentIndex}
         tabIndex={isAmharicMode ? -1 : 0}
         onClick={() => {
           if (isAmharicMode) imeInputRef.current?.focus();

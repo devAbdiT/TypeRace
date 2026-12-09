@@ -335,6 +335,7 @@ export default function HomePage() {
             </div>
             <input
               type="text"
+              data-testid="username-input"
               value={activeUsername}
               readOnly={isLoggedInWithHandle}
               onChange={(e) => {
@@ -561,6 +562,7 @@ export default function HomePage() {
               </button>
 
               <button
+                data-testid="create-room-btn"
                 onClick={handleCreateRoom}
                 disabled={isCreating || isJoining || isQuickMatching}
                 className="w-full flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl bg-[#222222] hover:bg-[#2A2A2A] border border-[#333333] text-white font-bold font-mono tracking-wide active:scale-[0.98] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -596,6 +598,7 @@ export default function HomePage() {
               <div className="flex gap-2">
                 <input
                   type="text"
+                  data-testid="room-code-input"
                   value={roomCodeInput}
                   onChange={(e) => {
                     setRoomCodeInput(e.target.value.toUpperCase());
@@ -617,6 +620,7 @@ export default function HomePage() {
                 />
                 <button
                   type="submit"
+                  data-testid="join-room-btn"
                   disabled={isCreating || isJoining}
                   className="flex items-center justify-center px-6 py-3 rounded-xl bg-[#252525] hover:bg-[#2E2E2E] border border-[#2A2A2A] text-slate-100 font-mono font-semibold transition-all duration-200 disabled:opacity-50"
                 >
