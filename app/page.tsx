@@ -4,11 +4,13 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
-import { Zap, Users, ArrowRight, Play, AlertCircle, Lock, Sparkles, Shield, FileText, Hash, Timer, Flame, Languages } from 'lucide-react';
+import { Zap, Users, ArrowRight, Play, AlertCircle, Lock, Sparkles, Shield, FileText, Hash, Timer, Flame, Languages, Code2, Quote, PenLine } from 'lucide-react';
 import FloatingLetters from '@/components/FloatingLetters';
 import Navbar from '@/components/Navbar';
 import { usernameSchema, roomIdSchema } from '@/lib/validation';
 import { MODE_CONFIGS, type GameModeId } from '@/lib/modes';
+import type { CodeLanguage } from '@/lib/codeSnippets';
+import { CUSTOM_TEXT_MIN_LENGTH, CUSTOM_TEXT_MAX_LENGTH } from '@/lib/textSanitizer';
 
 const MODE_OPTIONS: Array<{ id: GameModeId; icon: React.ReactNode }> = [
   { id: 'classic', icon: <FileText className="w-4 h-4" /> },
@@ -23,6 +25,10 @@ export default function HomePage() {
   const { data: session, status } = useSession();
 
   const [playerName, setPlayerName] = useState('');
+  const [textSource, setTextSource] = useState<'random' | 'custom' | 'quotes' | 'code'>('random');
+  const [customText, setCustomText] = useState('');
+  const [savedTexts, setSavedTexts] = useState<Array<{ id: string; title: string; text: string }>>([]);
+  const [codeLanguage, setCodeLanguage] = useState<CodeLanguage>('javascript');
   const [selectedMode, setSelectedMode] = useState<GameModeId>('classic');
   const [selectedLength, setSelectedLength] = useState<number>(25);
   const [roomCodeInput, setRoomCodeInput] = useState('');
@@ -39,6 +45,17 @@ export default function HomePage() {
       router.push('/onboarding');
     }
   }, [status, session, router]);
+
+  // Fetch user's saved custom texts when authenticated
+  useEffect(() => {
+    if (status !== 'authenticated') return;
+    fetch('/api/custom-texts')
+      .then((r) => r.json())
+      .then((d) => {
+        if (Array.isArray(d.texts)) setSavedTexts(d.texts);
+      })
+      .catch(() => {});
+  }, [status]);
 
   const isLoggedInWithHandle = status === 'authenticated' && Boolean(session?.user?.username);
   const activeUsername = isLoggedInWithHandle ? session!.user!.username! : playerName;
@@ -70,8 +87,15 @@ export default function HomePage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           username: usernameValidation.data,
-          mode: selectedMode,
-          ...(MODE_CONFIGS[selectedMode].lengthOptions ? { length: selectedLength } : {}),
+          textSource,
+          ...(textSource === 'random'
+            ? {
+                mode: selectedMode,
+                ...(MODE_CONFIGS[selectedMode].lengthOptions ? { length: selectedLength } : {}),
+              }
+            : {}),
+          ...(textSource === 'custom' ? { customText } : {}),
+          ...(textSource === 'code' ? { language: codeLanguage } : {}),
         }),
       });
       const data = await roomRes.json();
@@ -339,58 +363,187 @@ export default function HomePage() {
             )}
           </div>
 
-          {/* Mode Selector */}
-          <div className="space-y-2">
+          {/* Text Source Tabs (Random, Custom, Quotes, Code) */}
+          <div className="space-y-3">
             <label className="block text-xs uppercase font-mono tracking-wider text-slate-400">
-              Game Mode (Private Room)
+              Private Room Text &amp; Mode
             </label>
-            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-              {MODE_OPTIONS.map(({ id, icon }) => {
-                const cfg = MODE_CONFIGS[id];
-                const active = selectedMode === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedMode(id);
-                      if (cfg.defaultLength) setSelectedLength(cfg.defaultLength);
-                    }}
-                    className={`flex flex-col items-center justify-center gap-1 p-2.5 rounded-xl border font-mono text-[11px] transition-all ${
-                      active
-                        ? 'bg-blue-600/20 border-blue-500 text-blue-300 font-bold shadow-sm'
-                        : 'bg-[#141414] border-[#2A2A2A] text-slate-400 hover:border-slate-600 hover:text-slate-200'
-                    }`}
-                    title={cfg.description}
-                  >
-                    {icon}
-                    <span>{cfg.label}</span>
-                  </button>
-                );
-              })}
+            <div className="grid grid-cols-4 gap-1.5 p-1 rounded-xl bg-[#141414] border border-[#2A2A2A] font-mono text-xs">
+              {(
+                [
+                  { id: 'random', label: 'Random', icon: <Sparkles className="w-3.5 h-3.5" /> },
+                  { id: 'custom', label: 'Custom', icon: <PenLine className="w-3.5 h-3.5" /> },
+                  { id: 'quotes', label: 'Quotes', icon: <Quote className="w-3.5 h-3.5" /> },
+                  { id: 'code', label: 'Code', icon: <Code2 className="w-3.5 h-3.5" /> },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setTextSource(tab.id)}
+                  className={`flex items-center justify-center gap-1.5 py-2 rounded-lg transition-all ${
+                    textSource === tab.id
+                      ? 'bg-blue-600 text-white font-bold shadow-sm'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {tab.icon}
+                  <span>{tab.label}</span>
+                </button>
+              ))}
             </div>
 
-            {MODE_CONFIGS[selectedMode].lengthOptions && (
-              <div className="flex items-center justify-between pt-1">
-                <span className="font-mono text-[11px] text-slate-400">
-                  {selectedMode === 'time' ? 'Duration:' : 'Word count:'}
-                </span>
-                <div className="flex gap-1.5">
-                  {MODE_CONFIGS[selectedMode].lengthOptions!.map((opt) => (
+            {textSource === 'random' && (
+              <div className="space-y-2">
+                <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                  {MODE_OPTIONS.map(({ id, icon }) => {
+                    const cfg = MODE_CONFIGS[id];
+                    const active = selectedMode === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedMode(id);
+                          if (cfg.defaultLength) setSelectedLength(cfg.defaultLength);
+                        }}
+                        className={`flex flex-col items-center justify-center gap-1 p-2.5 rounded-xl border font-mono text-[11px] transition-all ${
+                          active
+                            ? 'bg-blue-600/20 border-blue-500 text-blue-300 font-bold shadow-sm'
+                            : 'bg-[#141414] border-[#2A2A2A] text-slate-400 hover:border-slate-600 hover:text-slate-200'
+                        }`}
+                        title={cfg.description}
+                      >
+                        {icon}
+                        <span>{cfg.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {MODE_CONFIGS[selectedMode].lengthOptions && (
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="font-mono text-[11px] text-slate-400">
+                      {selectedMode === 'time' ? 'Duration:' : 'Word count:'}
+                    </span>
+                    <div className="flex gap-1.5">
+                      {MODE_CONFIGS[selectedMode].lengthOptions!.map((opt) => (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => setSelectedLength(opt)}
+                          className={`px-3 py-1 rounded-lg font-mono text-xs font-semibold border transition-all ${
+                            selectedLength === opt
+                              ? 'bg-blue-600 border-blue-500 text-white'
+                              : 'bg-[#141414] border-[#2A2A2A] text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          {selectedMode === 'time' ? `${opt}s` : `${opt} words`}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {textSource === 'custom' && (
+              <div className="space-y-2">
+                {savedTexts.length > 0 && (
+                  <select
+                    aria-label="Load saved custom text"
+                    onChange={(e) => {
+                      const found = savedTexts.find((s) => s.id === e.target.value);
+                      if (found) setCustomText(found.text);
+                    }}
+                    defaultValue=""
+                    className="w-full px-3 py-2 rounded-xl bg-[#0F0F0F] border border-[#2A2A2A] text-slate-200 font-mono text-xs"
+                  >
+                    <option value="" disabled>
+                      Load from your saved texts...
+                    </option>
+                    {savedTexts.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.title} ({s.text.length} chars)
+                      </option>
+                    ))}
+                  </select>
+                )}
+
+                <textarea
+                  rows={4}
+                  value={customText}
+                  onChange={(e) => {
+                    setCustomText(e.target.value);
+                    if (fieldErrors.customText) {
+                      setFieldErrors((prev) => {
+                        const next = { ...prev };
+                        delete next.customText;
+                        return next;
+                      });
+                    }
+                  }}
+                  placeholder={`Paste your own paragraph (${CUSTOM_TEXT_MIN_LENGTH}–${CUSTOM_TEXT_MAX_LENGTH} characters). Custom rooms are unranked.`}
+                  className="w-full p-3 rounded-xl bg-[#0F0F0F] border border-[#2A2A2A] focus:border-blue-500 focus:outline-none text-slate-100 placeholder:text-slate-600 font-mono text-xs leading-relaxed"
+                />
+                <div className="flex items-center justify-between font-mono text-[11px] text-slate-400">
+                  <span
+                    className={
+                      customText.trim().length < CUSTOM_TEXT_MIN_LENGTH ||
+                      customText.trim().length > CUSTOM_TEXT_MAX_LENGTH
+                        ? 'text-amber-400'
+                        : 'text-emerald-400'
+                    }
+                  >
+                    {customText.trim().length} / {CUSTOM_TEXT_MAX_LENGTH} chars (min{' '}
+                    {CUSTOM_TEXT_MIN_LENGTH})
+                  </span>
+                  <span>
+                    Est. ~{Math.max(1, Math.round((customText.trim().length / 5 / 40) * 60))}s @ 40 WPM
+                  </span>
+                </div>
+                {fieldErrors.customText && (
+                  <p className="text-xs text-red-400 font-mono">{fieldErrors.customText}</p>
+                )}
+              </div>
+            )}
+
+            {textSource === 'quotes' && (
+              <div className="p-3.5 rounded-xl bg-[#141414] border border-[#2A2A2A] font-mono text-xs text-slate-300 space-y-1">
+                <p className="font-bold text-white">Curated Quotes</p>
+                <p className="text-slate-400">
+                  Race on a famous quote from programming &amp; literature. The author is revealed on the results screen.
+                </p>
+              </div>
+            )}
+
+            {textSource === 'code' && (
+              <div className="space-y-2">
+                <div className="grid grid-cols-3 gap-2 font-mono text-xs">
+                  {(
+                    [
+                      { id: 'javascript', label: 'JavaScript' },
+                      { id: 'python', label: 'Python' },
+                      { id: 'cpp', label: 'C++' },
+                    ] as const
+                  ).map((lang) => (
                     <button
-                      key={opt}
+                      key={lang.id}
                       type="button"
-                      onClick={() => setSelectedLength(opt)}
-                      className={`px-3 py-1 rounded-lg font-mono text-xs font-semibold border transition-all ${
-                        selectedLength === opt
-                          ? 'bg-blue-600 border-blue-500 text-white'
+                      onClick={() => setCodeLanguage(lang.id)}
+                      className={`py-2 px-3 rounded-xl border transition-all ${
+                        codeLanguage === lang.id
+                          ? 'bg-blue-600/20 border-blue-500 text-blue-300 font-bold'
                           : 'bg-[#141414] border-[#2A2A2A] text-slate-400 hover:text-white'
                       }`}
                     >
-                      {selectedMode === 'time' ? `${opt}s` : `${opt} words`}
+                      {lang.label}
                     </button>
                   ))}
                 </div>
+                <p className="font-mono text-[11px] text-slate-500">
+                  Press Enter at line breaks; leading indentation is auto-skipped (or press Tab).
+                </p>
               </div>
             )}
           </div>

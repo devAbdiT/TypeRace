@@ -103,6 +103,12 @@ export function formatModeLabel(modeKey?: string | null): string {
       return 'Hard';
     case 'amharic':
       return 'Amharic';
+    case 'quotes':
+      return 'Quotes';
+    case 'code':
+      return 'Code';
+    case 'custom':
+      return 'Custom';
     default:
       return 'Classic';
   }

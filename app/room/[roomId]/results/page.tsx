@@ -54,6 +54,9 @@ export default function ResultsPage({
     if (typeof window === 'undefined') return null;
     return sessionStorage.getItem('lastRaceScoreId');
   });
+  const [savedTextTitle, setSavedTextTitle] = useState('');
+  const [saveTextState, setSaveTextState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [saveTextError, setSaveTextError] = useState('');
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
   const [isRematching, setIsRematching] = useState(false);
@@ -220,12 +223,22 @@ export default function ResultsPage({
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-blue-500/15 border border-blue-500/30 text-blue-300 text-xs font-bold">
               {formatModeLabel(room.mode)}
             </span>
+            {room.isCustom && (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold">
+                Unranked
+              </span>
+            )}
             {room.isRanked && (
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-purple-500/15 border border-purple-500/30 text-purple-300 text-xs font-bold">
                 <Shield className="w-3 h-3" /> Ranked Match
               </span>
             )}
           </p>
+          {room.author && (
+            <p className="text-xs font-mono italic text-slate-400">
+              Quote by <strong className="text-slate-200 not-italic">{room.author}</strong>
+            </p>
+          )}
         </div>
 
         {/* Results Table */}
@@ -381,6 +394,54 @@ export default function ResultsPage({
             <Trophy className="w-4 h-4 text-amber-400" /> Leaderboard
           </Link>
         </div>
+
+        {/* Save Custom Text (for logged-in users on custom rooms) */}
+        {room.isCustom && currentPlayer?.userId && (
+          <div className="p-4 rounded-2xl bg-[#1A1A1A] border border-[#2A2A2A] flex flex-col sm:flex-row items-center gap-3">
+            <input
+              type="text"
+              value={savedTextTitle}
+              onChange={(e) => setSavedTextTitle(e.target.value)}
+              placeholder="Title for this custom text..."
+              maxLength={40}
+              className="flex-1 w-full px-3.5 py-2.5 rounded-xl bg-[#0F0F0F] border border-[#2A2A2A] text-white font-mono text-xs"
+            />
+            <button
+              type="button"
+              disabled={saveTextState === 'saving' || saveTextState === 'saved' || savedTextTitle.trim().length < 2}
+              onClick={async () => {
+                setSaveTextState('saving');
+                setSaveTextError('');
+                try {
+                  const res = await fetch('/api/custom-texts', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      title: savedTextTitle.trim(),
+                      text: room.paragraph,
+                    }),
+                  });
+                  const d = await res.json();
+                  if (!res.ok) throw new Error(d.error || 'Failed to save');
+                  setSaveTextState('saved');
+                } catch (err) {
+                  setSaveTextState('error');
+                  setSaveTextError(err instanceof Error ? err.message : 'Failed to save');
+                }
+              }}
+              className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-mono text-xs font-bold disabled:opacity-50 shrink-0"
+            >
+              {saveTextState === 'saved'
+                ? 'Saved to your texts!'
+                : saveTextState === 'saving'
+                  ? 'Saving...'
+                  : 'Save this text'}
+            </button>
+            {saveTextError && (
+              <p className="text-xs font-mono text-rose-400">{saveTextError}</p>
+            )}
+          </div>
+        )}
 
         {/* Local Player Keyboard Accuracy Heatmap */}
         {lastRaceKeyStats && Object.keys(lastRaceKeyStats).length > 0 && (

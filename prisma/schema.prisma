@@ -29,6 +29,10 @@ model Room {
   status        RoomStatus     @default(WAITING)
   mode          String         @default("classic")
   durationSec   Int?
+  textSource    String         @default("random") // random | custom | quotes | code
+  language      String?        // javascript | python | cpp (for code)
+  author        String?        // quote author (for quotes)
+  isCustom      Boolean        @default(false)
   isPublic      Boolean        @default(false)
   isRanked      Boolean        @default(false)
   autoStartAt   DateTime?
@@ -76,6 +80,7 @@ model Score {
   paragraphLength Int
   timeTaken       Float
   mode            String   @default("classic")
+  isCustom        Boolean  @default(false)
   rank            Int?
   playersCount    Int      @default(1)
   keyStats        Json?
@@ -124,6 +129,18 @@ model User {
   dailyAttempts DailyAttempt[]
   ratingChanges RatingChange[]
   replays       Replay[]
+  customTexts   CustomText[]
+}
+
+model CustomText {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  text      String
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
 }
 
 model RatingChange {

@@ -44,6 +44,10 @@ export interface Room {
   status: RoomStatus;
   mode?: string;
   durationSec?: number | null;
+  textSource?: string;
+  language?: string | null;
+  author?: string | null;
+  isCustom?: boolean;
   isPublic?: boolean;
   isRanked?: boolean;
   autoStartAt?: string | Date | null;

@@ -72,6 +72,9 @@ export const createRoomSchema = z.object({
   difficulty: z.enum(['easy', 'medium', 'hard']).optional(),
   mode: z.enum(['classic', 'words', 'time', 'hard', 'amharic']).optional(),
   length: z.number().int().min(10).max(120).optional(),
+  textSource: z.enum(['random', 'custom', 'quotes', 'code']).optional(),
+  customText: z.string().optional(),
+  language: z.enum(['javascript', 'python', 'cpp']).optional(),
 });
 
 /**

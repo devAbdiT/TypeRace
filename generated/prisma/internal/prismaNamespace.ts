@@ -402,6 +402,7 @@ export const ModelName = {
   Score: 'Score',
   Replay: 'Replay',
   User: 'User',
+  CustomText: 'CustomText',
   RatingChange: 'RatingChange',
   DailyScore: 'DailyScore',
   DailyAttempt: 'DailyAttempt',
@@ -423,7 +424,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "room" | "player" | "score" | "replay" | "user" | "ratingChange" | "dailyScore" | "dailyAttempt" | "account" | "session" | "verificationToken"
+    modelProps: "room" | "player" | "score" | "replay" | "user" | "customText" | "ratingChange" | "dailyScore" | "dailyAttempt" | "account" | "session" | "verificationToken"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -794,6 +795,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.UserCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.UserCountAggregateOutputType> | number
+        }
+      }
+    }
+    CustomText: {
+      payload: Prisma.$CustomTextPayload<ExtArgs>
+      fields: Prisma.CustomTextFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.CustomTextFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomTextPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.CustomTextFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomTextPayload>
+        }
+        findFirst: {
+          args: Prisma.CustomTextFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomTextPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.CustomTextFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomTextPayload>
+        }
+        findMany: {
+          args: Prisma.CustomTextFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomTextPayload>[]
+        }
+        create: {
+          args: Prisma.CustomTextCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomTextPayload>
+        }
+        createMany: {
+          args: Prisma.CustomTextCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.CustomTextCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomTextPayload>[]
+        }
+        delete: {
+          args: Prisma.CustomTextDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomTextPayload>
+        }
+        update: {
+          args: Prisma.CustomTextUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomTextPayload>
+        }
+        deleteMany: {
+          args: Prisma.CustomTextDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.CustomTextUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.CustomTextUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomTextPayload>[]
+        }
+        upsert: {
+          args: Prisma.CustomTextUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomTextPayload>
+        }
+        aggregate: {
+          args: Prisma.CustomTextAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateCustomText>
+        }
+        groupBy: {
+          args: Prisma.CustomTextGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CustomTextGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.CustomTextCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CustomTextCountAggregateOutputType> | number
         }
       }
     }
@@ -1287,6 +1362,10 @@ export const RoomScalarFieldEnum = {
   status: 'status',
   mode: 'mode',
   durationSec: 'durationSec',
+  textSource: 'textSource',
+  language: 'language',
+  author: 'author',
+  isCustom: 'isCustom',
   isPublic: 'isPublic',
   isRanked: 'isRanked',
   autoStartAt: 'autoStartAt',
@@ -1335,6 +1414,7 @@ export const ScoreScalarFieldEnum = {
   paragraphLength: 'paragraphLength',
   timeTaken: 'timeTaken',
   mode: 'mode',
+  isCustom: 'isCustom',
   rank: 'rank',
   playersCount: 'playersCount',
   keyStats: 'keyStats',
@@ -1375,6 +1455,17 @@ export const UserScalarFieldEnum = {
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
+
+
+export const CustomTextScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  title: 'title',
+  text: 'text',
+  createdAt: 'createdAt'
+} as const
+
+export type CustomTextScalarFieldEnum = (typeof CustomTextScalarFieldEnum)[keyof typeof CustomTextScalarFieldEnum]
 
 
 export const RatingChangeScalarFieldEnum = {
@@ -1764,6 +1855,7 @@ export type GlobalOmitConfig = {
   score?: Prisma.ScoreOmit
   replay?: Prisma.ReplayOmit
   user?: Prisma.UserOmit
+  customText?: Prisma.CustomTextOmit
   ratingChange?: Prisma.RatingChangeOmit
   dailyScore?: Prisma.DailyScoreOmit
   dailyAttempt?: Prisma.DailyAttemptOmit

@@ -713,6 +713,11 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
             <span className="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30">
               {formatModeLabel(room.mode)}
             </span>
+            {room.isCustom && (
+              <span className="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                Unranked
+              </span>
+            )}
           </div>
           <button
             onClick={copyRoomCode}
