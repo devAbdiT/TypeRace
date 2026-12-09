@@ -122,7 +122,22 @@ export function scoreResult(
     };
   }
 
-  // 3. Classic, Words, Hard: standard 5-character WPM validation
+  // 3. Code mode: exclude auto-skipped leading indentation spaces from WPM char count
+  if (mode === 'code') {
+    const effectiveText = input.paragraph
+      .split('\n')
+      .map((line) => line.trimStart())
+      .join('\n');
+    return validateResult({
+      paragraph: effectiveText,
+      raceStartedAt: input.raceStartedAt,
+      finishedAt: input.finishedAt,
+      clientWpm: input.clientWpm,
+      clientErrors: input.clientErrors,
+    });
+  }
+
+  // 4. Classic, Words, Hard, Quotes, Custom: standard 5-character WPM validation
   return validateResult({
     paragraph: input.paragraph,
     raceStartedAt: input.raceStartedAt,

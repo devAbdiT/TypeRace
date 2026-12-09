@@ -2,7 +2,12 @@ import { Ratelimit } from '@upstash/ratelimit';
 import { Redis } from '@upstash/redis';
 import { NextRequest } from 'next/server';
 
-export type RateLimitBucket = 'createRoom' | 'joinRoom' | 'progress' | 'finish';
+export type RateLimitBucket =
+  | 'createRoom'
+  | 'createCustomRoom'
+  | 'joinRoom'
+  | 'progress'
+  | 'finish';
 
 // Initialize Upstash Redis client only when credentials are provided
 const isRedisConfigured = Boolean(
@@ -31,6 +36,12 @@ const limiters: Record<RateLimitBucket, Ratelimit | null> = redis
         prefix: 'typerace:rl:createRoom',
         analytics: true,
       }),
+      createCustomRoom: new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(3, '1 m'),
+        prefix: 'typerace:rl:createCustomRoom',
+        analytics: true,
+      }),
       joinRoom: new Ratelimit({
         redis,
         limiter: Ratelimit.slidingWindow(20, '1 m'),
@@ -52,6 +63,7 @@ const limiters: Record<RateLimitBucket, Ratelimit | null> = redis
     }
   : {
       createRoom: null,
+      createCustomRoom: null,
       joinRoom: null,
       progress: null,
       finish: null,

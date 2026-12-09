@@ -56,6 +56,7 @@ export const ModelName = {
   Score: 'Score',
   Replay: 'Replay',
   User: 'User',
+  CustomText: 'CustomText',
   RatingChange: 'RatingChange',
   DailyScore: 'DailyScore',
   DailyAttempt: 'DailyAttempt',
@@ -87,6 +88,10 @@ export const RoomScalarFieldEnum = {
   status: 'status',
   mode: 'mode',
   durationSec: 'durationSec',
+  textSource: 'textSource',
+  language: 'language',
+  author: 'author',
+  isCustom: 'isCustom',
   isPublic: 'isPublic',
   isRanked: 'isRanked',
   autoStartAt: 'autoStartAt',
@@ -135,6 +140,7 @@ export const ScoreScalarFieldEnum = {
   paragraphLength: 'paragraphLength',
   timeTaken: 'timeTaken',
   mode: 'mode',
+  isCustom: 'isCustom',
   rank: 'rank',
   playersCount: 'playersCount',
   keyStats: 'keyStats',
@@ -175,6 +181,17 @@ export const UserScalarFieldEnum = {
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
+
+
+export const CustomTextScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  title: 'title',
+  text: 'text',
+  createdAt: 'createdAt'
+} as const
+
+export type CustomTextScalarFieldEnum = (typeof CustomTextScalarFieldEnum)[keyof typeof CustomTextScalarFieldEnum]
 
 
 export const RatingChangeScalarFieldEnum = {

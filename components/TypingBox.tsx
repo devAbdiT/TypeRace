@@ -59,6 +59,7 @@ export default function TypingBox({
   const isTimeMode = baseMode === 'time';
   const isWordsMode = baseMode === 'words';
   const isAmharicMode = baseMode === 'amharic';
+  const isCodeMode = mode === 'code';
 
   // Time mode appends extra words dynamically as the player approaches the end
   const [activeText, setActiveText] = useState(() =>
@@ -88,6 +89,7 @@ export default function TypingBox({
   const startTimeRef = useRef<number | null>(initialStartTime);
   const lastKeystrokeAtRef = useRef<number | null>(null);
   const keyStatsRef = useRef<KeyStatsMap>({});
+  const skippedIndentRef = useRef(0);
   const replaySamplesRef = useRef<ReplaySample[]>([]);
   const isFinishedRef = useRef(false);
   const onProgressRef = useRef(onProgress);
@@ -180,17 +182,26 @@ export default function TypingBox({
       const words = typedSlice ? typedSlice.split(/\s+/).length : 0;
       return Math.round(words / mins);
     }
-    return Math.round(charIdx / 5 / mins);
+    const effectiveChars = isCodeMode
+      ? Math.max(0, charIdx - skippedIndentRef.current)
+      : charIdx;
+    return Math.round(effectiveChars / 5 / mins);
   };
 
-  // ─── Standard Keystroke Handling (Classic, Words, Time, Hard) ─────────────────
+  // ─── Standard & Code Keystroke Handling ───────────────────────────────────────
   useEffect(() => {
     if (disabled || !activeTextRef.current || isAmharicMode) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (isFinishedRef.current) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key !== 'Backspace' && e.key.length !== 1) return;
+
+      const isTab = e.key === 'Tab';
+      const isEnter = e.key === 'Enter';
+      if (isTab && isCodeMode) {
+        e.preventDefault();
+      }
+      if (e.key !== 'Backspace' && !isEnter && !isTab && e.key.length !== 1) return;
       if (e.key === ' ' || e.key === 'Backspace') e.preventDefault();
 
       const text = activeTextRef.current;
@@ -225,6 +236,28 @@ export default function TypingBox({
       if (idx >= text.length) return;
 
       const expectedChar = text[idx];
+
+      // Code mode Tab key: advance past any leading indentation spaces at cursor
+      if (isTab && isCodeMode) {
+        let nextIdx = idx;
+        while (nextIdx < text.length && text[nextIdx] === ' ') {
+          skippedIndentRef.current += 1;
+          nextIdx += 1;
+        }
+        if (nextIdx > idx) {
+          currentIndexRef.current = nextIdx;
+          setCurrentIndex(nextIdx);
+          scheduleProgress(
+            Math.round((nextIdx / text.length) * 100),
+            calcModeWpm(nextIdx, t, text)
+          );
+        }
+        return;
+      }
+
+      const typedKey = isEnter && isCodeMode ? '\n' : e.key;
+      if (isEnter && !isCodeMode) return;
+
       const now = Date.now();
       const deltaMs =
         lastKeystrokeAtRef.current !== null
@@ -237,7 +270,7 @@ export default function TypingBox({
         misses: 0,
         totalMs: 0,
       };
-      const correct = e.key === expectedChar;
+      const correct = typedKey === expectedChar;
       keyStatsRef.current[expectedChar] = {
         hits: prevStat.hits + (correct ? 1 : 0),
         misses: prevStat.misses + (correct ? 0 : 1),
@@ -257,7 +290,16 @@ export default function TypingBox({
         if (!muted) playBeep(800, 0.05);
       }
 
-      const nextIdx = idx + 1;
+      let nextIdx = idx + 1;
+
+      // Code mode: automatically skip leading indentation spaces right after pressing Enter
+      if (isCodeMode && expectedChar === '\n') {
+        while (nextIdx < text.length && text[nextIdx] === ' ') {
+          skippedIndentRef.current += 1;
+          nextIdx += 1;
+        }
+      }
+
       currentIndexRef.current = nextIdx;
       setCurrentIndex(nextIdx);
 
@@ -282,7 +324,10 @@ export default function TypingBox({
           progressTimerRef.current = null;
         }
         const timeTaken = Number(((Date.now() - t) / 1000).toFixed(2));
-        const finalWpm = Math.round(nextIdx / 5 / Math.max(timeTaken / 60, 1 / 60));
+        const effectiveChars = isCodeMode
+          ? Math.max(0, nextIdx - skippedIndentRef.current)
+          : nextIdx;
+        const finalWpm = Math.round(effectiveChars / 5 / Math.max(timeTaken / 60, 1 / 60));
         setCurrentWpm(finalWpm);
         setElapsedSeconds(Math.floor(timeTaken));
         onProgressRef.current(100, finalWpm);
@@ -488,7 +533,11 @@ export default function TypingBox({
           if (isAmharicMode) imeInputRef.current?.focus();
         }}
         onPaste={(e) => e.preventDefault()}
-        className="p-5 md:p-7 rounded-2xl border border-[#2A2A2A] bg-[#1A1A1A] shadow-xl min-h-[130px] text-lg md:text-xl leading-relaxed tracking-wide select-none outline-none focus:border-blue-500/50"
+        className={`p-5 md:p-7 rounded-2xl border border-[#2A2A2A] bg-[#1A1A1A] shadow-xl min-h-[130px] leading-relaxed tracking-wide select-none outline-none focus:border-blue-500/50 ${
+          isCodeMode
+            ? 'whitespace-pre-wrap overflow-x-auto text-sm md:text-base'
+            : 'text-lg md:text-xl'
+        }`}
         style={{
           fontFamily: isAmharicMode
             ? 'var(--font-ethiopic, sans-serif)'
@@ -497,17 +546,22 @@ export default function TypingBox({
       >
         {activeText.split('').map((char, index) => {
           const isCursor = index === currentIndex && !disabled && !isFinished;
+          const displayChar = char === '\n' ? '↵\n' : char;
+
           if (index < currentIndex) {
             return mistakes.has(index) ? (
               <span
                 key={index}
                 className="text-red-400 underline decoration-red-500 decoration-2"
               >
-                {char}
+                {displayChar}
               </span>
             ) : (
-              <span key={index} className="text-green-400">
-                {char}
+              <span
+                key={index}
+                className={char === '\n' ? 'text-slate-600' : 'text-green-400'}
+              >
+                {displayChar}
               </span>
             );
           }
@@ -515,13 +569,18 @@ export default function TypingBox({
             return (
               <span key={index} className="relative">
                 <span className="absolute -left-[1px] top-0 bottom-0 w-0.5 bg-blue-400 typing-cursor" />
-                <span className="text-slate-300">{char}</span>
+                <span className={char === '\n' ? 'text-blue-400' : 'text-slate-300'}>
+                  {displayChar}
+                </span>
               </span>
             );
           }
           return (
-            <span key={index} className="text-slate-500">
-              {char}
+            <span
+              key={index}
+              className={char === '\n' ? 'text-slate-600/70' : 'text-slate-500'}
+            >
+              {displayChar}
             </span>
           );
         })}

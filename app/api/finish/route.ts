@@ -127,7 +127,8 @@ export async function POST(req: NextRequest) {
       }
 
       let createdScoreId: string | null = null;
-      if (!validation.flagged && validation.wpm > 0) {
+      // Custom rooms are strictly unranked and never write to global leaderboards
+      if (!room.isCustom && !validation.flagged && validation.wpm > 0) {
         const createdScore = await tx.score.create({
           data: {
             username: player.name,

@@ -67,6 +67,11 @@ export type Replay = Prisma.ReplayModel
  */
 export type User = Prisma.UserModel
 /**
+ * Model CustomText
+ * 
+ */
+export type CustomText = Prisma.CustomTextModel
+/**
  * Model RatingChange
  * 
  */
