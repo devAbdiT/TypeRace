@@ -43,6 +43,7 @@ export interface Room {
   paragraph: string;
   status: RoomStatus;
   mode?: string;
+  durationSec?: number | null;
   isPublic?: boolean;
   isRanked?: boolean;
   autoStartAt?: string | Date | null;

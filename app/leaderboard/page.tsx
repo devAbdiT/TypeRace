@@ -1,6 +1,18 @@
 import { db } from '@/lib/db';
 import Link from 'next/link';
 import { Trophy, ArrowLeft, Zap, ChevronLeft, ChevronRight } from 'lucide-react';
+import { formatModeLabel } from '@/lib/modes';
+
+const MODE_TABS = [
+  { id: 'all', label: 'All' },
+  { id: 'classic', label: 'Classic' },
+  { id: 'words-25', label: 'Words 25' },
+  { id: 'words-50', label: 'Words 50' },
+  { id: 'time-30', label: 'Time 30' },
+  { id: 'time-60', label: 'Time 60' },
+  { id: 'hard', label: 'Hard' },
+  { id: 'amharic', label: 'Amharic' },
+] as const;
 
 // This is a Server Component — it runs on the server and queries Prisma directly.
 // No API route needed: Next.js App Router lets async server components call
@@ -33,11 +45,12 @@ function formatDate(date: Date) {
 export default async function LeaderboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; period?: string }>;
+  searchParams: Promise<{ page?: string; period?: string; mode?: string }>;
 }) {
-  const { page: pageParam, period: periodParam } = await searchParams;
+  const { page: pageParam, period: periodParam, mode: modeParam } = await searchParams;
   const page = Math.max(0, parseInt(pageParam ?? '0', 10));
   const period = periodParam ?? 'alltime';
+  const mode = modeParam ?? 'classic';
 
   // ── Time filter ──────────────────────────────────────────────────────────────
   // Prisma's where clause with { gte } lets us filter by date ranges.
@@ -60,10 +73,16 @@ export default async function LeaderboardPage({
   // skip: how many rows to jump over (like SQL OFFSET)
   // take: how many rows to return  (like SQL LIMIT)
   // page 0 → skip 0, page 1 → skip 20, page 2 → skip 40 …
+  const whereClause = {
+    flagged: false,
+    ...(createdAtFilter ? { createdAt: createdAtFilter } : {}),
+    ...(mode !== 'all' ? { mode } : {}),
+  };
+
   const [scores, totalCount] = await Promise.all([
     db.score
       .findMany({
-        where: createdAtFilter ? { createdAt: createdAtFilter } : undefined,
+        where: whereClause,
         orderBy: [{ wpm: 'desc' }, { accuracy: 'desc' }],
         skip: page * PAGE_SIZE,
         take: PAGE_SIZE,
@@ -71,7 +90,7 @@ export default async function LeaderboardPage({
       .catch(() => []),
     db.score
       .count({
-        where: createdAtFilter ? { createdAt: createdAtFilter } : undefined,
+        where: whereClause,
       })
       .catch(() => 0),
   ]);
@@ -120,7 +139,7 @@ export default async function LeaderboardPage({
             {(['today', 'week', 'alltime'] as const).map((p) => (
               <Link
                 key={p}
-                href={`/leaderboard?period=${p}&page=0`}
+                href={`/leaderboard?period=${p}&mode=${encodeURIComponent(mode)}&page=0`}
                 className={`px-4 py-2 rounded-lg transition-all ${
                   period === p
                     ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
@@ -131,6 +150,23 @@ export default async function LeaderboardPage({
               </Link>
             ))}
           </div>
+        </div>
+
+        {/* Mode Filter Tabs — keeps records cleanly separated by mode */}
+        <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-xl bg-slate-900/90 border border-slate-800 font-mono text-xs">
+          {MODE_TABS.map((tab) => (
+            <Link
+              key={tab.id}
+              href={`/leaderboard?period=${encodeURIComponent(period)}&mode=${encodeURIComponent(tab.id)}&page=0`}
+              className={`px-3 py-1.5 rounded-lg transition-all ${
+                mode === tab.id
+                  ? 'bg-blue-600 text-white font-bold shadow-sm'
+                  : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+              }`}
+            >
+              {tab.label}
+            </Link>
+          ))}
         </div>
 
         {/* Table */}
@@ -183,7 +219,14 @@ export default async function LeaderboardPage({
                         </span>
                       </td>
                       <td className="py-4 px-5 font-semibold text-slate-100">
-                        {score.username}
+                        <div className="flex items-center gap-2">
+                          <span>{score.username}</span>
+                          {mode === 'all' && (
+                            <span className="px-2 py-0.5 text-[10px] rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                              {formatModeLabel(score.mode)}
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="py-4 px-5 text-right font-bold text-cyan-400">
                         {score.wpm} WPM

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { pusherServer } from '@/lib/pusher';
-import { validateResult } from '@/lib/antiCheat';
+import { scoreResult } from '@/lib/scoring';
 import { shouldFinalize, finalizeRace } from '@/lib/raceLifecycle';
 import { finishSchema } from '@/lib/validation';
 import { checkLimit } from '@/lib/rateLimit';
@@ -16,7 +16,14 @@ export async function POST(req: NextRequest) {
       return parsed.response;
     }
 
-    const { playerId, roomId, errors: rawClientErrors, wpm: clientWpm = 0, keyStats } = parsed.data;
+    const {
+      playerId,
+      roomId,
+      errors: rawClientErrors,
+      wpm: clientWpm = 0,
+      correctChars,
+      keyStats,
+    } = parsed.data;
 
     // 2. Rate Limit (5 per minute per playerId) - blocks repeated finish score injection
     const limitResult = await checkLimit('finish', playerId);
@@ -57,12 +64,14 @@ export async function POST(req: NextRequest) {
     // Always use the server's clock for finishedAt — never trust client timestamps
     const serverFinishedAt = new Date();
 
-    const validation = validateResult({
+    const validation = scoreResult(room.mode, {
       paragraph: room.paragraph,
       raceStartedAt: room.startedAt,
       finishedAt: serverFinishedAt,
       clientWpm,
       clientErrors: rawClientErrors,
+      durationSec: room.durationSec,
+      correctChars,
     });
 
     if (!validation.valid) {
@@ -125,7 +134,7 @@ export async function POST(req: NextRequest) {
             errors: clampedErrors,
             paragraphLength: room.paragraph.length,
             timeTaken: validation.timeTakenSec,
-            mode: 'classic',
+            mode: room.mode || 'classic',
             rank,
             playersCount,
             ...(keyStats ? { keyStats } : {}),

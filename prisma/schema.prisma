@@ -28,6 +28,7 @@ model Room {
   paragraph     String
   status        RoomStatus     @default(WAITING)
   mode          String         @default("classic")
+  durationSec   Int?
   isPublic      Boolean        @default(false)
   isRanked      Boolean        @default(false)
   autoStartAt   DateTime?

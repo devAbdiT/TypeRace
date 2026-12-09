@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { COUNTDOWN_MS, RACE_MAX_MS, FINISH_GRACE_MS } from '@/lib/config';
+import { formatModeLabel } from '@/lib/modes';
 
 export default function RoomPage({ params }: { params: Promise<{ roomId: string }> }) {
   const { roomId } = use(params);
@@ -534,7 +535,8 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
       finalWpm: number,
       errors: number,
       _timeTaken: number,
-      keyStats?: Record<string, { hits: number; misses: number; totalMs: number }>
+      keyStats?: Record<string, { hits: number; misses: number; totalMs: number }>,
+      correctChars?: number
     ) => {
       if (!room || !currentPlayer) return;
       setVerificationError('');
@@ -548,6 +550,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
             roomId: room.id,
             wpm: finalWpm,
             errors,
+            ...(correctChars !== undefined ? { correctChars } : {}),
             ...(keyStats ? { keyStats } : {}),
           }),
         });
@@ -690,6 +693,9 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
           <div className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-[#1A1A1A] border border-[#2A2A2A] font-mono">
             <span className="text-xs text-slate-400 uppercase hidden sm:inline">Room:</span>
             <span className="text-sm sm:text-lg font-bold text-blue-400 tracking-wider">{room.code}</span>
+            <span className="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30">
+              {formatModeLabel(room.mode)}
+            </span>
           </div>
           <button
             onClick={copyRoomCode}
@@ -840,6 +846,8 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
             <div className="lg:col-span-8 space-y-6">
               <TypingBox
                 paragraph={room.paragraph}
+                mode={room.mode}
+                durationSec={room.durationSec}
                 initialProgress={currentPlayer.progress}
                 initialStartTime={
                   room.startedAt ? new Date(room.startedAt).getTime() + 3500 : null

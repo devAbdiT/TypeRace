@@ -114,3 +114,40 @@ export function getRandomParagraphEntry(difficulty?: string): ParagraphEntry {
 export function getRandomParagraph(difficulty?: string): string {
   return getRandomParagraphEntry(difficulty).text;
 }
+
+// 10 Hard paragraphs with capitals, punctuation, and numbers (kept separate from `paragraphs`
+// so daily challenge date-hash indices remain 100% stable).
+export const HARD_PARAGRAPHS: string[] = [
+  'Server #42 processed 9,840 requests/sec at 99.98% uptime! When latency spiked above 120ms, the auto-scaler launched 4 new nodes across us-east-1.',
+  'In 2026, TypeScript 5.9 & Next.js 16 reduced bundle sizes by 38.5%. Did you verify whether `strictNullChecks: true` caught all edge cases?',
+  'Check invoice #INV-7392 ($1,249.50 USD) before 5:00 PM EST; otherwise, late fees of 2.5% apply automatically on the 1st of next month!',
+  'HTTP/3 relies on QUIC (RFC 9000) over UDP port 443, eliminating head-of-line blocking. Ping times dropped from 84ms to 31ms in benchmark #7.',
+  '"Measure twice, cut once," said Dr. Elena Vance during Q3 Review #14. Roughly 72.4% of regressions stemmed from unvalidated JSON payloads!',
+  'PostgreSQL 17 handles 15,000+ TPS when B-tree indexes fit in 16GB RAM. Never run `DELETE FROM users;` without a `WHERE id = $1` clause!',
+  'Flight ET-508 departs Addis Ababa (ADD) at 22:45 EAT and arrives at 06:15 UTC+1; Gate B-12 closes strictly 25 minutes prior.',
+  'AES-256-GCM encryption uses a 96-bit nonce + 128-bit authentication tag. Rotating keys every 90 days (e.g., 2026-03-01) keeps secrets safe!',
+  'At 300 DPI, a 4K display renders 3840x2160 pixels (8,294,400 total). Can your GPU sustain 144 FPS with ray-tracing set to High?',
+  'Audit Log [2026-11-30T14:22:09Z]: User "alex_99" updated 3 records, exported CSV (4.2 MB), and logged out cleanly — status: 200 OK.',
+];
+
+// 10 Amharic paragraphs for Amharic IME typing mode (normalized to NFC).
+export const AMHARIC_PARAGRAPHS: string[] = [
+  'ኢትዮጵያ በምስራቅ አፍሪካ የምትገኝ ታሪካዊ ሀገር ናት። ህዝቧም በእንግዳ ተቀባይነቱ እና በባህሉ ይታወቃል።',
+  'አዲስ አበባ የኢትዮጵያ ዋና ከተማ ስትሆን የአፍሪካ ህብረት መቀመጫም ናት። ከተማዋ በየቀኑ እያደገች ትገኛለች።',
+  'ቡና የኢትዮጵያ ዋነኛ የወጪ ንግድ ምርት ነው። የቡና ሥነ ሥርዓት በባህላችን ውስጥ ትልቅ ቦታ አለው።',
+  'ትምህርት የእድገት እና የለውጥ ቁልፍ ነው። ወጣቶች በየዕለቱ አዳዲስ ክህሎቶችን መማር አለባቸው።',
+  'ጤናማ አመጋገብ እና የአካል ብቃት እንቅስቃሴ ለረጅም ዕድሜ እና ለደስታ ህይወት መሠረት ናቸው።',
+  'ቴክኖሎጂ በዘመናዊው ዓለም የሰዎችን ህይወት እያቀለለ ይገኛል። ፈጣን የጽሑፍ ክህሎትም ለስራ በጣም ጠቃሚ ነው።',
+  'የዝናብ ወቅት ሲመጣ ተራራዎች እና ሜዳዎች በአረንጓዴ ተክሎች ይሸፈናሉ። ተፈጥሮም በአዲስ ውበት ትደምቃለች።',
+  'መጽሐፍ ማንበብ እውቀትን ያሰፋል አእምሮንም ያበለጽጋል። በቀን ጥቂት ደቂቃዎችን ለንባብ መመደብ ጥሩ ልምድ ነው።',
+  'ትዕግስት እና ጠንካራ ስራ ለስኬት ያበቃሉ። ትልቅ ግብ ያለው ሰው በየቀኑ ትንሽ እርምጃ ወደፊት ይራመዳል።',
+  'ሰላም እና መከባበር ለማህበረሰብ እድገት ወሳኝ ናቸው። በጋራ በመስራት የተሻለ ነገን መገንባት እንችላለን።',
+].map((p) => p.normalize('NFC'));
+
+export function getRandomHardParagraph(): string {
+  return HARD_PARAGRAPHS[Math.floor(Math.random() * HARD_PARAGRAPHS.length)];
+}
+
+export function getRandomAmharicParagraph(): string {
+  return AMHARIC_PARAGRAPHS[Math.floor(Math.random() * AMHARIC_PARAGRAPHS.length)];
+}

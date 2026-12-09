@@ -2,9 +2,13 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import type { KeyStatsMap } from '@/lib/validation';
+import { getBaseMode } from '@/lib/modes';
+import { generateWords } from '@/lib/wordLists';
 
 export interface TypingBoxProps {
   paragraph: string;
+  mode?: string;
+  durationSec?: number | null;
   initialProgress?: number;
   initialStartTime?: number | null;
   onProgress: (progress: number, wpm: number) => void;
@@ -12,7 +16,8 @@ export interface TypingBoxProps {
     wpm: number,
     errors: number,
     timeTaken: number,
-    keyStats: KeyStatsMap
+    keyStats: KeyStatsMap,
+    correctChars?: number
   ) => void;
   disabled: boolean;
   muted?: boolean;
@@ -38,6 +43,8 @@ function playBeep(frequency: number, duration: number) {
 
 export default function TypingBox({
   paragraph,
+  mode = 'classic',
+  durationSec = null,
   initialProgress = 0,
   initialStartTime = null,
   onProgress,
@@ -45,18 +52,34 @@ export default function TypingBox({
   disabled,
   muted = false,
 }: TypingBoxProps) {
-  const initialIndex = Math.min(
-    paragraph.length,
-    Math.max(0, Math.floor(((initialProgress || 0) / 100) * paragraph.length))
+  const baseMode = getBaseMode(mode);
+  const isTimeMode = baseMode === 'time';
+  const isWordsMode = baseMode === 'words';
+  const isAmharicMode = baseMode === 'amharic';
+
+  // Time mode appends extra words dynamically as the player approaches the end
+  const [activeText, setActiveText] = useState(() =>
+    isAmharicMode ? paragraph.normalize('NFC') : paragraph
   );
+
+  const initialIndex = isTimeMode
+    ? 0
+    : Math.min(
+        activeText.length,
+        Math.max(0, Math.floor(((initialProgress || 0) / 100) * activeText.length))
+      );
 
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [mistakes, setMistakes] = useState<Set<number>>(() => new Set());
   const [startTime, setStartTime] = useState<number | null>(initialStartTime);
   const [currentWpm, setCurrentWpm] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [timeRemaining, setTimeRemaining] = useState<number>(durationSec ?? 30);
+  const [imeValue, setImeValue] = useState('');
   const [pasteToast, setPasteToast] = useState(false);
+  const [finished, setFinished] = useState(false);
 
+  const activeTextRef = useRef(activeText);
   const currentIndexRef = useRef(initialIndex);
   const mistakesRef = useRef<Set<number>>(new Set());
   const startTimeRef = useRef<number | null>(initialStartTime);
@@ -71,34 +94,57 @@ export default function TypingBox({
     wpm: 0,
   });
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const imeInputRef = useRef<HTMLInputElement | null>(null);
 
-  useEffect(() => { onProgressRef.current = onProgress; }, [onProgress]);
-  useEffect(() => { onFinishRef.current = onFinish; }, [onFinish]);
-
-  // Keystroke handling
   useEffect(() => {
-    if (disabled || !paragraph) return;
+    onProgressRef.current = onProgress;
+  }, [onProgress]);
+  useEffect(() => {
+    onFinishRef.current = onFinish;
+  }, [onFinish]);
+  useEffect(() => {
+    activeTextRef.current = activeText;
+  }, [activeText]);
 
-    const calcWpm = (chars: number, startedAt: number) => {
-      const mins = (Date.now() - startedAt) / 60000;
-      return mins > 0 ? Math.round(chars / 5 / mins) : 0;
-    };
+  const scheduleProgress = (progress: number, wpm: number) => {
+    latestProgressRef.current = { progress, wpm };
+    if (progressTimerRef.current) return;
+    progressTimerRef.current = setTimeout(() => {
+      progressTimerRef.current = null;
+      if (!isFinishedRef.current) {
+        onProgressRef.current(
+          latestProgressRef.current.progress,
+          latestProgressRef.current.wpm
+        );
+      }
+    }, 200);
+  };
 
-    const scheduleProgress = (progress: number, wpm: number) => {
-      latestProgressRef.current = { progress, wpm };
-      if (progressTimerRef.current) return;
-      progressTimerRef.current = setTimeout(() => {
-        progressTimerRef.current = null;
-        if (!isFinishedRef.current)
-          onProgressRef.current(latestProgressRef.current.progress, latestProgressRef.current.wpm);
-      }, 200);
-    };
+  // Helper to compute WPM:
+  // For Amharic, count space-separated words typed rather than chars / 5
+  // because each Ethiopic fidel represents an entire syllable.
+  const calcModeWpm = (charIdx: number, startedAt: number, text: string) => {
+    const mins = (Date.now() - startedAt) / 60000;
+    if (mins <= 0) return 0;
+    if (isAmharicMode) {
+      const typedSlice = text.slice(0, charIdx).trim();
+      const words = typedSlice ? typedSlice.split(/\s+/).length : 0;
+      return Math.round(words / mins);
+    }
+    return Math.round(charIdx / 5 / mins);
+  };
+
+  // ─── Standard Keystroke Handling (Classic, Words, Time, Hard) ─────────────────
+  useEffect(() => {
+    if (disabled || !activeTextRef.current || isAmharicMode) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (isFinishedRef.current) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key !== 'Backspace' && e.key.length !== 1) return;
       if (e.key === ' ' || e.key === 'Backspace') e.preventDefault();
+
+      const text = activeTextRef.current;
 
       if (e.key === 'Backspace') {
         if (currentIndexRef.current === 0) return;
@@ -109,8 +155,13 @@ export default function TypingBox({
         mistakesRef.current = next;
         setCurrentIndex(prev);
         setMistakes(next);
-        const prog = (prev / paragraph.length) * 100;
-        scheduleProgress(prog, startTimeRef.current ? calcWpm(prev, startTimeRef.current) : 0);
+        const prog = isTimeMode
+          ? Math.min(99, Math.round((prev / 300) * 100))
+          : (prev / text.length) * 100;
+        scheduleProgress(
+          Math.round(prog),
+          startTimeRef.current ? calcModeWpm(prev, startTimeRef.current, text) : 0
+        );
         return;
       }
 
@@ -122,9 +173,9 @@ export default function TypingBox({
       }
 
       const idx = currentIndexRef.current;
-      if (idx >= paragraph.length) return;
+      if (idx >= text.length) return;
 
-      const expectedChar = paragraph[idx];
+      const expectedChar = text[idx];
       const now = Date.now();
       const deltaMs =
         lastKeystrokeAtRef.current !== null
@@ -145,7 +196,6 @@ export default function TypingBox({
       };
 
       let nextMistakes = mistakesRef.current;
-
       if (!correct) {
         nextMistakes = new Set(mistakesRef.current);
         nextMistakes.add(idx);
@@ -160,39 +210,139 @@ export default function TypingBox({
       currentIndexRef.current = nextIdx;
       setCurrentIndex(nextIdx);
 
-      const progress = (nextIdx / paragraph.length) * 100;
-      const wpm = calcWpm(nextIdx, t);
+      // Time mode: append more words ahead of time when approaching end of buffer
+      if (isTimeMode && nextIdx >= text.length - 40) {
+        const extra = generateWords(40);
+        const extended = `${text} ${extra}`;
+        activeTextRef.current = extended;
+        setActiveText(extended);
+      }
 
-      if (nextIdx === paragraph.length) {
+      const progress = isTimeMode
+        ? Math.min(99, Math.round((nextIdx / 300) * 100))
+        : Math.round((nextIdx / text.length) * 100);
+      const wpm = calcModeWpm(nextIdx, t, text);
+
+      if (!isTimeMode && nextIdx === text.length) {
         isFinishedRef.current = true;
-        if (progressTimerRef.current) { clearTimeout(progressTimerRef.current); progressTimerRef.current = null; }
+        setFinished(true);
+        if (progressTimerRef.current) {
+          clearTimeout(progressTimerRef.current);
+          progressTimerRef.current = null;
+        }
         const timeTaken = Number(((Date.now() - t) / 1000).toFixed(2));
         const finalWpm = Math.round(nextIdx / 5 / Math.max(timeTaken / 60, 1 / 60));
         setCurrentWpm(finalWpm);
         setElapsedSeconds(Math.floor(timeTaken));
         onProgressRef.current(100, finalWpm);
         onFinishRef.current(finalWpm, nextMistakes.size, timeTaken, keyStatsRef.current);
-        if (!muted) playBeep(1200, 0.3);
-        return;
+      } else {
+        scheduleProgress(progress, wpm);
       }
-
-      scheduleProgress(progress, wpm);
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [paragraph, disabled, muted]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [disabled, muted, isTimeMode, isAmharicMode]);
 
-  // Live WPM ticker
+  // ─── Amharic IME Input Handler (onChange / onCompositionEnd + NFC normalization) ─
+  const processAmharicInput = (rawValue: string) => {
+    if (disabled || isFinishedRef.current) return;
+
+    const normalizedTyped = rawValue.normalize('NFC');
+    const normalizedTarget = activeTextRef.current.normalize('NFC');
+    setImeValue(normalizedTyped);
+
+    let t = startTimeRef.current;
+    if (t === null && normalizedTyped.length > 0) {
+      t = Date.now();
+      startTimeRef.current = t;
+      setStartTime(t);
+    }
+
+    const nextIdx = Math.min(normalizedTyped.length, normalizedTarget.length);
+    const nextMistakes = new Set<number>();
+    for (let i = 0; i < nextIdx; i++) {
+      if (normalizedTyped[i] !== normalizedTarget[i]) {
+        nextMistakes.add(i);
+      }
+    }
+
+    currentIndexRef.current = nextIdx;
+    mistakesRef.current = nextMistakes;
+    setCurrentIndex(nextIdx);
+    setMistakes(nextMistakes);
+
+    const progress =
+      normalizedTarget.length > 0
+        ? Math.round((nextIdx / normalizedTarget.length) * 100)
+        : 0;
+    const wpm = t ? calcModeWpm(nextIdx, t, normalizedTarget) : 0;
+
+    if (nextIdx === normalizedTarget.length && normalizedTarget.length > 0 && t) {
+      isFinishedRef.current = true;
+      setFinished(true);
+      if (progressTimerRef.current) {
+        clearTimeout(progressTimerRef.current);
+        progressTimerRef.current = null;
+      }
+      const timeTaken = Number(((Date.now() - t) / 1000).toFixed(2));
+      const wordCount = normalizedTarget.trim().split(/\s+/).filter(Boolean).length;
+      const finalWpm = Math.round(wordCount / Math.max(timeTaken / 60, 1 / 60));
+      setCurrentWpm(finalWpm);
+      setElapsedSeconds(Math.floor(timeTaken));
+      onProgressRef.current(100, finalWpm);
+      onFinishRef.current(finalWpm, nextMistakes.size, timeTaken, keyStatsRef.current);
+    } else {
+      scheduleProgress(progress, wpm);
+    }
+  };
+
+  // ─── Live WPM & Time-Mode Countdown Ticker ────────────────────────────────────
   useEffect(() => {
-    if (disabled || startTime === null || currentIndex >= paragraph.length) return;
+    if (disabled || startTime === null || isFinishedRef.current) return;
+
+    const targetDuration = durationSec ?? 30;
     const id = setInterval(() => {
-      const mins = (Date.now() - startTime) / 60000;
-      setCurrentWpm(mins > 0 ? Math.round(currentIndexRef.current / 5 / mins) : 0);
-      setElapsedSeconds(Math.floor((Date.now() - startTime) / 1000));
-    }, 1000);
+      const elapsedSec = Math.floor((Date.now() - startTime) / 1000);
+      setElapsedSeconds(elapsedSec);
+      setCurrentWpm(
+        calcModeWpm(currentIndexRef.current, startTime, activeTextRef.current)
+      );
+
+      if (isTimeMode) {
+        const remaining = Math.max(0, targetDuration - elapsedSec);
+        setTimeRemaining(remaining);
+
+        if (remaining === 0 && !isFinishedRef.current) {
+          isFinishedRef.current = true;
+          setFinished(true);
+          if (progressTimerRef.current) {
+            clearTimeout(progressTimerRef.current);
+            progressTimerRef.current = null;
+          }
+          const correctChars = Math.max(
+            0,
+            currentIndexRef.current - mistakesRef.current.size
+          );
+          const finalWpm = Math.round(correctChars / 5 / (targetDuration / 60));
+          setCurrentWpm(finalWpm);
+          onProgressRef.current(100, finalWpm);
+          onFinishRef.current(
+            finalWpm,
+            mistakesRef.current.size,
+            targetDuration,
+            keyStatsRef.current,
+            correctChars
+          );
+        }
+      }
+    }, 500);
+
     return () => clearInterval(id);
-  }, [startTime, disabled, currentIndex, paragraph.length]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startTime, disabled, isTimeMode, durationSec]);
 
   // Paste blocker
   useEffect(() => {
@@ -201,7 +351,10 @@ export default function TypingBox({
       e.preventDefault();
       setPasteToast(true);
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-      toastTimerRef.current = setTimeout(() => { setPasteToast(false); toastTimerRef.current = null; }, 2500);
+      toastTimerRef.current = setTimeout(() => {
+        setPasteToast(false);
+        toastTimerRef.current = null;
+      }, 2500);
     };
     window.addEventListener('paste', handlePaste);
     return () => window.removeEventListener('paste', handlePaste);
@@ -215,10 +368,21 @@ export default function TypingBox({
     };
   }, []);
 
-  const isFinished = currentIndex >= paragraph.length;
-  const accuracy = currentIndex > 0
-    ? Math.round(((currentIndex - mistakes.size) / currentIndex) * 100)
-    : 100;
+  const isFinished = finished || (!isTimeMode && currentIndex >= activeText.length);
+  const accuracy =
+    currentIndex > 0
+      ? Math.round(((currentIndex - mistakes.size) / currentIndex) * 100)
+      : 100;
+
+  // Words mode progress counter
+  const totalWordsCount = isWordsMode
+    ? activeText.trim().split(/\s+/).filter(Boolean).length
+    : 0;
+  const typedWordsCount = isWordsMode
+    ? activeText.slice(0, currentIndex).trim()
+      ? activeText.slice(0, currentIndex).trim().split(/\s+/).length
+      : 0
+    : 0;
 
   return (
     <div className="w-full space-y-3 relative">
@@ -232,19 +396,54 @@ export default function TypingBox({
         </div>
       )}
 
+      {/* Time mode countdown banner / Words mode counter */}
+      {isTimeMode && (
+        <div className="flex items-center justify-between px-4 py-2 rounded-xl bg-[#1A1A1A] border border-blue-500/30 font-mono text-xs">
+          <span className="text-slate-400 uppercase">Time Remaining</span>
+          <span className="text-lg font-black text-blue-400">
+            0:{timeRemaining.toString().padStart(2, '0')}
+          </span>
+        </div>
+      )}
+
+      {isWordsMode && (
+        <div className="flex items-center justify-between px-4 py-2 rounded-xl bg-[#1A1A1A] border border-[#2A2A2A] font-mono text-xs">
+          <span className="text-slate-400">Words typed</span>
+          <span className="font-bold text-blue-400">
+            {Math.min(typedWordsCount, totalWordsCount)} of {totalWordsCount}
+          </span>
+        </div>
+      )}
+
       {/* Paragraph display */}
       <div
-        tabIndex={0}
+        tabIndex={isAmharicMode ? -1 : 0}
+        onClick={() => {
+          if (isAmharicMode) imeInputRef.current?.focus();
+        }}
         onPaste={(e) => e.preventDefault()}
         className="p-5 md:p-7 rounded-2xl border border-[#2A2A2A] bg-[#1A1A1A] shadow-xl min-h-[130px] text-lg md:text-xl leading-relaxed tracking-wide select-none outline-none focus:border-blue-500/50"
-        style={{ fontFamily: 'var(--font-jetbrains-mono, monospace)' }}
+        style={{
+          fontFamily: isAmharicMode
+            ? 'var(--font-ethiopic, sans-serif)'
+            : 'var(--font-jetbrains-mono, monospace)',
+        }}
       >
-        {paragraph.split('').map((char, index) => {
+        {activeText.split('').map((char, index) => {
           const isCursor = index === currentIndex && !disabled && !isFinished;
           if (index < currentIndex) {
-            return mistakes.has(index)
-              ? <span key={index} className="text-red-400 underline decoration-red-500 decoration-2">{char}</span>
-              : <span key={index} className="text-green-400">{char}</span>;
+            return mistakes.has(index) ? (
+              <span
+                key={index}
+                className="text-red-400 underline decoration-red-500 decoration-2"
+              >
+                {char}
+              </span>
+            ) : (
+              <span key={index} className="text-green-400">
+                {char}
+              </span>
+            );
           }
           if (isCursor) {
             return (
@@ -254,9 +453,36 @@ export default function TypingBox({
               </span>
             );
           }
-          return <span key={index} className="text-slate-500">{char}</span>;
+          return (
+            <span key={index} className="text-slate-500">
+              {char}
+            </span>
+          );
         })}
       </div>
+
+      {/* Amharic IME Input Box (captures composed Ethiopic syllables cleanly) */}
+      {isAmharicMode && !disabled && !isFinished && (
+        <div className="space-y-1.5">
+          <input
+            ref={imeInputRef}
+            type="text"
+            value={imeValue}
+            autoFocus
+            onChange={(e) => processAmharicInput(e.target.value)}
+            onCompositionEnd={(e) =>
+              processAmharicInput((e.target as HTMLInputElement).value)
+            }
+            onPaste={(e) => e.preventDefault()}
+            placeholder="በአማርኛ ኪቦርድዎ እዚህ ይጻፉ (Type Amharic here)..."
+            className="w-full px-4 py-3.5 rounded-xl bg-[#141414] border border-blue-500/40 focus:border-blue-400 focus:outline-none text-white text-lg placeholder:text-slate-600"
+            style={{ fontFamily: 'var(--font-ethiopic, sans-serif)' }}
+          />
+          <p className="font-mono text-[11px] text-slate-500">
+            Amharic IME input enabled — supports Windows Amharic, Google Input Tools &amp; mobile keyboards.
+          </p>
+        </div>
+      )}
 
       {/* Stats pills */}
       <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
@@ -272,13 +498,10 @@ export default function TypingBox({
         <span className="px-3 py-1.5 rounded-full bg-[#1A1A1A] border border-[#2A2A2A] text-slate-300">
           ❌ <strong className="text-red-400">{mistakes.size}</strong>
         </span>
-        {!disabled && !isFinished && (
-          <span className="ml-auto text-slate-600 italic">
-            just start typing…
+        {!disabled && !isFinished && !isAmharicMode && (
+          <span className="ml-auto text-[11px] text-slate-500 hidden sm:inline">
+            Start typing — no need to click
           </span>
-        )}
-        {isFinished && (
-          <span className="ml-auto text-green-400 font-semibold">Finished! 🏁</span>
         )}
       </div>
     </div>

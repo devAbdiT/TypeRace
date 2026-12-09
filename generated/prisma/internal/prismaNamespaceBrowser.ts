@@ -85,6 +85,7 @@ export const RoomScalarFieldEnum = {
   paragraph: 'paragraph',
   status: 'status',
   mode: 'mode',
+  durationSec: 'durationSec',
   isPublic: 'isPublic',
   isRanked: 'isRanked',
   autoStartAt: 'autoStartAt',

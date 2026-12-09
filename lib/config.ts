@@ -4,6 +4,11 @@ export const COUNTDOWN_MS = 3500;
 // Maximum plausible human typing speed in WPM (world record is ~216 WPM, so 250 adds a safety margin).
 export const MAX_HUMAN_WPM = 250;
 
+// Maximum plausible Amharic typing speed in space-separated words per minute.
+// Because one Ethiopic fidel represents an entire syllable rather than a single letter,
+// Amharic WPM is measured in real space-separated words, which has a lower ceiling than Latin chars/5.
+export const MAX_AMHARIC_WPM = 140;
+
 // Maximum allowed relative difference (15%) between client-reported WPM and server-calculated WPM before flagging.
 export const CLIENT_WPM_TOLERANCE = 0.15;
 
