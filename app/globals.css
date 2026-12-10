@@ -90,3 +90,16 @@ body {
 .leader-bounce {
   animation: leaderBounce 0.8s ease-in-out infinite;
 }
+
+/* ── Reduced motion & mobile touch polish ──────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .floating-letter,
+  .animate-fade-slide-in,
+  .animate-count-pop,
+  .typing-cursor,
+  .leader-bounce {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+  }
+}

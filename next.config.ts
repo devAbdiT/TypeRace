@@ -1,11 +1,19 @@
 import type { NextConfig } from 'next';
+import withSerwistInit from '@serwist/next';
 import { withSentryConfig } from '@sentry/nextjs/config';
+
+const withSerwist = withSerwistInit({
+  swSrc: 'app/sw.ts',
+  swDest: 'public/sw.js',
+  // Disable service worker in dev mode to prevent stale HMR caches
+  disable: process.env.NODE_ENV === 'development',
+});
 
 const nextConfig: NextConfig = {
   /* config options here */
 };
 
-export default withSentryConfig(nextConfig, {
+export default withSentryConfig(withSerwist(nextConfig), {
   org: process.env.SENTRY_ORG,
   project: process.env.SENTRY_PROJECT,
   authToken: process.env.SENTRY_AUTH_TOKEN,

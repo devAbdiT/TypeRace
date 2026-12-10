@@ -629,6 +629,12 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
           origin: { y: 0.6 },
         });
         trackRaceFinished(data.wpm ?? finalWpm, room.mode ?? 'classic');
+        try {
+          localStorage.setItem('typerace-race-finished-once', '1');
+          window.dispatchEvent(new Event('typerace:race-finished'));
+        } catch {
+          // Ignore storage errors
+        }
 
         // Navigate to results
         setTimeout(() => {
@@ -913,7 +919,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
 
         {/* Active Race / In-Progress */}
         {(room.status === 'IN_PROGRESS' || room.status === 'FINISHED') && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start touch-manipulation overscroll-contain">
             {/* Main typing area */}
             <div className="lg:col-span-8 space-y-6">
               {ghost && deltaSec !== null && (
