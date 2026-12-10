@@ -12,6 +12,7 @@ import PlayerCard from '@/components/PlayerCard';
 import MuteButton, { useMutedPreference } from '@/components/MuteButton';
 import FloatingLetters from '@/components/FloatingLetters';
 import { useGhostRace } from '@/hooks/useGhostRace';
+import { trackRaceStarted, trackRaceFinished } from '@/lib/analytics';
 import {
   Keyboard,
   Copy,
@@ -503,6 +504,39 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
     [room, currentPlayer]
   );
 
+  // 6. Polling fallback so missed Pusher events never stall lobby start or results redirect
+  useEffect(() => {
+    if (!room || !currentPlayer) return;
+    if (room.status !== 'WAITING' && room.status !== 'IN_PROGRESS') return;
+
+    const intervalMs = room.status === 'WAITING' ? 2000 : 2500;
+    const interval = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/rooms/${roomId}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const latest = await res.json();
+
+        if (latest.status === 'FINISHED') {
+          router.push(`/room/${roomId}/results`);
+          return;
+        }
+
+        if (room.status === 'WAITING') {
+          if (latest.status === 'IN_PROGRESS' || latest.status === 'COUNTDOWN') {
+            setIsSoloPractice(false);
+            setRoom((prev) => (prev ? { ...prev, ...latest } : latest));
+          } else if (latest.players && latest.players.length !== room.players.length) {
+            setRoom((prev) => (prev ? { ...prev, ...latest } : latest));
+          }
+        }
+      } catch {
+        // Ignore transient network errors during background poll
+      }
+    }, intervalMs);
+
+    return () => clearInterval(interval);
+  }, [room, currentPlayer, roomId, router]);
+
   const handleStartGame = async () => {
     if (!room || !currentPlayer) return;
     setVerificationError('');
@@ -528,6 +562,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
             }
           : null
       );
+      trackRaceStarted(room.players.length);
     } catch (e) {
       console.error(e);
       setVerificationError('Failed to start race');
@@ -593,6 +628,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
           spread: 70,
           origin: { y: 0.6 },
         });
+        trackRaceFinished(data.wpm ?? finalWpm, room.mode ?? 'classic');
         try {
           localStorage.setItem('typerace-race-finished-once', '1');
           window.dispatchEvent(new Event('typerace:race-finished'));

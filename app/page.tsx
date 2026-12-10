@@ -11,6 +11,7 @@ import { usernameSchema, roomIdSchema } from '@/lib/validation';
 import { MODE_CONFIGS, type GameModeId } from '@/lib/modes';
 import type { CodeLanguage } from '@/lib/codeSnippets';
 import { CUSTOM_TEXT_MIN_LENGTH, CUSTOM_TEXT_MAX_LENGTH } from '@/lib/textSanitizer';
+import { trackRoomCreated } from '@/lib/analytics';
 
 const MODE_OPTIONS: Array<{ id: GameModeId; icon: React.ReactNode }> = [
   { id: 'classic', icon: <FileText className="w-4 h-4" /> },
@@ -116,6 +117,7 @@ export default function HomePage() {
       }
 
       // Store player in session storage and persistent reconnection session in localStorage
+      trackRoomCreated(textSource === 'random' ? selectedMode : textSource);
       sessionStorage.setItem('typeRacePlayer', JSON.stringify(data.player));
       localStorage.setItem(
         'typerace-session',

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { usernameSchema, isReservedUsername } from '@/lib/validation';
+import { trackSignupCompleted } from '@/lib/analytics';
 import { CheckCircle2, XCircle, Loader2, Sparkles } from 'lucide-react';
 
 export default function OnboardingForm() {
@@ -99,6 +100,7 @@ export default function OnboardingForm() {
       }
 
       // Refresh NextAuth session so username is immediately available client-side
+      trackSignupCompleted();
       await update();
       router.push('/');
       router.refresh();

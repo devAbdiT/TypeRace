@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
+import * as Sentry from '@sentry/nextjs';
 import { db } from '@/lib/db';
-import { pusherServer } from '@/lib/pusher';
+import { triggerPusherEvent } from '@/lib/pusher';
+import { log } from '@/lib/logger';
 import { COUNTDOWN_MS, MAX_HUMAN_WPM } from '@/lib/config';
 import { shouldFinalize, finalizeRace } from '@/lib/raceLifecycle';
 import { progressSchema } from '@/lib/validation';
@@ -11,12 +13,17 @@ const MAX_BACKSPACE_DROP_PCT = 10;
 
 // POST /api/progress - Server-validated real-time typing progress
 export async function POST(req: NextRequest) {
+  let logRoomId: string | undefined;
+  let logPlayerId: string | undefined;
+
   try {
     // 1. Validate Input Body (Zod schema) - checks progress 0-100, wpm 0-300, valid UUID
     const parsed = await parseBody(req, progressSchema);
     if (!parsed.success) {
       return parsed.response;
     }
+    logRoomId = parsed.data.roomId;
+    logPlayerId = parsed.data.playerId;
 
     const { playerId, roomId, progress, wpm } = parsed.data;
 
@@ -97,7 +104,7 @@ export async function POST(req: NextRequest) {
     });
 
     try {
-      await pusherServer.trigger(`presence-room-${room.id}`, 'progress-update', {
+      await triggerPusherEvent(`presence-room-${room.id}`, 'progress-update', {
         playerId: updatedPlayer.id,
         progress: updatedPlayer.progress,
         wpm: updatedPlayer.wpm,
@@ -106,7 +113,10 @@ export async function POST(req: NextRequest) {
         name: updatedPlayer.name,
       });
     } catch (e) {
-      console.warn('Pusher trigger failed (check credentials):', e);
+      log.warn('progress', 'Pusher trigger failed (check credentials)', {
+        roomId,
+        error: e instanceof Error ? e.message : 'Unknown error',
+      });
     }
 
     // Lazy check: if race deadline or grace period has passed, finalize race immediately
@@ -121,7 +131,15 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ ok: true, player: updatedPlayer });
   } catch (error) {
-    console.error('Error updating progress:', error);
+    Sentry.captureException(error, {
+      tags: { route: 'progress' },
+      extra: { roomId: logRoomId, playerId: logPlayerId },
+    });
+    log.error('progress', 'Error updating progress', {
+      roomId: logRoomId,
+      playerId: logPlayerId,
+      error: error instanceof Error ? error.message : 'Unknown error',
+    });
     return NextResponse.json(
       { error: 'Failed to update progress' },
       { status: 500 }

@@ -9,6 +9,7 @@ import { useMutedPreference } from '@/components/MuteButton';
 import { useGhostRace } from '@/hooks/useGhostRace';
 import { getMsUntilNextChallenge } from '@/lib/daily';
 import type { Difficulty } from '@/lib/paragraphs';
+import { trackDailyCompleted } from '@/lib/analytics';
 import {
   Calendar,
   Clock,
@@ -209,6 +210,7 @@ export default function DailyChallengeClient({
         }
 
         confetti({ particleCount: 120, spread: 80, origin: { y: 0.55 } });
+        trackDailyCompleted(data.score.wpm);
 
         setUserScore({
           wpm: data.score.wpm,

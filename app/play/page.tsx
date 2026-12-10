@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import FloatingLetters from '@/components/FloatingLetters';
+import { trackQuickMatchJoined } from '@/lib/analytics';
 import { Loader2, ArrowLeft, AlertCircle, Search } from 'lucide-react';
 
 function MatchmakingFinder() {
@@ -40,6 +41,7 @@ function MatchmakingFinder() {
 
         if (cancelled) return;
 
+        trackQuickMatchJoined();
         sessionStorage.setItem('typeRacePlayer', JSON.stringify(data.player));
         localStorage.setItem(
           'typerace-session',
