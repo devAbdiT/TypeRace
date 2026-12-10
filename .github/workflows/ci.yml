@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, 'feat/**']
+    branches: [main, 'feat/**', 'fix/**']
   pull_request:
     branches: [main]
 
@@ -74,10 +74,28 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
+      - name: Generate Prisma Client
+        run: npx prisma generate
+        env:
+          DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
+
       - name: Push Prisma schema to test database
         run: npx prisma db push
         env:
           DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
+
+      - name: Build Next.js App for E2E
+        run: npm run build
+        env:
+          DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
+          PUSHER_APP_ID: ${{ secrets.TEST_PUSHER_APP_ID }}
+          PUSHER_KEY: ${{ secrets.TEST_PUSHER_KEY }}
+          PUSHER_SECRET: ${{ secrets.TEST_PUSHER_SECRET }}
+          PUSHER_CLUSTER: ${{ secrets.TEST_PUSHER_CLUSTER }}
+          NEXT_PUBLIC_PUSHER_KEY: ${{ secrets.TEST_PUSHER_KEY }}
+          NEXT_PUBLIC_PUSHER_CLUSTER: ${{ secrets.TEST_PUSHER_CLUSTER }}
+          NEXTAUTH_URL: http://localhost:3000
+          NEXTAUTH_SECRET: ci-e2e-secret-placeholder
 
       - name: Run Playwright E2E tests
         run: npx playwright test
