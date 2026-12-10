@@ -12,6 +12,7 @@ import PlayerCard from '@/components/PlayerCard';
 import MuteButton, { useMutedPreference } from '@/components/MuteButton';
 import FloatingLetters from '@/components/FloatingLetters';
 import { useGhostRace } from '@/hooks/useGhostRace';
+import { trackRaceStarted, trackRaceFinished } from '@/lib/analytics';
 import {
   Keyboard,
   Copy,
@@ -561,6 +562,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
             }
           : null
       );
+      trackRaceStarted(room.players.length);
     } catch (e) {
       console.error(e);
       setVerificationError('Failed to start race');
@@ -626,6 +628,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
           spread: 70,
           origin: { y: 0.6 },
         });
+        trackRaceFinished(data.wpm ?? finalWpm, room.mode ?? 'classic');
 
         // Navigate to results
         setTimeout(() => {
