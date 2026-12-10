@@ -1,5 +1,6 @@
 import PusherServer from 'pusher';
 import PusherClient from 'pusher-js';
+import { log } from '@/lib/logger';
 
 // ─── SERVER-SIDE INSTANCE ─────────────────────────────────────────────────────
 // Used ONLY inside Next.js API routes (Node.js runtime) to trigger events.
@@ -12,6 +13,35 @@ export const pusherServer = new PusherServer({
   cluster: process.env.PUSHER_CLUSTER!,
   useTLS: true, // Encrypt all HTTP calls to Pusher with TLS (HTTPS)
 });
+
+// ─── FREE-TIER USAGE GUARD RAIL ───────────────────────────────────────────────
+// Track messages sent per race channel in-memory (capped at 500 channels) so
+// we get an early warning in Vercel logs if a race sends excessive updates.
+const PUSHER_RACE_WARN_THRESHOLD = 150;
+const channelMessageCounts = new Map<string, number>();
+
+export async function triggerPusherEvent(
+  channel: string,
+  event: string,
+  data: unknown
+): Promise<void> {
+  const count = (channelMessageCounts.get(channel) ?? 0) + 1;
+  if (channelMessageCounts.size >= 500 && !channelMessageCounts.has(channel)) {
+    const oldestKey = channelMessageCounts.keys().next().value;
+    if (oldestKey) channelMessageCounts.delete(oldestKey);
+  }
+  channelMessageCounts.set(channel, count);
+
+  if (count === PUSHER_RACE_WARN_THRESHOLD) {
+    log.warn('pusher', 'Pusher messages per race exceeded threshold', {
+      channel,
+      count,
+      threshold: PUSHER_RACE_WARN_THRESHOLD,
+    });
+  }
+
+  await pusherServer.trigger(channel, event, data);
+}
 
 // ─── CLIENT-SIDE SINGLETON ────────────────────────────────────────────────────
 // Used ONLY in React components (browser runtime) to subscribe to channels.

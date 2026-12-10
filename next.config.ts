@@ -1,7 +1,21 @@
-import type { NextConfig } from "next";
+import type { NextConfig } from 'next';
+import { withSentryConfig } from '@sentry/nextjs/config';
 
 const nextConfig: NextConfig = {
   /* config options here */
 };
 
-export default nextConfig;
+export default withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+
+  // Only print source map upload logs in CI
+  silent: !process.env.CI,
+
+  // Upload source maps to Sentry for readable stack traces, then delete them
+  // from the build output so they are never exposed in public browser bundles.
+  sourcemaps: {
+    deleteSourcemapsAfterUpload: true,
+  },
+});

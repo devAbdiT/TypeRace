@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
+import * as Sentry from '@sentry/nextjs';
 import { db } from '@/lib/db';
 import { pusherServer } from '@/lib/pusher';
+import { log } from '@/lib/logger';
 import { scoreResult } from '@/lib/scoring';
 import { shouldFinalize, finalizeRace } from '@/lib/raceLifecycle';
 import { hashParagraph } from '@/lib/replay';
@@ -10,12 +12,18 @@ import { parseBody, rateLimitResponse } from '@/lib/apiHelpers';
 
 // POST /api/finish - Server-verified race completion with rate limiting & Zod validation
 export async function POST(req: NextRequest) {
+  let logRoomId: string | undefined;
+  let logPlayerId: string | undefined;
+
   try {
     // 1. Validate Input Body (Zod schema) - checks playerId format, roomId, and errors 0-2000
     const parsed = await parseBody(req, finishSchema);
     if (!parsed.success) {
       return parsed.response;
     }
+
+    logRoomId = parsed.data.roomId;
+    logPlayerId = parsed.data.playerId;
 
     const {
       playerId,
@@ -214,7 +222,15 @@ export async function POST(req: NextRequest) {
       player: txResult.player,
     });
   } catch (error) {
-    console.error('Error finishing race:', error);
+    Sentry.captureException(error, {
+      tags: { route: 'finish' },
+      extra: { roomId: logRoomId, playerId: logPlayerId },
+    });
+    log.error('finish', 'Error finishing race', {
+      roomId: logRoomId,
+      playerId: logPlayerId,
+      error: error instanceof Error ? error.message : 'Unknown error',
+    });
     return NextResponse.json(
       { error: 'Failed to record completion' },
       { status: 500 }
