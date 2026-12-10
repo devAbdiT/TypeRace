@@ -42,9 +42,12 @@ test.describe('TypeRace Multiplayer E2E', () => {
 
       const textToType = (await paragraph1.innerText()).trim();
 
-      // Player 1 types slightly faster so Player 1 finishes 1st, Player 2 finishes 2nd
-      await page1.keyboard.type(textToType, { delay: 12 });
-      await page2.keyboard.type(textToType, { delay: 20 });
+      // Type concurrently at realistic human speeds (< 250 WPM anti-cheat limit):
+      // ~60ms/char (~180 WPM) for Player 1, ~90ms/char (~125 WPM) for Player 2
+      await Promise.all([
+        page1.keyboard.type(textToType, { delay: 60 }),
+        page2.keyboard.type(textToType, { delay: 90 }),
+      ]);
 
       // 5. Assert both reach the results page with PlayerOne 1st and PlayerTwo 2nd
       await page1.waitForURL(new RegExp(`/room/${roomCode}/results$`), { timeout: 25_000 });
@@ -88,8 +91,8 @@ test.describe('TypeRace Multiplayer E2E', () => {
       const textToType = (await paragraph2.innerText()).trim();
       const halfText = textToType.slice(0, Math.min(35, Math.floor(textToType.length / 2)));
 
-      // Type partial progress and wait briefly for 200ms throttled /api/progress sync
-      await page2.keyboard.type(halfText, { delay: 15 });
+      // Type partial progress at human speed and wait for 200ms throttled /api/progress sync
+      await page2.keyboard.type(halfText, { delay: 60 });
       await expect
         .poll(async () => Number(await paragraph2.getAttribute('data-current-index')))
         .toBeGreaterThanOrEqual(halfText.length);
