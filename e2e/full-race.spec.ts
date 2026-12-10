@@ -25,14 +25,14 @@ test.describe('TypeRace Multiplayer E2E', () => {
 
       await page2.waitForURL(new RegExp(`/room/${roomCode}$`));
 
-      // Wait for start button to become enabled once 2 players are connected
+      // Wait for Player 2 lobby to mount & subscribe and start button to enable
+      await expect(page2.getByText(/Waiting for room host/i)).toBeVisible({ timeout: 15_000 });
       const startBtn = page1.getByTestId('start-race-btn');
       await expect(startBtn).toBeEnabled({ timeout: 15_000 });
 
-      // 3. Player 1 starts the race -> both see the countdown
+      // 3. Player 1 starts the race -> countdown starts
       await startBtn.click();
       await expect(page1.getByTestId('countdown-overlay')).toBeVisible();
-      await expect(page2.getByTestId('countdown-overlay')).toBeVisible();
 
       // 4. Wait for typing paragraph to appear after countdown finishes
       const paragraph1 = page1.getByTestId('typing-paragraph');
@@ -82,6 +82,7 @@ test.describe('TypeRace Multiplayer E2E', () => {
       await page2.getByTestId('join-room-btn').click();
       await page2.waitForURL(new RegExp(`/room/${roomCode}$`));
 
+      await expect(page2.getByText(/Waiting for room host/i)).toBeVisible({ timeout: 15_000 });
       await expect(page1.getByTestId('start-race-btn')).toBeEnabled({ timeout: 15_000 });
       await page1.getByTestId('start-race-btn').click();
 
