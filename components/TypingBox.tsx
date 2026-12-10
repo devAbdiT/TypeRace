@@ -102,6 +102,18 @@ export default function TypingBox({
   });
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const imeInputRef = useRef<HTMLInputElement | null>(null);
+  const mobileInputRef = useRef<HTMLInputElement | null>(null);
+  const cursorRef = useRef<HTMLSpanElement | null>(null);
+  const isComposingRef = useRef(false);
+
+  const triggerPasteToast = () => {
+    setPasteToast(true);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => {
+      setPasteToast(false);
+      toastTimerRef.current = null;
+    }, 2500);
+  };
 
   useEffect(() => {
     onProgressRef.current = onProgress;
@@ -188,6 +200,159 @@ export default function TypingBox({
     return Math.round(effectiveChars / 5 / mins);
   };
 
+  // Shared character & backspace handlers used by both desktop keydown and mobile hidden input
+  const applyBackspace = () => {
+    if (isFinishedRef.current || currentIndexRef.current === 0) return;
+    const text = activeTextRef.current;
+    const prev = currentIndexRef.current - 1;
+    currentIndexRef.current = prev;
+    const next = new Set(mistakesRef.current);
+    next.delete(prev);
+    mistakesRef.current = next;
+    setCurrentIndex(prev);
+    setMistakes(next);
+    const prog = isTimeMode
+      ? Math.min(99, Math.round((prev / 300) * 100))
+      : (prev / text.length) * 100;
+    scheduleProgress(
+      Math.round(prog),
+      startTimeRef.current ? calcModeWpm(prev, startTimeRef.current, text) : 0
+    );
+  };
+
+  const applyTypedChar = (typedKey: string) => {
+    if (isFinishedRef.current) return;
+    const text = activeTextRef.current;
+
+    let t = startTimeRef.current;
+    if (t === null) {
+      t = Date.now();
+      startTimeRef.current = t;
+      setStartTime(t);
+    }
+
+    const idx = currentIndexRef.current;
+    if (idx >= text.length) return;
+
+    const expectedChar = text[idx];
+    const now = Date.now();
+    const deltaMs =
+      lastKeystrokeAtRef.current !== null
+        ? Math.min(5000, Math.max(0, now - lastKeystrokeAtRef.current))
+        : 0;
+    lastKeystrokeAtRef.current = now;
+
+    const prevStat = keyStatsRef.current[expectedChar] ?? {
+      hits: 0,
+      misses: 0,
+      totalMs: 0,
+    };
+    const correct = typedKey === expectedChar;
+    keyStatsRef.current[expectedChar] = {
+      hits: prevStat.hits + (correct ? 1 : 0),
+      misses: prevStat.misses + (correct ? 0 : 1),
+      totalMs: prevStat.totalMs + deltaMs,
+    };
+
+    let nextMistakes = mistakesRef.current;
+    if (!correct) {
+      nextMistakes = new Set(mistakesRef.current);
+      nextMistakes.add(idx);
+      mistakesRef.current = nextMistakes;
+      setMistakes(nextMistakes);
+      replaySamplesRef.current.push([Math.max(0, Math.round(now - t)), idx]);
+      if (!muted) playBeep(200, 0.1);
+    } else {
+      if (!muted) playBeep(800, 0.05);
+    }
+
+    let nextIdx = idx + 1;
+
+    // Code mode: automatically skip leading indentation spaces right after pressing Enter
+    if (isCodeMode && expectedChar === '\n') {
+      while (nextIdx < text.length && text[nextIdx] === ' ') {
+        skippedIndentRef.current += 1;
+        nextIdx += 1;
+      }
+    }
+
+    currentIndexRef.current = nextIdx;
+    setCurrentIndex(nextIdx);
+
+    // Time mode: append more words ahead of time when approaching end of buffer
+    if (isTimeMode && nextIdx >= text.length - 40) {
+      const extra = generateWords(40);
+      const extended = `${text} ${extra}`;
+      activeTextRef.current = extended;
+      setActiveText(extended);
+    }
+
+    const progress = isTimeMode
+      ? Math.min(99, Math.round((nextIdx / 300) * 100))
+      : Math.round((nextIdx / text.length) * 100);
+    const wpm = calcModeWpm(nextIdx, t, text);
+
+    if (!isTimeMode && nextIdx === text.length) {
+      isFinishedRef.current = true;
+      setFinished(true);
+      if (progressTimerRef.current) {
+        clearTimeout(progressTimerRef.current);
+        progressTimerRef.current = null;
+      }
+      const timeTaken = Number(((Date.now() - t) / 1000).toFixed(2));
+      const effectiveChars = isCodeMode
+        ? Math.max(0, nextIdx - skippedIndentRef.current)
+        : nextIdx;
+      const finalWpm = Math.round(effectiveChars / 5 / Math.max(timeTaken / 60, 1 / 60));
+      setCurrentWpm(finalWpm);
+      setElapsedSeconds(Math.floor(timeTaken));
+      onProgressRef.current(100, finalWpm);
+      onFinishRef.current(
+        finalWpm,
+        nextMistakes.size,
+        timeTaken,
+        keyStatsRef.current,
+        undefined,
+        buildCompressedReplay(nextIdx, t)
+      );
+    } else {
+      scheduleProgress(progress, wpm);
+    }
+  };
+
+  const handleMobileInputChange = (rawValue: string) => {
+    if (disabled || isFinishedRef.current || isComposingRef.current) return;
+
+    // Sentinel ' ' lets us detect Backspace on mobile virtual keyboards (where keydown is 229)
+    if (rawValue.length === 0) {
+      applyBackspace();
+    } else {
+      const typed = rawValue.startsWith(' ') ? rawValue.slice(1) : rawValue;
+      for (const ch of typed) {
+        if (isFinishedRef.current) break;
+        applyTypedChar(ch);
+      }
+    }
+
+    if (mobileInputRef.current) {
+      mobileInputRef.current.value = ' ';
+    }
+  };
+
+  // Keep active cursor line visible when mobile virtual keyboard resizes window.visualViewport
+  useEffect(() => {
+    if (disabled || finished) return;
+    const scrollCursorIntoView = () => {
+      cursorRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    };
+
+    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+    vv?.addEventListener('resize', scrollCursorIntoView);
+    return () => {
+      vv?.removeEventListener('resize', scrollCursorIntoView);
+    };
+  }, [disabled, finished]);
+
   // ─── Standard & Code Keystroke Handling ───────────────────────────────────────
   useEffect(() => {
     if (disabled || !activeTextRef.current || isAmharicMode) return;
@@ -196,49 +361,40 @@ export default function TypingBox({
       if (isFinishedRef.current) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
 
+      const isMobileInputFocused =
+        mobileInputRef.current !== null && document.activeElement === mobileInputRef.current;
+
       const isTab = e.key === 'Tab';
       const isEnter = e.key === 'Enter';
       if (isTab && isCodeMode) {
         e.preventDefault();
       }
-      if (e.key !== 'Backspace' && !isEnter && !isTab && e.key.length !== 1) return;
-      if (e.key === ' ' || e.key === 'Backspace') e.preventDefault();
 
-      const text = activeTextRef.current;
-
-      if (e.key === 'Backspace') {
-        if (currentIndexRef.current === 0) return;
-        const prev = currentIndexRef.current - 1;
-        currentIndexRef.current = prev;
-        const next = new Set(mistakesRef.current);
-        next.delete(prev);
-        mistakesRef.current = next;
-        setCurrentIndex(prev);
-        setMistakes(next);
-        const prog = isTimeMode
-          ? Math.min(99, Math.round((prev / 300) * 100))
-          : (prev / text.length) * 100;
-        scheduleProgress(
-          Math.round(prog),
-          startTimeRef.current ? calcModeWpm(prev, startTimeRef.current, text) : 0
-        );
+      // When the hidden mobile <input> has focus, it handles printable chars & Backspace via onChange.
+      // Only intercept Tab/Enter here so we never double-count keystrokes.
+      if (isMobileInputFocused && !isTab && !isEnter) {
         return;
       }
 
-      let t = startTimeRef.current;
-      if (t === null) {
-        t = Date.now();
-        startTimeRef.current = t;
-        setStartTime(t);
+      if (e.key !== 'Backspace' && !isEnter && !isTab && e.key.length !== 1) return;
+      if (e.key === ' ' || e.key === 'Backspace') e.preventDefault();
+
+      if (e.key === 'Backspace') {
+        applyBackspace();
+        return;
       }
 
+      const text = activeTextRef.current;
       const idx = currentIndexRef.current;
-      if (idx >= text.length) return;
-
-      const expectedChar = text[idx];
 
       // Code mode Tab key: advance past any leading indentation spaces at cursor
       if (isTab && isCodeMode) {
+        let t = startTimeRef.current;
+        if (t === null) {
+          t = Date.now();
+          startTimeRef.current = t;
+          setStartTime(t);
+        }
         let nextIdx = idx;
         while (nextIdx < text.length && text[nextIdx] === ' ') {
           skippedIndentRef.current += 1;
@@ -258,90 +414,7 @@ export default function TypingBox({
       const typedKey = isEnter && isCodeMode ? '\n' : e.key;
       if (isEnter && !isCodeMode) return;
 
-      const now = Date.now();
-      const deltaMs =
-        lastKeystrokeAtRef.current !== null
-          ? Math.min(5000, Math.max(0, now - lastKeystrokeAtRef.current))
-          : 0;
-      lastKeystrokeAtRef.current = now;
-
-      const prevStat = keyStatsRef.current[expectedChar] ?? {
-        hits: 0,
-        misses: 0,
-        totalMs: 0,
-      };
-      const correct = typedKey === expectedChar;
-      keyStatsRef.current[expectedChar] = {
-        hits: prevStat.hits + (correct ? 1 : 0),
-        misses: prevStat.misses + (correct ? 0 : 1),
-        totalMs: prevStat.totalMs + deltaMs,
-      };
-
-      let nextMistakes = mistakesRef.current;
-      if (!correct) {
-        nextMistakes = new Set(mistakesRef.current);
-        nextMistakes.add(idx);
-        mistakesRef.current = nextMistakes;
-        setMistakes(nextMistakes);
-        // Record a replay sample on every error
-        replaySamplesRef.current.push([Math.max(0, Math.round(now - t)), idx]);
-        if (!muted) playBeep(200, 0.1);
-      } else {
-        if (!muted) playBeep(800, 0.05);
-      }
-
-      let nextIdx = idx + 1;
-
-      // Code mode: automatically skip leading indentation spaces right after pressing Enter
-      if (isCodeMode && expectedChar === '\n') {
-        while (nextIdx < text.length && text[nextIdx] === ' ') {
-          skippedIndentRef.current += 1;
-          nextIdx += 1;
-        }
-      }
-
-      currentIndexRef.current = nextIdx;
-      setCurrentIndex(nextIdx);
-
-      // Time mode: append more words ahead of time when approaching end of buffer
-      if (isTimeMode && nextIdx >= text.length - 40) {
-        const extra = generateWords(40);
-        const extended = `${text} ${extra}`;
-        activeTextRef.current = extended;
-        setActiveText(extended);
-      }
-
-      const progress = isTimeMode
-        ? Math.min(99, Math.round((nextIdx / 300) * 100))
-        : Math.round((nextIdx / text.length) * 100);
-      const wpm = calcModeWpm(nextIdx, t, text);
-
-      if (!isTimeMode && nextIdx === text.length) {
-        isFinishedRef.current = true;
-        setFinished(true);
-        if (progressTimerRef.current) {
-          clearTimeout(progressTimerRef.current);
-          progressTimerRef.current = null;
-        }
-        const timeTaken = Number(((Date.now() - t) / 1000).toFixed(2));
-        const effectiveChars = isCodeMode
-          ? Math.max(0, nextIdx - skippedIndentRef.current)
-          : nextIdx;
-        const finalWpm = Math.round(effectiveChars / 5 / Math.max(timeTaken / 60, 1 / 60));
-        setCurrentWpm(finalWpm);
-        setElapsedSeconds(Math.floor(timeTaken));
-        onProgressRef.current(100, finalWpm);
-        onFinishRef.current(
-          finalWpm,
-          nextMistakes.size,
-          timeTaken,
-          keyStatsRef.current,
-          undefined,
-          buildCompressedReplay(nextIdx, t)
-        );
-      } else {
-        scheduleProgress(progress, wpm);
-      }
+      applyTypedChar(typedKey);
     };
 
     window.addEventListener('keydown', handleKeyDown);
@@ -455,20 +528,23 @@ export default function TypingBox({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startTime, disabled, isTimeMode, durationSec]);
 
-  // Paste blocker
+  // Paste & drag-drop blocker
   useEffect(() => {
     if (disabled) return;
     const handlePaste = (e: ClipboardEvent) => {
       e.preventDefault();
-      setPasteToast(true);
-      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-      toastTimerRef.current = setTimeout(() => {
-        setPasteToast(false);
-        toastTimerRef.current = null;
-      }, 2500);
+      triggerPasteToast();
+    };
+    const handleDrop = (e: DragEvent) => {
+      e.preventDefault();
+      triggerPasteToast();
     };
     window.addEventListener('paste', handlePaste);
-    return () => window.removeEventListener('paste', handlePaste);
+    window.addEventListener('drop', handleDrop);
+    return () => {
+      window.removeEventListener('paste', handlePaste);
+      window.removeEventListener('drop', handleDrop);
+    };
   }, [disabled]);
 
   // Cleanup on unmount
@@ -526,16 +602,61 @@ export default function TypingBox({
         </div>
       )}
 
-      {/* Paragraph display */}
+      {/* Visually hidden mobile input: holds focus & captures virtual keyboard input without autocorrect */}
+      {!disabled && !isFinished && !isAmharicMode && (
+        <input
+          ref={mobileInputRef}
+          type="text"
+          defaultValue=" "
+          autoCapitalize="off"
+          autoCorrect="off"
+          autoComplete="off"
+          spellCheck={false}
+          inputMode="text"
+          aria-label="Type the paragraph here"
+          onCompositionStart={() => {
+            isComposingRef.current = true;
+          }}
+          onCompositionEnd={(e) => {
+            isComposingRef.current = false;
+            handleMobileInputChange((e.target as HTMLInputElement).value);
+          }}
+          onChange={(e) => handleMobileInputChange(e.target.value)}
+          onPaste={(e) => {
+            e.preventDefault();
+            triggerPasteToast();
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            triggerPasteToast();
+          }}
+          className="sr-only"
+        />
+      )}
+
+      {/* Paragraph display (tap anywhere to focus mobile keyboard) */}
       <div
         data-testid="typing-paragraph"
         data-current-index={currentIndex}
         tabIndex={isAmharicMode ? -1 : 0}
         onClick={() => {
-          if (isAmharicMode) imeInputRef.current?.focus();
+          if (disabled || isFinished) return;
+          if (isAmharicMode) {
+            imeInputRef.current?.focus();
+          } else {
+            mobileInputRef.current?.focus({ preventScroll: true });
+            cursorRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          }
         }}
-        onPaste={(e) => e.preventDefault()}
-        className={`p-5 md:p-7 rounded-2xl border border-[#2A2A2A] bg-[#1A1A1A] shadow-xl min-h-[130px] leading-relaxed tracking-wide select-none outline-none focus:border-blue-500/50 ${
+        onPaste={(e) => {
+          e.preventDefault();
+          triggerPasteToast();
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          triggerPasteToast();
+        }}
+        className={`p-5 md:p-7 rounded-2xl border border-[#2A2A2A] bg-[#1A1A1A] shadow-xl min-h-[130px] leading-relaxed tracking-wide select-none outline-none focus:border-blue-500/50 touch-manipulation overscroll-contain ${
           isCodeMode
             ? 'whitespace-pre-wrap overflow-x-auto text-sm md:text-base'
             : 'text-lg md:text-xl'
@@ -569,7 +690,7 @@ export default function TypingBox({
           }
           if (isCursor) {
             return (
-              <span key={index} className="relative">
+              <span key={index} ref={cursorRef} className="relative">
                 <span className="absolute -left-[1px] top-0 bottom-0 w-0.5 bg-blue-400 typing-cursor" />
                 <span className={char === '\n' ? 'text-blue-400' : 'text-slate-300'}>
                   {displayChar}
@@ -626,8 +747,9 @@ export default function TypingBox({
           ❌ <strong className="text-red-400">{mistakes.size}</strong>
         </span>
         {!disabled && !isFinished && !isAmharicMode && (
-          <span className="ml-auto text-[11px] text-slate-500 hidden sm:inline">
-            Start typing — no need to click
+          <span className="ml-auto text-[11px] text-slate-500">
+            <span className="hidden sm:inline">Start typing — no need to click</span>
+            <span className="sm:hidden">Tap text above to open keyboard</span>
           </span>
         )}
       </div>

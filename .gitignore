@@ -42,3 +42,5 @@ next-env.d.ts
 
 /app/generated/prisma
 /generated
+/public/sw.js
+/public/sw.js.map

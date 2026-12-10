@@ -1,6 +1,7 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Inter, JetBrains_Mono, Noto_Sans_Ethiopic } from 'next/font/google';
 import AuthProvider from '@/components/AuthProvider';
+import InstallPrompt from '@/components/InstallPrompt';
 import './globals.css';
 
 const inter = Inter({
@@ -21,11 +22,33 @@ const notoSansEthiopic = Noto_Sans_Ethiopic({
   display: 'swap',
 });
 
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#0F0F0F',
+};
+
 export const metadata: Metadata = {
   title: 'TypeRace — Real-time Multiplayer Typing',
   description:
     'Race your friends in real-time typing battles. Built with Next.js, Prisma, and Pusher.',
-  icons: { icon: '/favicon.ico' },
+  icons: {
+    icon: '/icons/icon-192x192.png',
+    apple: '/apple-touch-icon.png',
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'TypeRace',
+  },
+  openGraph: {
+    title: 'TypeRace — Real-time Multiplayer Typing',
+    description:
+      'Race your friends and global opponents in real-time multiplayer typing battles.',
+    type: 'website',
+    siteName: 'TypeRace',
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -34,8 +57,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="en"
       className={`${inter.variable} ${jetbrainsMono.variable} ${notoSansEthiopic.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#0F0F0F] text-slate-100">
-        <AuthProvider>{children}</AuthProvider>
+      <body className="min-h-full flex flex-col bg-[#0F0F0F] text-slate-100 pb-[env(safe-area-inset-bottom)]">
+        <AuthProvider>
+          {children}
+          <InstallPrompt />
+        </AuthProvider>
       </body>
     </html>
   );
