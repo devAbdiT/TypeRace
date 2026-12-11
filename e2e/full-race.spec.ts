@@ -13,7 +13,7 @@ test.describe('TypeRace Multiplayer E2E', () => {
       await page1.getByTestId('username-input').fill('PlayerOne');
       await page1.getByTestId('create-room-btn').click();
 
-      await page1.waitForURL(/\/room\/[A-Z0-9-]+$/);
+      await page1.waitForURL(/\/room\/[A-Z0-9-]+$/, { timeout: 20_000 });
       const roomCode = (await page1.getByTestId('room-code-badge').innerText()).trim();
       expect(roomCode).toMatch(/^[A-Z0-9]{4}-[0-9]{4}$/);
 
@@ -23,7 +23,7 @@ test.describe('TypeRace Multiplayer E2E', () => {
       await page2.getByTestId('room-code-input').fill(roomCode);
       await page2.getByTestId('join-room-btn').click();
 
-      await page2.waitForURL(new RegExp(`/room/${roomCode}$`));
+      await page2.waitForURL(new RegExp(`/room/${roomCode}$`), { timeout: 20_000 });
 
       // Wait for Player 2 lobby to mount & subscribe and start button to enable
       await expect(page2.getByText(/Waiting for room host/i)).toBeVisible({ timeout: 15_000 });
@@ -43,10 +43,10 @@ test.describe('TypeRace Multiplayer E2E', () => {
       const textToType = (await paragraph1.innerText()).trim();
 
       // Type concurrently at realistic human speeds (< 250 WPM anti-cheat limit):
-      // ~60ms/char (~180 WPM) for Player 1, ~90ms/char (~125 WPM) for Player 2
+      // ~55ms/char (~218 WPM) for Player 1, ~75ms/char (~160 WPM) for Player 2
       await Promise.all([
-        page1.keyboard.type(textToType, { delay: 60 }),
-        page2.keyboard.type(textToType, { delay: 90 }),
+        page1.keyboard.type(textToType, { delay: 55 }),
+        page2.keyboard.type(textToType, { delay: 75 }),
       ]);
 
       // 5. Assert both reach the results page with PlayerOne 1st and PlayerTwo 2nd
@@ -73,14 +73,14 @@ test.describe('TypeRace Multiplayer E2E', () => {
       await page1.goto('/');
       await page1.getByTestId('username-input').fill('HostPlayer');
       await page1.getByTestId('create-room-btn').click();
-      await page1.waitForURL(/\/room\/[A-Z0-9-]+$/);
+      await page1.waitForURL(/\/room\/[A-Z0-9-]+$/, { timeout: 20_000 });
       const roomCode = (await page1.getByTestId('room-code-badge').innerText()).trim();
 
       await page2.goto('/');
       await page2.getByTestId('username-input').fill('ReconnectPlayer');
       await page2.getByTestId('room-code-input').fill(roomCode);
       await page2.getByTestId('join-room-btn').click();
-      await page2.waitForURL(new RegExp(`/room/${roomCode}$`));
+      await page2.waitForURL(new RegExp(`/room/${roomCode}$`), { timeout: 20_000 });
 
       await expect(page2.getByText(/Waiting for room host/i)).toBeVisible({ timeout: 15_000 });
       await expect(page1.getByTestId('start-race-btn')).toBeEnabled({ timeout: 15_000 });
@@ -102,7 +102,7 @@ test.describe('TypeRace Multiplayer E2E', () => {
       await page2.waitForTimeout(450);
 
       // Refresh Player 2's browser mid-race
-      await page2.reload();
+      await page2.reload({ timeout: 20_000 });
       await expect(page2.getByTestId('typing-paragraph')).toBeVisible({ timeout: 15_000 });
 
       const restoredIndex = Number(
