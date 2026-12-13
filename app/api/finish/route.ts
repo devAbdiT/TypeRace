@@ -145,6 +145,7 @@ export async function POST(req: NextRequest) {
             accuracy: validation.accuracy,
             errors: clampedErrors,
             paragraphLength: room.paragraph.length,
+            paragraph: room.paragraph,
             timeTaken: validation.timeTakenSec,
             mode: room.mode || 'classic',
             rank,

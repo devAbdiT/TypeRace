@@ -162,3 +162,36 @@ export type CreateRoomInput = z.infer<typeof createRoomSchema>;
 export type JoinRoomInput = z.infer<typeof joinRoomSchema>;
 export type ProgressInput = z.infer<typeof progressSchema>;
 export type FinishInput = z.infer<typeof finishSchema>;
+
+// ─── Friends & Challenges Validation ──────────────────────────────────────────
+
+export const friendRequestSchema = z.object({
+  targetUsername: usernameSchema,
+});
+
+export const friendRespondSchema = z.object({
+  action: z.enum(['accept', 'decline']),
+});
+
+export const createChallengeSchema = z
+  .object({
+    scoreId: z.string().min(1).optional(),
+    attemptId: z.string().min(1).optional(),
+  })
+  .refine((d) => Boolean(d.scoreId || d.attemptId), {
+    message: 'Either scoreId or attemptId is required',
+  });
+
+export const challengeInviteSchema = z.object({
+  friendId: z.string().min(1, 'Friend ID is required'),
+});
+
+export const challengeStartSchema = z.object({
+  guestName: usernameSchema.optional(),
+});
+
+export const challengeFinishSchema = z.object({
+  attemptId: z.string().min(1, 'Attempt ID is required'),
+  errors: z.number().int().min(0).max(2000),
+  wpm: z.number().int().min(0).max(300).optional(),
+});

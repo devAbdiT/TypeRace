@@ -62,7 +62,10 @@ export const ModelName = {
   DailyAttempt: 'DailyAttempt',
   Account: 'Account',
   Session: 'Session',
-  VerificationToken: 'VerificationToken'
+  VerificationToken: 'VerificationToken',
+  Friendship: 'Friendship',
+  Challenge: 'Challenge',
+  ChallengeAttempt: 'ChallengeAttempt'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -138,6 +141,7 @@ export const ScoreScalarFieldEnum = {
   accuracy: 'accuracy',
   errors: 'errors',
   paragraphLength: 'paragraphLength',
+  paragraph: 'paragraph',
   timeTaken: 'timeTaken',
   mode: 'mode',
   isCustom: 'isCustom',
@@ -176,6 +180,7 @@ export const UserScalarFieldEnum = {
   rating: 'rating',
   peakRating: 'peakRating',
   rankedRaces: 'rankedRaces',
+  lastSeenAt: 'lastSeenAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -265,6 +270,53 @@ export const VerificationTokenScalarFieldEnum = {
 } as const
 
 export type VerificationTokenScalarFieldEnum = (typeof VerificationTokenScalarFieldEnum)[keyof typeof VerificationTokenScalarFieldEnum]
+
+
+export const FriendshipScalarFieldEnum = {
+  id: 'id',
+  requesterId: 'requesterId',
+  addresseeId: 'addresseeId',
+  status: 'status',
+  createdAt: 'createdAt',
+  respondedAt: 'respondedAt'
+} as const
+
+export type FriendshipScalarFieldEnum = (typeof FriendshipScalarFieldEnum)[keyof typeof FriendshipScalarFieldEnum]
+
+
+export const ChallengeScalarFieldEnum = {
+  id: 'id',
+  code: 'code',
+  creatorId: 'creatorId',
+  scoreId: 'scoreId',
+  paragraph: 'paragraph',
+  paragraphHash: 'paragraphHash',
+  mode: 'mode',
+  targetWpm: 'targetWpm',
+  targetAccuracy: 'targetAccuracy',
+  expiresAt: 'expiresAt',
+  createdAt: 'createdAt'
+} as const
+
+export type ChallengeScalarFieldEnum = (typeof ChallengeScalarFieldEnum)[keyof typeof ChallengeScalarFieldEnum]
+
+
+export const ChallengeAttemptScalarFieldEnum = {
+  id: 'id',
+  challengeId: 'challengeId',
+  userId: 'userId',
+  guestName: 'guestName',
+  guestToken: 'guestToken',
+  startedAt: 'startedAt',
+  finishedAt: 'finishedAt',
+  wpm: 'wpm',
+  accuracy: 'accuracy',
+  timeTaken: 'timeTaken',
+  flagged: 'flagged',
+  beatTarget: 'beatTarget'
+} as const
+
+export type ChallengeAttemptScalarFieldEnum = (typeof ChallengeAttemptScalarFieldEnum)[keyof typeof ChallengeAttemptScalarFieldEnum]
 
 
 export const SortOrder = {

@@ -7,7 +7,10 @@ export type RateLimitBucket =
   | 'createCustomRoom'
   | 'joinRoom'
   | 'progress'
-  | 'finish';
+  | 'finish'
+  | 'friendRequest'
+  | 'userSearch'
+  | 'challengeStart';
 
 // Initialize Upstash Redis client only when credentials are provided
 const isRedisConfigured = Boolean(
@@ -60,6 +63,24 @@ const limiters: Record<RateLimitBucket, Ratelimit | null> = redis
         prefix: 'typerace:rl:finish',
         analytics: true,
       }),
+      friendRequest: new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(10, '1 h'),
+        prefix: 'typerace:rl:friendRequest',
+        analytics: true,
+      }),
+      userSearch: new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(20, '1 m'),
+        prefix: 'typerace:rl:userSearch',
+        analytics: true,
+      }),
+      challengeStart: new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(10, '1 h'),
+        prefix: 'typerace:rl:challengeStart',
+        analytics: true,
+      }),
     }
   : {
       createRoom: null,
@@ -67,6 +88,9 @@ const limiters: Record<RateLimitBucket, Ratelimit | null> = redis
       joinRoom: null,
       progress: null,
       finish: null,
+      friendRequest: null,
+      userSearch: null,
+      challengeStart: null,
     };
 
 /**

@@ -3,23 +3,76 @@
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { useSession, signOut } from 'next-auth/react';
-import { Keyboard, Trophy, User, Settings, LogOut, LogIn, ChevronDown, Flame, Shield } from 'lucide-react';
+import { Keyboard, Trophy, User, Settings, LogOut, LogIn, ChevronDown, Flame, Shield, Bell, Users } from 'lucide-react';
 import MuteButton from '@/components/MuteButton';
+import { getPusherClient } from '@/lib/pusher';
+
+interface NotificationItem {
+  id: string;
+  text: string;
+  href: string;
+}
 
 export default function Navbar() {
   const { data: session, status } = useSession();
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const notifRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setDropdownOpen(false);
       }
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  // Presence ping (at most once per 60s) & private-user-{userId} live notifications
+  useEffect(() => {
+    const userId = session?.user?.id;
+    if (!userId) return;
+
+    fetch('/api/presence/ping', { method: 'POST' }).catch(() => {});
+    const pingInterval = setInterval(() => {
+      fetch('/api/presence/ping', { method: 'POST' }).catch(() => {});
+    }, 60_000);
+
+    const pusher = getPusherClient();
+    const channelName = `private-user-${userId}`;
+    const channel = pusher.subscribe(channelName);
+
+    const pushNotif = (text: string, href: string) => {
+      setNotifications((prev) => [{ id: `${Date.now()}-${Math.random()}`, text, href }, ...prev].slice(0, 10));
+      setUnreadCount((c) => c + 1);
+    };
+
+    channel.bind('friend-request', (data: { fromUsername: string }) => {
+      pushNotif(`${data.fromUsername} sent you a friend request`, '/friends');
+    });
+    channel.bind('friend-accepted', (data: { username: string }) => {
+      pushNotif(`${data.username} accepted your friend request`, '/friends');
+    });
+    channel.bind('challenge-invite', (data: { code: string; fromUsername: string; targetWpm: number }) => {
+      pushNotif(`${data.fromUsername} challenged you: Beat ${data.targetWpm} WPM!`, `/c/${data.code}`);
+    });
+    channel.bind('challenge-beaten', (data: { code: string; challengerName: string; wpm: number }) => {
+      pushNotif(`${data.challengerName} beat your challenge (${data.wpm} WPM)!`, `/c/${data.code}`);
+    });
+
+    return () => {
+      clearInterval(pingInterval);
+      channel.unbind_all();
+      pusher.unsubscribe(channelName);
+    };
+  }, [session?.user?.id]);
 
   const user = session?.user;
   const displayHandle = user?.username || user?.name || 'Racer';
@@ -61,6 +114,49 @@ export default function Navbar() {
         </Link>
 
         <MuteButton />
+
+        {user && (
+          <div className="relative" ref={notifRef}>
+            <button
+              type="button"
+              aria-label="Notifications"
+              onClick={() => {
+                setNotifOpen((o) => !o);
+                setUnreadCount(0);
+              }}
+              className="relative p-2.5 rounded-xl bg-[#1A1A1A] border border-[#2A2A2A] hover:border-slate-600 text-slate-300 hover:text-white transition-all cursor-pointer"
+            >
+              <Bell className="w-4 h-4" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
+                  {unreadCount}
+                </span>
+              )}
+            </button>
+
+            {notifOpen && (
+              <div className="absolute right-0 mt-2 w-72 rounded-xl bg-[#1A1A1A] border border-[#2A2A2A] shadow-2xl py-2 z-50 font-mono text-xs">
+                <div className="px-4 py-1.5 text-[11px] text-slate-500 uppercase tracking-wider border-b border-[#262626]">
+                  Notifications
+                </div>
+                {notifications.length === 0 ? (
+                  <p className="px-4 py-3 text-slate-500">No new notifications</p>
+                ) : (
+                  notifications.map((n) => (
+                    <Link
+                      key={n.id}
+                      href={n.href}
+                      onClick={() => setNotifOpen(false)}
+                      className="block px-4 py-2.5 text-slate-200 hover:bg-[#252525] transition-colors"
+                    >
+                      {n.text}
+                    </Link>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         {status === 'loading' ? (
           <div className="w-24 h-10 rounded-xl bg-[#1A1A1A] border border-[#2A2A2A] animate-pulse" />
@@ -111,6 +207,15 @@ export default function Navbar() {
                     Claim Username
                   </Link>
                 )}
+
+                <Link
+                  href="/friends"
+                  onClick={() => setDropdownOpen(false)}
+                  className="flex items-center gap-2.5 px-4 py-2.5 text-slate-200 hover:bg-[#252525] transition-colors"
+                >
+                  <Users className="w-4 h-4 text-emerald-400" />
+                  Friends
+                </Link>
 
                 <Link
                   href="/settings"
