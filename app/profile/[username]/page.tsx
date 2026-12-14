@@ -11,6 +11,9 @@ import {
 } from '@/lib/stats';
 import { getTodayKey, getLastNDaysKeys } from '@/lib/daily';
 import { getTier } from '@/lib/tiers';
+import { getAuthSession } from '@/lib/auth';
+import { applySeasonResetIfNeeded, ensureCurrentSeason } from '@/lib/seasonService';
+import { BADGE_META, type SeasonBadgeCode } from '@/lib/season';
 import Navbar from '@/components/Navbar';
 import FloatingLetters from '@/components/FloatingLetters';
 import WpmChart from '@/components/WpmChart';
@@ -18,6 +21,7 @@ import RatingChart from '@/components/RatingChart';
 import DailyStreakCard from '@/components/DailyStreakCard';
 import TierBadge from '@/components/TierBadge';
 import KeyHeatmap from '@/components/KeyHeatmap';
+import SeasonBanner from '@/components/SeasonBanner';
 import {
   User,
   Calendar,
@@ -79,6 +83,14 @@ export default async function ProfilePage({
     notFound();
   }
 
+  const [session, activeSeason] = await Promise.all([
+    getAuthSession(),
+    ensureCurrentSeason(),
+  ]);
+  const resetInfo = await applySeasonResetIfNeeded(user.id, activeSeason);
+  const currentRating = resetInfo?.afterRating ?? user.rating;
+  const isOwnProfile = Boolean(session?.user?.id && session.user.id === user.id);
+
   const todayKey = getTodayKey();
   const last7Keys = getLastNDaysKeys(7, todayKey).map((d) => d.dateKey);
 
@@ -91,6 +103,8 @@ export default async function ProfilePage({
     recentDaily,
     ratingHistoryRows,
     mergedKeyStats,
+    userBadges,
+    seasonHistory,
   ] = await Promise.all([
     getSummary(user.id),
     getWpmHistory(user.id, 50),
@@ -108,9 +122,20 @@ export default async function ProfilePage({
       select: { id: true, before: true, after: true, delta: true, createdAt: true },
     }),
     getMergedKeyStats(user.id),
+    db.badge.findMany({
+      where: { userId: user.id },
+      include: { season: { select: { number: true } } },
+      orderBy: { createdAt: 'desc' },
+    }),
+    db.seasonStanding.findMany({
+      where: { userId: user.id },
+      include: { season: { select: { number: true, status: true } } },
+      orderBy: { season: { number: 'desc' } },
+      take: 10,
+    }),
   ]);
 
-  const tierInfo = getTier(user.rating);
+  const tierInfo = getTier(currentRating);
   const ratingHistory = ratingHistoryRows.map((row, idx) => ({
     id: row.id,
     label: `#${idx + 1}`,
@@ -253,6 +278,87 @@ export default async function ProfilePage({
         </section>
 
         {/* Daily Streak Card */}
+        {isOwnProfile && resetInfo && (
+          <SeasonBanner
+            seasonNumber={resetInfo.seasonNumber}
+            resetApplied={resetInfo.resetApplied}
+            beforeRating={resetInfo.beforeRating}
+            afterRating={resetInfo.afterRating}
+          />
+        )}
+
+        {/* Badge Shelf & Season History */}
+        {(userBadges.length > 0 || seasonHistory.length > 0) && (
+          <section className="p-6 rounded-2xl bg-[#1A1A1A] border border-[#2A2A2A] space-y-5">
+            {userBadges.length > 0 && (
+              <div className="space-y-2.5">
+                <h2 className="font-mono text-xs uppercase tracking-wider text-slate-400">
+                  Seasonal Badges
+                </h2>
+                <div className="flex flex-wrap gap-2">
+                  {userBadges.map((b) => {
+                    const meta = BADGE_META[b.code as SeasonBadgeCode] ?? {
+                      label: b.code,
+                      icon: '🏅',
+                      colorClass: 'bg-slate-500/15 border-slate-500/40 text-slate-300',
+                    };
+                    return (
+                      <Link
+                        key={b.id}
+                        href={`/seasons/${b.season.number}`}
+                        className={`px-3 py-1.5 rounded-xl border font-mono text-xs font-semibold inline-flex items-center gap-1.5 ${meta.colorClass}`}
+                      >
+                        <span>{meta.icon}</span>
+                        <span>
+                          S{b.season.number} · {meta.label}
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {seasonHistory.length > 0 && (
+              <div className="space-y-2.5">
+                <h2 className="font-mono text-xs uppercase tracking-wider text-slate-400">
+                  Season History
+                </h2>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left font-mono text-xs">
+                    <thead className="text-slate-500 border-b border-[#262626]">
+                      <tr>
+                        <th className="py-2 pr-4">Season</th>
+                        <th className="py-2 px-3">Final Rank</th>
+                        <th className="py-2 px-3 text-right">Peak Rating</th>
+                        <th className="py-2 px-3 text-right">Best WPM</th>
+                        <th className="py-2 pl-3 text-right">Races</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#242424]">
+                      {seasonHistory.map((sh) => (
+                        <tr key={sh.id}>
+                          <td className="py-2 pr-4 font-bold text-white">
+                            <Link href={`/seasons/${sh.season.number}`} className="hover:text-blue-400">
+                              Season {sh.season.number} {sh.season.status === 'active' ? '(Live)' : ''}
+                            </Link>
+                          </td>
+                          <td className="py-2 px-3 text-amber-300">
+                            {sh.finalRank ? `#${sh.finalRank}` : 'In progress'}
+                          </td>
+                          <td className="py-2 px-3 text-right text-purple-300">{sh.peakRating}</td>
+                          <td className="py-2 px-3 text-right text-emerald-400">{sh.bestWpm}</td>
+                          <td className="py-2 pl-3 text-right text-slate-400">{sh.races}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+
         <DailyStreakCard
           currentStreak={user.currentStreak}
           longestStreak={user.longestStreak}

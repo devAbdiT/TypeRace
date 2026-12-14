@@ -53,6 +53,7 @@ export type RoomMinAggregateOutputType = {
   isRanked: boolean | null
   allowSpectators: boolean | null
   lastMirrorAt: Date | null
+  seasonId: string | null
   autoStartAt: Date | null
   avgRating: number | null
   maxPlayers: number | null
@@ -78,6 +79,7 @@ export type RoomMaxAggregateOutputType = {
   isRanked: boolean | null
   allowSpectators: boolean | null
   lastMirrorAt: Date | null
+  seasonId: string | null
   autoStartAt: Date | null
   avgRating: number | null
   maxPlayers: number | null
@@ -103,6 +105,7 @@ export type RoomCountAggregateOutputType = {
   isRanked: number
   allowSpectators: number
   lastMirrorAt: number
+  seasonId: number
   autoStartAt: number
   avgRating: number
   maxPlayers: number
@@ -142,6 +145,7 @@ export type RoomMinAggregateInputType = {
   isRanked?: true
   allowSpectators?: true
   lastMirrorAt?: true
+  seasonId?: true
   autoStartAt?: true
   avgRating?: true
   maxPlayers?: true
@@ -167,6 +171,7 @@ export type RoomMaxAggregateInputType = {
   isRanked?: true
   allowSpectators?: true
   lastMirrorAt?: true
+  seasonId?: true
   autoStartAt?: true
   avgRating?: true
   maxPlayers?: true
@@ -192,6 +197,7 @@ export type RoomCountAggregateInputType = {
   isRanked?: true
   allowSpectators?: true
   lastMirrorAt?: true
+  seasonId?: true
   autoStartAt?: true
   avgRating?: true
   maxPlayers?: true
@@ -304,6 +310,7 @@ export type RoomGroupByOutputType = {
   isRanked: boolean
   allowSpectators: boolean
   lastMirrorAt: Date | null
+  seasonId: string | null
   autoStartAt: Date | null
   avgRating: number | null
   maxPlayers: number
@@ -352,6 +359,7 @@ export type RoomWhereInput = {
   isRanked?: Prisma.BoolFilter<"Room"> | boolean
   allowSpectators?: Prisma.BoolFilter<"Room"> | boolean
   lastMirrorAt?: Prisma.DateTimeNullableFilter<"Room"> | Date | string | null
+  seasonId?: Prisma.StringNullableFilter<"Room"> | string | null
   autoStartAt?: Prisma.DateTimeNullableFilter<"Room"> | Date | string | null
   avgRating?: Prisma.IntNullableFilter<"Room"> | number | null
   maxPlayers?: Prisma.IntFilter<"Room"> | number
@@ -360,6 +368,7 @@ export type RoomWhereInput = {
   finishedAt?: Prisma.DateTimeNullableFilter<"Room"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Room"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Room"> | Date | string
+  season?: Prisma.XOR<Prisma.SeasonNullableScalarRelationFilter, Prisma.SeasonWhereInput> | null
   players?: Prisma.PlayerListRelationFilter
   ratingChanges?: Prisma.RatingChangeListRelationFilter
   chatMessages?: Prisma.ChatMessageListRelationFilter
@@ -381,6 +390,7 @@ export type RoomOrderByWithRelationInput = {
   isRanked?: Prisma.SortOrder
   allowSpectators?: Prisma.SortOrder
   lastMirrorAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  seasonId?: Prisma.SortOrderInput | Prisma.SortOrder
   autoStartAt?: Prisma.SortOrderInput | Prisma.SortOrder
   avgRating?: Prisma.SortOrderInput | Prisma.SortOrder
   maxPlayers?: Prisma.SortOrder
@@ -389,6 +399,7 @@ export type RoomOrderByWithRelationInput = {
   finishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  season?: Prisma.SeasonOrderByWithRelationInput
   players?: Prisma.PlayerOrderByRelationAggregateInput
   ratingChanges?: Prisma.RatingChangeOrderByRelationAggregateInput
   chatMessages?: Prisma.ChatMessageOrderByRelationAggregateInput
@@ -413,6 +424,7 @@ export type RoomWhereUniqueInput = Prisma.AtLeast<{
   isRanked?: Prisma.BoolFilter<"Room"> | boolean
   allowSpectators?: Prisma.BoolFilter<"Room"> | boolean
   lastMirrorAt?: Prisma.DateTimeNullableFilter<"Room"> | Date | string | null
+  seasonId?: Prisma.StringNullableFilter<"Room"> | string | null
   autoStartAt?: Prisma.DateTimeNullableFilter<"Room"> | Date | string | null
   avgRating?: Prisma.IntNullableFilter<"Room"> | number | null
   maxPlayers?: Prisma.IntFilter<"Room"> | number
@@ -421,6 +433,7 @@ export type RoomWhereUniqueInput = Prisma.AtLeast<{
   finishedAt?: Prisma.DateTimeNullableFilter<"Room"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Room"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Room"> | Date | string
+  season?: Prisma.XOR<Prisma.SeasonNullableScalarRelationFilter, Prisma.SeasonWhereInput> | null
   players?: Prisma.PlayerListRelationFilter
   ratingChanges?: Prisma.RatingChangeListRelationFilter
   chatMessages?: Prisma.ChatMessageListRelationFilter
@@ -442,6 +455,7 @@ export type RoomOrderByWithAggregationInput = {
   isRanked?: Prisma.SortOrder
   allowSpectators?: Prisma.SortOrder
   lastMirrorAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  seasonId?: Prisma.SortOrderInput | Prisma.SortOrder
   autoStartAt?: Prisma.SortOrderInput | Prisma.SortOrder
   avgRating?: Prisma.SortOrderInput | Prisma.SortOrder
   maxPlayers?: Prisma.SortOrder
@@ -475,6 +489,7 @@ export type RoomScalarWhereWithAggregatesInput = {
   isRanked?: Prisma.BoolWithAggregatesFilter<"Room"> | boolean
   allowSpectators?: Prisma.BoolWithAggregatesFilter<"Room"> | boolean
   lastMirrorAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Room"> | Date | string | null
+  seasonId?: Prisma.StringNullableWithAggregatesFilter<"Room"> | string | null
   autoStartAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Room"> | Date | string | null
   avgRating?: Prisma.IntNullableWithAggregatesFilter<"Room"> | number | null
   maxPlayers?: Prisma.IntWithAggregatesFilter<"Room"> | number
@@ -508,6 +523,7 @@ export type RoomCreateInput = {
   finishedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  season?: Prisma.SeasonCreateNestedOneWithoutRoomsInput
   players?: Prisma.PlayerCreateNestedManyWithoutRoomInput
   ratingChanges?: Prisma.RatingChangeCreateNestedManyWithoutRoomInput
   chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutRoomInput
@@ -529,6 +545,7 @@ export type RoomUncheckedCreateInput = {
   isRanked?: boolean
   allowSpectators?: boolean
   lastMirrorAt?: Date | string | null
+  seasonId?: string | null
   autoStartAt?: Date | string | null
   avgRating?: number | null
   maxPlayers?: number
@@ -566,6 +583,7 @@ export type RoomUpdateInput = {
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  season?: Prisma.SeasonUpdateOneWithoutRoomsNestedInput
   players?: Prisma.PlayerUpdateManyWithoutRoomNestedInput
   ratingChanges?: Prisma.RatingChangeUpdateManyWithoutRoomNestedInput
   chatMessages?: Prisma.ChatMessageUpdateManyWithoutRoomNestedInput
@@ -587,6 +605,7 @@ export type RoomUncheckedUpdateInput = {
   isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
   allowSpectators?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastMirrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  seasonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   avgRating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxPlayers?: Prisma.IntFieldUpdateOperationsInput | number
@@ -616,6 +635,7 @@ export type RoomCreateManyInput = {
   isRanked?: boolean
   allowSpectators?: boolean
   lastMirrorAt?: Date | string | null
+  seasonId?: string | null
   autoStartAt?: Date | string | null
   avgRating?: number | null
   maxPlayers?: number
@@ -666,6 +686,7 @@ export type RoomUncheckedUpdateManyInput = {
   isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
   allowSpectators?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastMirrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  seasonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   avgRating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxPlayers?: Prisma.IntFieldUpdateOperationsInput | number
@@ -691,6 +712,7 @@ export type RoomCountOrderByAggregateInput = {
   isRanked?: Prisma.SortOrder
   allowSpectators?: Prisma.SortOrder
   lastMirrorAt?: Prisma.SortOrder
+  seasonId?: Prisma.SortOrder
   autoStartAt?: Prisma.SortOrder
   avgRating?: Prisma.SortOrder
   maxPlayers?: Prisma.SortOrder
@@ -722,6 +744,7 @@ export type RoomMaxOrderByAggregateInput = {
   isRanked?: Prisma.SortOrder
   allowSpectators?: Prisma.SortOrder
   lastMirrorAt?: Prisma.SortOrder
+  seasonId?: Prisma.SortOrder
   autoStartAt?: Prisma.SortOrder
   avgRating?: Prisma.SortOrder
   maxPlayers?: Prisma.SortOrder
@@ -747,6 +770,7 @@ export type RoomMinOrderByAggregateInput = {
   isRanked?: Prisma.SortOrder
   allowSpectators?: Prisma.SortOrder
   lastMirrorAt?: Prisma.SortOrder
+  seasonId?: Prisma.SortOrder
   autoStartAt?: Prisma.SortOrder
   avgRating?: Prisma.SortOrder
   maxPlayers?: Prisma.SortOrder
@@ -766,6 +790,16 @@ export type RoomSumOrderByAggregateInput = {
 export type RoomScalarRelationFilter = {
   is?: Prisma.RoomWhereInput
   isNot?: Prisma.RoomWhereInput
+}
+
+export type RoomListRelationFilter = {
+  every?: Prisma.RoomWhereInput
+  some?: Prisma.RoomWhereInput
+  none?: Prisma.RoomWhereInput
+}
+
+export type RoomOrderByRelationAggregateInput = {
+  _count?: Prisma.SortOrder
 }
 
 export type StringFieldUpdateOperationsInput = {
@@ -864,6 +898,48 @@ export type RoomUpdateOneRequiredWithoutReportsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.RoomUpdateToOneWithWhereWithoutReportsInput, Prisma.RoomUpdateWithoutReportsInput>, Prisma.RoomUncheckedUpdateWithoutReportsInput>
 }
 
+export type RoomCreateNestedManyWithoutSeasonInput = {
+  create?: Prisma.XOR<Prisma.RoomCreateWithoutSeasonInput, Prisma.RoomUncheckedCreateWithoutSeasonInput> | Prisma.RoomCreateWithoutSeasonInput[] | Prisma.RoomUncheckedCreateWithoutSeasonInput[]
+  connectOrCreate?: Prisma.RoomCreateOrConnectWithoutSeasonInput | Prisma.RoomCreateOrConnectWithoutSeasonInput[]
+  createMany?: Prisma.RoomCreateManySeasonInputEnvelope
+  connect?: Prisma.RoomWhereUniqueInput | Prisma.RoomWhereUniqueInput[]
+}
+
+export type RoomUncheckedCreateNestedManyWithoutSeasonInput = {
+  create?: Prisma.XOR<Prisma.RoomCreateWithoutSeasonInput, Prisma.RoomUncheckedCreateWithoutSeasonInput> | Prisma.RoomCreateWithoutSeasonInput[] | Prisma.RoomUncheckedCreateWithoutSeasonInput[]
+  connectOrCreate?: Prisma.RoomCreateOrConnectWithoutSeasonInput | Prisma.RoomCreateOrConnectWithoutSeasonInput[]
+  createMany?: Prisma.RoomCreateManySeasonInputEnvelope
+  connect?: Prisma.RoomWhereUniqueInput | Prisma.RoomWhereUniqueInput[]
+}
+
+export type RoomUpdateManyWithoutSeasonNestedInput = {
+  create?: Prisma.XOR<Prisma.RoomCreateWithoutSeasonInput, Prisma.RoomUncheckedCreateWithoutSeasonInput> | Prisma.RoomCreateWithoutSeasonInput[] | Prisma.RoomUncheckedCreateWithoutSeasonInput[]
+  connectOrCreate?: Prisma.RoomCreateOrConnectWithoutSeasonInput | Prisma.RoomCreateOrConnectWithoutSeasonInput[]
+  upsert?: Prisma.RoomUpsertWithWhereUniqueWithoutSeasonInput | Prisma.RoomUpsertWithWhereUniqueWithoutSeasonInput[]
+  createMany?: Prisma.RoomCreateManySeasonInputEnvelope
+  set?: Prisma.RoomWhereUniqueInput | Prisma.RoomWhereUniqueInput[]
+  disconnect?: Prisma.RoomWhereUniqueInput | Prisma.RoomWhereUniqueInput[]
+  delete?: Prisma.RoomWhereUniqueInput | Prisma.RoomWhereUniqueInput[]
+  connect?: Prisma.RoomWhereUniqueInput | Prisma.RoomWhereUniqueInput[]
+  update?: Prisma.RoomUpdateWithWhereUniqueWithoutSeasonInput | Prisma.RoomUpdateWithWhereUniqueWithoutSeasonInput[]
+  updateMany?: Prisma.RoomUpdateManyWithWhereWithoutSeasonInput | Prisma.RoomUpdateManyWithWhereWithoutSeasonInput[]
+  deleteMany?: Prisma.RoomScalarWhereInput | Prisma.RoomScalarWhereInput[]
+}
+
+export type RoomUncheckedUpdateManyWithoutSeasonNestedInput = {
+  create?: Prisma.XOR<Prisma.RoomCreateWithoutSeasonInput, Prisma.RoomUncheckedCreateWithoutSeasonInput> | Prisma.RoomCreateWithoutSeasonInput[] | Prisma.RoomUncheckedCreateWithoutSeasonInput[]
+  connectOrCreate?: Prisma.RoomCreateOrConnectWithoutSeasonInput | Prisma.RoomCreateOrConnectWithoutSeasonInput[]
+  upsert?: Prisma.RoomUpsertWithWhereUniqueWithoutSeasonInput | Prisma.RoomUpsertWithWhereUniqueWithoutSeasonInput[]
+  createMany?: Prisma.RoomCreateManySeasonInputEnvelope
+  set?: Prisma.RoomWhereUniqueInput | Prisma.RoomWhereUniqueInput[]
+  disconnect?: Prisma.RoomWhereUniqueInput | Prisma.RoomWhereUniqueInput[]
+  delete?: Prisma.RoomWhereUniqueInput | Prisma.RoomWhereUniqueInput[]
+  connect?: Prisma.RoomWhereUniqueInput | Prisma.RoomWhereUniqueInput[]
+  update?: Prisma.RoomUpdateWithWhereUniqueWithoutSeasonInput | Prisma.RoomUpdateWithWhereUniqueWithoutSeasonInput[]
+  updateMany?: Prisma.RoomUpdateManyWithWhereWithoutSeasonInput | Prisma.RoomUpdateManyWithWhereWithoutSeasonInput[]
+  deleteMany?: Prisma.RoomScalarWhereInput | Prisma.RoomScalarWhereInput[]
+}
+
 export type RoomCreateWithoutPlayersInput = {
   id?: string
   code: string
@@ -887,6 +963,7 @@ export type RoomCreateWithoutPlayersInput = {
   finishedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  season?: Prisma.SeasonCreateNestedOneWithoutRoomsInput
   ratingChanges?: Prisma.RatingChangeCreateNestedManyWithoutRoomInput
   chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutRoomInput
   reports?: Prisma.ReportCreateNestedManyWithoutRoomInput
@@ -907,6 +984,7 @@ export type RoomUncheckedCreateWithoutPlayersInput = {
   isRanked?: boolean
   allowSpectators?: boolean
   lastMirrorAt?: Date | string | null
+  seasonId?: string | null
   autoStartAt?: Date | string | null
   avgRating?: number | null
   maxPlayers?: number
@@ -959,6 +1037,7 @@ export type RoomUpdateWithoutPlayersInput = {
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  season?: Prisma.SeasonUpdateOneWithoutRoomsNestedInput
   ratingChanges?: Prisma.RatingChangeUpdateManyWithoutRoomNestedInput
   chatMessages?: Prisma.ChatMessageUpdateManyWithoutRoomNestedInput
   reports?: Prisma.ReportUpdateManyWithoutRoomNestedInput
@@ -979,6 +1058,7 @@ export type RoomUncheckedUpdateWithoutPlayersInput = {
   isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
   allowSpectators?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastMirrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  seasonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   avgRating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxPlayers?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1015,6 +1095,7 @@ export type RoomCreateWithoutRatingChangesInput = {
   finishedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  season?: Prisma.SeasonCreateNestedOneWithoutRoomsInput
   players?: Prisma.PlayerCreateNestedManyWithoutRoomInput
   chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutRoomInput
   reports?: Prisma.ReportCreateNestedManyWithoutRoomInput
@@ -1035,6 +1116,7 @@ export type RoomUncheckedCreateWithoutRatingChangesInput = {
   isRanked?: boolean
   allowSpectators?: boolean
   lastMirrorAt?: Date | string | null
+  seasonId?: string | null
   autoStartAt?: Date | string | null
   avgRating?: number | null
   maxPlayers?: number
@@ -1087,6 +1169,7 @@ export type RoomUpdateWithoutRatingChangesInput = {
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  season?: Prisma.SeasonUpdateOneWithoutRoomsNestedInput
   players?: Prisma.PlayerUpdateManyWithoutRoomNestedInput
   chatMessages?: Prisma.ChatMessageUpdateManyWithoutRoomNestedInput
   reports?: Prisma.ReportUpdateManyWithoutRoomNestedInput
@@ -1107,6 +1190,7 @@ export type RoomUncheckedUpdateWithoutRatingChangesInput = {
   isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
   allowSpectators?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastMirrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  seasonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   avgRating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxPlayers?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1143,6 +1227,7 @@ export type RoomCreateWithoutChatMessagesInput = {
   finishedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  season?: Prisma.SeasonCreateNestedOneWithoutRoomsInput
   players?: Prisma.PlayerCreateNestedManyWithoutRoomInput
   ratingChanges?: Prisma.RatingChangeCreateNestedManyWithoutRoomInput
   reports?: Prisma.ReportCreateNestedManyWithoutRoomInput
@@ -1163,6 +1248,7 @@ export type RoomUncheckedCreateWithoutChatMessagesInput = {
   isRanked?: boolean
   allowSpectators?: boolean
   lastMirrorAt?: Date | string | null
+  seasonId?: string | null
   autoStartAt?: Date | string | null
   avgRating?: number | null
   maxPlayers?: number
@@ -1215,6 +1301,7 @@ export type RoomUpdateWithoutChatMessagesInput = {
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  season?: Prisma.SeasonUpdateOneWithoutRoomsNestedInput
   players?: Prisma.PlayerUpdateManyWithoutRoomNestedInput
   ratingChanges?: Prisma.RatingChangeUpdateManyWithoutRoomNestedInput
   reports?: Prisma.ReportUpdateManyWithoutRoomNestedInput
@@ -1235,6 +1322,7 @@ export type RoomUncheckedUpdateWithoutChatMessagesInput = {
   isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
   allowSpectators?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastMirrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  seasonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   avgRating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxPlayers?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1271,6 +1359,7 @@ export type RoomCreateWithoutReportsInput = {
   finishedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  season?: Prisma.SeasonCreateNestedOneWithoutRoomsInput
   players?: Prisma.PlayerCreateNestedManyWithoutRoomInput
   ratingChanges?: Prisma.RatingChangeCreateNestedManyWithoutRoomInput
   chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutRoomInput
@@ -1291,6 +1380,7 @@ export type RoomUncheckedCreateWithoutReportsInput = {
   isRanked?: boolean
   allowSpectators?: boolean
   lastMirrorAt?: Date | string | null
+  seasonId?: string | null
   autoStartAt?: Date | string | null
   avgRating?: number | null
   maxPlayers?: number
@@ -1343,12 +1433,209 @@ export type RoomUpdateWithoutReportsInput = {
   finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  season?: Prisma.SeasonUpdateOneWithoutRoomsNestedInput
   players?: Prisma.PlayerUpdateManyWithoutRoomNestedInput
   ratingChanges?: Prisma.RatingChangeUpdateManyWithoutRoomNestedInput
   chatMessages?: Prisma.ChatMessageUpdateManyWithoutRoomNestedInput
 }
 
 export type RoomUncheckedUpdateWithoutReportsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  paragraph?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumRoomStatusFieldUpdateOperationsInput | $Enums.RoomStatus
+  mode?: Prisma.StringFieldUpdateOperationsInput | string
+  durationSec?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  textSource?: Prisma.StringFieldUpdateOperationsInput | string
+  language?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  author?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isCustom?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowSpectators?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastMirrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  seasonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  avgRating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxPlayers?: Prisma.IntFieldUpdateOperationsInput | number
+  hostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  players?: Prisma.PlayerUncheckedUpdateManyWithoutRoomNestedInput
+  ratingChanges?: Prisma.RatingChangeUncheckedUpdateManyWithoutRoomNestedInput
+  chatMessages?: Prisma.ChatMessageUncheckedUpdateManyWithoutRoomNestedInput
+}
+
+export type RoomCreateWithoutSeasonInput = {
+  id?: string
+  code: string
+  paragraph: string
+  status?: $Enums.RoomStatus
+  mode?: string
+  durationSec?: number | null
+  textSource?: string
+  language?: string | null
+  author?: string | null
+  isCustom?: boolean
+  isPublic?: boolean
+  isRanked?: boolean
+  allowSpectators?: boolean
+  lastMirrorAt?: Date | string | null
+  autoStartAt?: Date | string | null
+  avgRating?: number | null
+  maxPlayers?: number
+  hostId?: string | null
+  startedAt?: Date | string | null
+  finishedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  players?: Prisma.PlayerCreateNestedManyWithoutRoomInput
+  ratingChanges?: Prisma.RatingChangeCreateNestedManyWithoutRoomInput
+  chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutRoomInput
+  reports?: Prisma.ReportCreateNestedManyWithoutRoomInput
+}
+
+export type RoomUncheckedCreateWithoutSeasonInput = {
+  id?: string
+  code: string
+  paragraph: string
+  status?: $Enums.RoomStatus
+  mode?: string
+  durationSec?: number | null
+  textSource?: string
+  language?: string | null
+  author?: string | null
+  isCustom?: boolean
+  isPublic?: boolean
+  isRanked?: boolean
+  allowSpectators?: boolean
+  lastMirrorAt?: Date | string | null
+  autoStartAt?: Date | string | null
+  avgRating?: number | null
+  maxPlayers?: number
+  hostId?: string | null
+  startedAt?: Date | string | null
+  finishedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  players?: Prisma.PlayerUncheckedCreateNestedManyWithoutRoomInput
+  ratingChanges?: Prisma.RatingChangeUncheckedCreateNestedManyWithoutRoomInput
+  chatMessages?: Prisma.ChatMessageUncheckedCreateNestedManyWithoutRoomInput
+  reports?: Prisma.ReportUncheckedCreateNestedManyWithoutRoomInput
+}
+
+export type RoomCreateOrConnectWithoutSeasonInput = {
+  where: Prisma.RoomWhereUniqueInput
+  create: Prisma.XOR<Prisma.RoomCreateWithoutSeasonInput, Prisma.RoomUncheckedCreateWithoutSeasonInput>
+}
+
+export type RoomCreateManySeasonInputEnvelope = {
+  data: Prisma.RoomCreateManySeasonInput | Prisma.RoomCreateManySeasonInput[]
+  skipDuplicates?: boolean
+}
+
+export type RoomUpsertWithWhereUniqueWithoutSeasonInput = {
+  where: Prisma.RoomWhereUniqueInput
+  update: Prisma.XOR<Prisma.RoomUpdateWithoutSeasonInput, Prisma.RoomUncheckedUpdateWithoutSeasonInput>
+  create: Prisma.XOR<Prisma.RoomCreateWithoutSeasonInput, Prisma.RoomUncheckedCreateWithoutSeasonInput>
+}
+
+export type RoomUpdateWithWhereUniqueWithoutSeasonInput = {
+  where: Prisma.RoomWhereUniqueInput
+  data: Prisma.XOR<Prisma.RoomUpdateWithoutSeasonInput, Prisma.RoomUncheckedUpdateWithoutSeasonInput>
+}
+
+export type RoomUpdateManyWithWhereWithoutSeasonInput = {
+  where: Prisma.RoomScalarWhereInput
+  data: Prisma.XOR<Prisma.RoomUpdateManyMutationInput, Prisma.RoomUncheckedUpdateManyWithoutSeasonInput>
+}
+
+export type RoomScalarWhereInput = {
+  AND?: Prisma.RoomScalarWhereInput | Prisma.RoomScalarWhereInput[]
+  OR?: Prisma.RoomScalarWhereInput[]
+  NOT?: Prisma.RoomScalarWhereInput | Prisma.RoomScalarWhereInput[]
+  id?: Prisma.StringFilter<"Room"> | string
+  code?: Prisma.StringFilter<"Room"> | string
+  paragraph?: Prisma.StringFilter<"Room"> | string
+  status?: Prisma.EnumRoomStatusFilter<"Room"> | $Enums.RoomStatus
+  mode?: Prisma.StringFilter<"Room"> | string
+  durationSec?: Prisma.IntNullableFilter<"Room"> | number | null
+  textSource?: Prisma.StringFilter<"Room"> | string
+  language?: Prisma.StringNullableFilter<"Room"> | string | null
+  author?: Prisma.StringNullableFilter<"Room"> | string | null
+  isCustom?: Prisma.BoolFilter<"Room"> | boolean
+  isPublic?: Prisma.BoolFilter<"Room"> | boolean
+  isRanked?: Prisma.BoolFilter<"Room"> | boolean
+  allowSpectators?: Prisma.BoolFilter<"Room"> | boolean
+  lastMirrorAt?: Prisma.DateTimeNullableFilter<"Room"> | Date | string | null
+  seasonId?: Prisma.StringNullableFilter<"Room"> | string | null
+  autoStartAt?: Prisma.DateTimeNullableFilter<"Room"> | Date | string | null
+  avgRating?: Prisma.IntNullableFilter<"Room"> | number | null
+  maxPlayers?: Prisma.IntFilter<"Room"> | number
+  hostId?: Prisma.StringNullableFilter<"Room"> | string | null
+  startedAt?: Prisma.DateTimeNullableFilter<"Room"> | Date | string | null
+  finishedAt?: Prisma.DateTimeNullableFilter<"Room"> | Date | string | null
+  createdAt?: Prisma.DateTimeFilter<"Room"> | Date | string
+  updatedAt?: Prisma.DateTimeFilter<"Room"> | Date | string
+}
+
+export type RoomCreateManySeasonInput = {
+  id?: string
+  code: string
+  paragraph: string
+  status?: $Enums.RoomStatus
+  mode?: string
+  durationSec?: number | null
+  textSource?: string
+  language?: string | null
+  author?: string | null
+  isCustom?: boolean
+  isPublic?: boolean
+  isRanked?: boolean
+  allowSpectators?: boolean
+  lastMirrorAt?: Date | string | null
+  autoStartAt?: Date | string | null
+  avgRating?: number | null
+  maxPlayers?: number
+  hostId?: string | null
+  startedAt?: Date | string | null
+  finishedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type RoomUpdateWithoutSeasonInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  paragraph?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumRoomStatusFieldUpdateOperationsInput | $Enums.RoomStatus
+  mode?: Prisma.StringFieldUpdateOperationsInput | string
+  durationSec?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  textSource?: Prisma.StringFieldUpdateOperationsInput | string
+  language?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  author?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isCustom?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowSpectators?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastMirrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  avgRating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxPlayers?: Prisma.IntFieldUpdateOperationsInput | number
+  hostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  players?: Prisma.PlayerUpdateManyWithoutRoomNestedInput
+  ratingChanges?: Prisma.RatingChangeUpdateManyWithoutRoomNestedInput
+  chatMessages?: Prisma.ChatMessageUpdateManyWithoutRoomNestedInput
+  reports?: Prisma.ReportUpdateManyWithoutRoomNestedInput
+}
+
+export type RoomUncheckedUpdateWithoutSeasonInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.StringFieldUpdateOperationsInput | string
   paragraph?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1374,6 +1661,32 @@ export type RoomUncheckedUpdateWithoutReportsInput = {
   players?: Prisma.PlayerUncheckedUpdateManyWithoutRoomNestedInput
   ratingChanges?: Prisma.RatingChangeUncheckedUpdateManyWithoutRoomNestedInput
   chatMessages?: Prisma.ChatMessageUncheckedUpdateManyWithoutRoomNestedInput
+  reports?: Prisma.ReportUncheckedUpdateManyWithoutRoomNestedInput
+}
+
+export type RoomUncheckedUpdateManyWithoutSeasonInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  paragraph?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumRoomStatusFieldUpdateOperationsInput | $Enums.RoomStatus
+  mode?: Prisma.StringFieldUpdateOperationsInput | string
+  durationSec?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  textSource?: Prisma.StringFieldUpdateOperationsInput | string
+  language?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  author?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isCustom?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowSpectators?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastMirrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  avgRating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxPlayers?: Prisma.IntFieldUpdateOperationsInput | number
+  hostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 
@@ -1449,6 +1762,7 @@ export type RoomSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   isRanked?: boolean
   allowSpectators?: boolean
   lastMirrorAt?: boolean
+  seasonId?: boolean
   autoStartAt?: boolean
   avgRating?: boolean
   maxPlayers?: boolean
@@ -1457,6 +1771,7 @@ export type RoomSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   finishedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  season?: boolean | Prisma.Room$seasonArgs<ExtArgs>
   players?: boolean | Prisma.Room$playersArgs<ExtArgs>
   ratingChanges?: boolean | Prisma.Room$ratingChangesArgs<ExtArgs>
   chatMessages?: boolean | Prisma.Room$chatMessagesArgs<ExtArgs>
@@ -1479,6 +1794,7 @@ export type RoomSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   isRanked?: boolean
   allowSpectators?: boolean
   lastMirrorAt?: boolean
+  seasonId?: boolean
   autoStartAt?: boolean
   avgRating?: boolean
   maxPlayers?: boolean
@@ -1487,6 +1803,7 @@ export type RoomSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   finishedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  season?: boolean | Prisma.Room$seasonArgs<ExtArgs>
 }, ExtArgs["result"]["room"]>
 
 export type RoomSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1504,6 +1821,7 @@ export type RoomSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   isRanked?: boolean
   allowSpectators?: boolean
   lastMirrorAt?: boolean
+  seasonId?: boolean
   autoStartAt?: boolean
   avgRating?: boolean
   maxPlayers?: boolean
@@ -1512,6 +1830,7 @@ export type RoomSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   finishedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  season?: boolean | Prisma.Room$seasonArgs<ExtArgs>
 }, ExtArgs["result"]["room"]>
 
 export type RoomSelectScalar = {
@@ -1529,6 +1848,7 @@ export type RoomSelectScalar = {
   isRanked?: boolean
   allowSpectators?: boolean
   lastMirrorAt?: boolean
+  seasonId?: boolean
   autoStartAt?: boolean
   avgRating?: boolean
   maxPlayers?: boolean
@@ -1539,20 +1859,26 @@ export type RoomSelectScalar = {
   updatedAt?: boolean
 }
 
-export type RoomOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "paragraph" | "status" | "mode" | "durationSec" | "textSource" | "language" | "author" | "isCustom" | "isPublic" | "isRanked" | "allowSpectators" | "lastMirrorAt" | "autoStartAt" | "avgRating" | "maxPlayers" | "hostId" | "startedAt" | "finishedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["room"]>
+export type RoomOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "paragraph" | "status" | "mode" | "durationSec" | "textSource" | "language" | "author" | "isCustom" | "isPublic" | "isRanked" | "allowSpectators" | "lastMirrorAt" | "seasonId" | "autoStartAt" | "avgRating" | "maxPlayers" | "hostId" | "startedAt" | "finishedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["room"]>
 export type RoomInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  season?: boolean | Prisma.Room$seasonArgs<ExtArgs>
   players?: boolean | Prisma.Room$playersArgs<ExtArgs>
   ratingChanges?: boolean | Prisma.Room$ratingChangesArgs<ExtArgs>
   chatMessages?: boolean | Prisma.Room$chatMessagesArgs<ExtArgs>
   reports?: boolean | Prisma.Room$reportsArgs<ExtArgs>
   _count?: boolean | Prisma.RoomCountOutputTypeDefaultArgs<ExtArgs>
 }
-export type RoomIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
-export type RoomIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
+export type RoomIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  season?: boolean | Prisma.Room$seasonArgs<ExtArgs>
+}
+export type RoomIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  season?: boolean | Prisma.Room$seasonArgs<ExtArgs>
+}
 
 export type $RoomPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Room"
   objects: {
+    season: Prisma.$SeasonPayload<ExtArgs> | null
     players: Prisma.$PlayerPayload<ExtArgs>[]
     ratingChanges: Prisma.$RatingChangePayload<ExtArgs>[]
     chatMessages: Prisma.$ChatMessagePayload<ExtArgs>[]
@@ -1573,6 +1899,7 @@ export type $RoomPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     isRanked: boolean
     allowSpectators: boolean
     lastMirrorAt: Date | null
+    seasonId: string | null
     autoStartAt: Date | null
     avgRating: number | null
     maxPlayers: number
@@ -1975,6 +2302,7 @@ readonly fields: RoomFieldRefs;
  */
 export interface Prisma__RoomClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  season<T extends Prisma.Room$seasonArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Room$seasonArgs<ExtArgs>>): Prisma.Prisma__SeasonClient<runtime.Types.Result.GetResult<Prisma.$SeasonPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   players<T extends Prisma.Room$playersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Room$playersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PlayerPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   ratingChanges<T extends Prisma.Room$ratingChangesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Room$ratingChangesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RatingChangePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   chatMessages<T extends Prisma.Room$chatMessagesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Room$chatMessagesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ChatMessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -2022,6 +2350,7 @@ export interface RoomFieldRefs {
   readonly isRanked: Prisma.FieldRef<"Room", 'Boolean'>
   readonly allowSpectators: Prisma.FieldRef<"Room", 'Boolean'>
   readonly lastMirrorAt: Prisma.FieldRef<"Room", 'DateTime'>
+  readonly seasonId: Prisma.FieldRef<"Room", 'String'>
   readonly autoStartAt: Prisma.FieldRef<"Room", 'DateTime'>
   readonly avgRating: Prisma.FieldRef<"Room", 'Int'>
   readonly maxPlayers: Prisma.FieldRef<"Room", 'Int'>
@@ -2284,6 +2613,10 @@ export type RoomCreateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensions
    */
   data: Prisma.RoomCreateManyInput | Prisma.RoomCreateManyInput[]
   skipDuplicates?: boolean
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.RoomIncludeCreateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -2354,6 +2687,10 @@ export type RoomUpdateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensions
    * Limit how many Rooms to update.
    */
   limit?: number
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.RoomIncludeUpdateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -2420,6 +2757,25 @@ export type RoomDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Internal
    * Limit how many Rooms to delete.
    */
   limit?: number
+}
+
+/**
+ * Room.season
+ */
+export type Room$seasonArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Season
+   */
+  select?: Prisma.SeasonSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Season
+   */
+  omit?: Prisma.SeasonOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SeasonInclude<ExtArgs> | null
+  where?: Prisma.SeasonWhereInput
 }
 
 /**

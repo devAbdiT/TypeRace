@@ -126,3 +126,18 @@ export type ChatMessage = Prisma.ChatMessageModel
  * 
  */
 export type Report = Prisma.ReportModel
+/**
+ * Model Season
+ * 
+ */
+export type Season = Prisma.SeasonModel
+/**
+ * Model SeasonStanding
+ * 
+ */
+export type SeasonStanding = Prisma.SeasonStandingModel
+/**
+ * Model Badge
+ * 
+ */
+export type Badge = Prisma.BadgeModel

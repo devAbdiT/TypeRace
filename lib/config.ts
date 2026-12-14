@@ -27,4 +27,17 @@ export const LOBBY_MAX_AGE_MS = 3600000;
 // Offline threshold (15 seconds) before host role is automatically transferred to another connected player.
 export const HOST_TIMEOUT_MS = 15000;
 
+// Competitive season duration in days (7 days = weekly seasons).
+export const SEASON_LENGTH_DAYS = 7;
+
+// UTC day of week a season starts (1 = Monday 00:00 UTC).
+export const SEASON_START_WEEKDAY = 1;
+
+// Center rating toward which all players soft-reset at the start of a new season.
+export const RATING_MEAN = 1000;
+
+// Fraction of distance from RATING_MEAN kept after a soft reset (0.5 = keep half).
+export const SOFT_RESET_KEEP = 0.5;
+
+
 

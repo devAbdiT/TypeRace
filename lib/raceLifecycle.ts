@@ -9,6 +9,7 @@ import {
 import { calculateRaceRatings, type EloPlayerResult } from '@/lib/elo';
 import { tryAutoStartRoom } from '@/lib/matchmaking';
 import { mirrorToSpectators } from '@/lib/spectator';
+import { applySeasonResetIfNeeded, ensureCurrentSeason } from '@/lib/seasonService';
 
 export interface FinalRankingsItem {
   id: string;
@@ -147,7 +148,7 @@ export async function finalizeRace(roomId: string): Promise<{
   const [roomMeta, players] = await Promise.all([
     db.room.findUnique({
       where: { id: roomId },
-      select: { id: true, isPublic: true, mode: true, allowSpectators: true },
+      select: { id: true, isPublic: true, mode: true, allowSpectators: true, seasonId: true },
     }),
     db.player.findMany({
       where: { roomId },
@@ -257,22 +258,43 @@ export async function finalizeRace(roomId: string): Promise<{
   let ratingChanges: EloPlayerResult[] = [];
 
   if (isRankedEligible) {
+    const activeSeason = await ensureCurrentSeason();
+    // A race always counts toward the season it started in (Room.seasonId)
+    const targetSeasonId = roomMeta?.seasonId ?? activeSeason.id;
+
+    // Ensure returning players have received their single season soft-reset first
+    const resetRatings = new Map<string, number>();
+    for (const p of loggedInPlayers) {
+      if (targetSeasonId === activeSeason.id) {
+        const res = await applySeasonResetIfNeeded(p.userId!, activeSeason);
+        if (res) resetRatings.set(p.userId!, res.afterRating);
+      }
+    }
+
     // Map each logged-in player's assigned rank (null for DNF)
     const rankByPlayerId = new Map<string, number | null>();
+    const wpmByUserId = new Map<string, number>();
+    const rankByUserId = new Map<string, number | null>();
     for (const r of finalRankings) {
       rankByPlayerId.set(r.id, r.rank);
+    }
+    for (const p of loggedInPlayers) {
+      if (p.userId) {
+        wpmByUserId.set(p.userId, p.serverWpm ?? p.wpm);
+        rankByUserId.set(p.userId, rankByPlayerId.get(p.id) ?? null);
+      }
     }
 
     const eloInputs = loggedInPlayers.map((p) => ({
       userId: p.userId!,
-      rating: p.user!.rating,
+      rating: resetRatings.get(p.userId!) ?? p.user!.rating,
       rank: rankByPlayerId.get(p.id) ?? null,
       rankedRaces: p.user!.rankedRaces,
     }));
 
     ratingChanges = calculateRaceRatings(eloInputs);
 
-    // Apply all rating updates, peakRating, rankedRaces, and RatingChange records in one atomic transaction
+    // Apply all rating updates, peakRating, rankedRaces, RatingChange, and SeasonStanding in one atomic transaction
     await db.$transaction(async (tx) => {
       await tx.room.update({
         where: { id: roomId },
@@ -282,6 +304,8 @@ export async function finalizeRace(roomId: string): Promise<{
       for (const change of ratingChanges) {
         const userRec = loggedInPlayers.find((p) => p.userId === change.userId)?.user;
         const newPeak = Math.max(userRec?.peakRating ?? change.before, change.after);
+        const raceWpm = wpmByUserId.get(change.userId) ?? 0;
+        const isWin = rankByUserId.get(change.userId) === 1;
 
         await tx.user.update({
           where: { id: change.userId },
@@ -301,6 +325,38 @@ export async function finalizeRace(roomId: string): Promise<{
             delta: change.delta,
           },
         });
+
+        const existingStanding = await tx.seasonStanding.findUnique({
+          where: {
+            seasonId_userId: { seasonId: targetSeasonId, userId: change.userId },
+          },
+        });
+
+        if (existingStanding) {
+          await tx.seasonStanding.update({
+            where: { id: existingStanding.id },
+            data: {
+              rating: change.after,
+              peakRating: Math.max(existingStanding.peakRating, change.after),
+              races: { increment: 1 },
+              wins: { increment: isWin ? 1 : 0 },
+              bestWpm: Math.max(existingStanding.bestWpm, raceWpm),
+            },
+          });
+        } else {
+          await tx.seasonStanding.create({
+            data: {
+              seasonId: targetSeasonId,
+              userId: change.userId,
+              startRating: change.before,
+              rating: change.after,
+              peakRating: Math.max(change.before, change.after),
+              races: 1,
+              wins: isWin ? 1 : 0,
+              bestWpm: raceWpm,
+            },
+          });
+        }
       }
     });
   }
