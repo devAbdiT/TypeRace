@@ -5,15 +5,17 @@ const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
 
-const connectionString = process.env.DATABASE_URL;
+// Provide a harmless fallback connection string during build-time module evaluation
+// (Next.js "Collecting page data") so PrismaClient constructor never throws if
+// DATABASE_URL is absent during build. Runtime queries still require DATABASE_URL.
+const connectionString =
+  process.env.DATABASE_URL || 'postgresql://build:build@localhost:5432/build';
 
-const adapter = connectionString
-  ? new PrismaPg({ connectionString })
-  : undefined;
+const adapter = new PrismaPg({ connectionString });
 
 export const db =
   globalForPrisma.prisma ??
-  new PrismaClient(adapter ? { adapter } : ({} as unknown as { adapter: PrismaPg }));
+  new PrismaClient({ adapter });
 
 export const prisma = db;
 export default db;
