@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { containsBlockedWord } from '@/lib/wordFilter';
 
 /**
  * Username validation rule:
@@ -38,7 +39,8 @@ export const usernameSchema = z
   .regex(
     /^[a-zA-Z0-9 _-]+$/,
     'Username can only contain letters, numbers, spaces, underscores, and dashes'
-  );
+  )
+  .refine((val) => !containsBlockedWord(val), 'Username contains inappropriate language');
 
 /**
  * Room ID validation rule:
@@ -194,4 +196,25 @@ export const challengeFinishSchema = z.object({
   attemptId: z.string().min(1, 'Attempt ID is required'),
   errors: z.number().int().min(0).max(2000),
   wpm: z.number().int().min(0).max(300).optional(),
+});
+
+// ─── Chat & Moderation Validation ─────────────────────────────────────────────
+
+export const chatMessageSchema = z.object({
+  playerId: playerIdSchema,
+  kind: z.enum(['text', 'emote']),
+  body: z.string().min(1, 'Message cannot be empty').max(200, 'Message cannot exceed 200 characters'),
+});
+
+export const reportSchema = z.object({
+  roomId: z.string().min(1, 'Room ID is required'),
+  reporterPlayerId: playerIdSchema,
+  targetPlayerId: playerIdSchema,
+  messageId: z.string().min(1).optional(),
+  reason: z.enum(['harassment', 'spam', 'inappropriate_name', 'cheating', 'other']),
+  details: z.string().trim().max(300, 'Details cannot exceed 300 characters').optional(),
+});
+
+export const adminReportActionSchema = z.object({
+  action: z.enum(['dismiss', 'mute_24h', 'mute_7d']),
 });

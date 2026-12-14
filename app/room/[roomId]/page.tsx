@@ -11,6 +11,8 @@ import Countdown from '@/components/Countdown';
 import PlayerCard from '@/components/PlayerCard';
 import MuteButton, { useMutedPreference } from '@/components/MuteButton';
 import FloatingLetters from '@/components/FloatingLetters';
+import ChatPanel from '@/components/ChatPanel';
+import ReportModal, { type ReportTarget } from '@/components/ReportModal';
 import { useGhostRace } from '@/hooks/useGhostRace';
 import { trackRaceStarted, trackRaceFinished } from '@/lib/analytics';
 import {
@@ -56,6 +58,20 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
   const [isSoloPractice, setIsSoloPractice] = useState(false);
   const [raceGhostEnabled, setRaceGhostEnabled] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
+  const [activeEmotes, setActiveEmotes] = useState<Record<string, string>>({});
+
+  const handleEmoteReceived = useCallback((playerId: string, emoji: string) => {
+    setActiveEmotes((prev) => ({ ...prev, [playerId]: emoji }));
+    setTimeout(() => {
+      setActiveEmotes((cur) => {
+        if (cur[playerId] !== emoji) return cur;
+        const copy = { ...cur };
+        delete copy[playerId];
+        return copy;
+      });
+    }, 2000);
+  }, []);
 
   const { ghost, deltaSec, updatePlayerCursor } = useGhostRace({
     enabled: raceGhostEnabled && Boolean(currentPlayer?.userId),
@@ -901,10 +917,36 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {room.players.map((p) => (
-                  <PlayerCard key={p.id} player={p} isHost={p.id === room.hostId} />
+                  <div key={p.id} className="relative group">
+                    <PlayerCard player={p} isHost={p.id === room.hostId} />
+                    {p.id !== currentPlayer.id && (
+                      <button
+                        type="button"
+                        title={`Report ${p.name}`}
+                        onClick={() =>
+                          setReportTarget({
+                            targetPlayerId: p.id,
+                            targetUsername: p.name,
+                          })
+                        }
+                        className="absolute top-2 right-2 px-2 py-1 rounded-lg bg-[#121212]/90 border border-[#2A2A2A] text-[10px] font-mono text-slate-400 hover:text-rose-400 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                      >
+                        Report
+                      </button>
+                    )}
+                  </div>
                 ))}
               </div>
             </div>
+
+            <ChatPanel
+              roomId={room.id}
+              currentPlayerId={currentPlayer.id}
+              players={room.players}
+              isRacing={false}
+              onEmoteReceived={handleEmoteReceived}
+              onReportTarget={setReportTarget}
+            />
           </div>
         )}
 
@@ -963,8 +1005,18 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
                   currentPlayerId={currentPlayer.id}
                   hostId={room.hostId}
                   ghost={ghost}
+                  activeEmotes={activeEmotes}
                 />
               </div>
+
+              <ChatPanel
+                roomId={room.id}
+                currentPlayerId={currentPlayer.id}
+                players={room.players}
+                isRacing={room.status === 'IN_PROGRESS'}
+                onEmoteReceived={handleEmoteReceived}
+                onReportTarget={setReportTarget}
+              />
             </div>
 
             {/* Desktop sidebar progress bars */}
@@ -978,10 +1030,18 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
                 currentPlayerId={currentPlayer.id}
                 hostId={room.hostId}
                 ghost={ghost}
+                activeEmotes={activeEmotes}
               />
             </aside>
           </div>
         )}
+
+        <ReportModal
+          roomId={room.id}
+          reporterPlayerId={currentPlayer.id}
+          target={reportTarget}
+          onClose={() => setReportTarget(null)}
+        />
       </div>
     </main>
   );

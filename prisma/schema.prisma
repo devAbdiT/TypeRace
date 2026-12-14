@@ -45,6 +45,8 @@ model Room {
   updatedAt     DateTime       @updatedAt
   players       Player[]
   ratingChanges RatingChange[]
+  chatMessages  ChatMessage[]
+  reports       Report[]
 }
 
 model Player {
@@ -122,6 +124,8 @@ model User {
   peakRating    Int            @default(1000)
   rankedRaces   Int            @default(0)
   lastSeenAt    DateTime?
+  chatMutedUntil DateTime?
+  role          String         @default("user") // user | admin (admin set from ADMIN_EMAILS)
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
   accounts      Account[]
@@ -137,6 +141,7 @@ model User {
   receivedFriendships Friendship[]       @relation("FriendshipAddressee")
   challenges          Challenge[]
   challengeAttempts   ChallengeAttempt[]
+  chatMessages        ChatMessage[]
 }
 
 model CustomText {
@@ -275,4 +280,41 @@ model ChallengeAttempt {
   beatTarget  Boolean   @default(false)
 
   @@index([challengeId, wpm])
+}
+
+// ─── Lobby Chat, Emotes & Moderation ──────────────────────────────────────────
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  roomId    String
+  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  playerId  String
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  username  String
+  kind      String   @default("text") // text | emote | system
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([roomId, createdAt])
+}
+
+model Report {
+  id               String    @id @default(cuid())
+  roomId           String
+  room             Room      @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  reporterPlayerId String
+  reporterUserId   String?
+  targetPlayerId   String
+  targetUserId     String?
+  messageId        String?
+  reason           String    // harassment | spam | inappropriate_name | cheating | other
+  details          String?
+  status           String    @default("open") // open | actioned | dismissed
+  actionedByUserId String?
+  actionedAt       DateTime?
+  actionTaken      String?
+  createdAt        DateTime  @default(now())
+
+  @@unique([reporterPlayerId, targetPlayerId, roomId])
 }

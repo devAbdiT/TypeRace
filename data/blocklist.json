@@ -1,0 +1,7 @@
+{
+  "_comment": "Add custom blocked terms below. Severe terms reject messages; mild terms mask with ***. English base words are loaded automatically from the leo-profanity package.",
+  "severe": [],
+  "mild": [],
+  "amharic": [],
+  "afaan_oromo": []
+}
