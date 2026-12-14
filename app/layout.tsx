@@ -4,6 +4,7 @@ import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import AuthProvider from '@/components/AuthProvider';
 import InstallPrompt from '@/components/InstallPrompt';
+import MatchReadyBar from '@/components/MatchReadyBar';
 import './globals.css';
 
 const inter = Inter({
@@ -62,6 +63,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-full flex flex-col bg-[#0F0F0F] text-slate-100 pb-[env(safe-area-inset-bottom)]">
         <AuthProvider>
           {children}
+          <MatchReadyBar />
           <InstallPrompt />
         </AuthProvider>
         <Analytics />

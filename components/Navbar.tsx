@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { useSession, signOut } from 'next-auth/react';
-import { Keyboard, Trophy, User, Settings, LogOut, LogIn, ChevronDown, Flame, Shield, Bell, Users, Radio } from 'lucide-react';
+import { Keyboard, Trophy, User, Settings, LogOut, LogIn, ChevronDown, Flame, Shield, Bell, Users, Radio, Swords } from 'lucide-react';
 import MuteButton from '@/components/MuteButton';
 import { getPusherClient } from '@/lib/pusher';
 
@@ -72,6 +72,12 @@ export default function Navbar() {
         `/seasons/${data.seasonNumber}`
       );
     });
+    channel.bind('tournament-reminder', (data: { tournamentId: string; message: string }) => {
+      pushNotif(data.message, `/tournaments/${data.tournamentId}`);
+    });
+    channel.bind('tournament-cancelled', (data: { tournamentId: string; name: string; reason: string }) => {
+      pushNotif(`${data.name} cancelled: ${data.reason}`, `/tournaments/${data.tournamentId}`);
+    });
 
     return () => {
       clearInterval(pingInterval);
@@ -109,6 +115,14 @@ export default function Navbar() {
         >
           <Flame className="w-4 h-4 text-orange-400" />
           <span className="hidden sm:inline">Daily</span>
+        </Link>
+
+        <Link
+          href="/tournaments"
+          className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-[#1A1A1A] border border-[#2A2A2A] hover:border-emerald-500/50 font-mono text-sm text-slate-300 hover:text-emerald-400 transition-all duration-200"
+        >
+          <Swords className="w-4 h-4 text-emerald-400" />
+          <span className="hidden sm:inline">Tournaments</span>
         </Link>
 
         <Link

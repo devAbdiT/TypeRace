@@ -10,6 +10,7 @@ import { calculateRaceRatings, type EloPlayerResult } from '@/lib/elo';
 import { tryAutoStartRoom } from '@/lib/matchmaking';
 import { mirrorToSpectators } from '@/lib/spectator';
 import { applySeasonResetIfNeeded, ensureCurrentSeason } from '@/lib/seasonService';
+import { completeTournamentMatch } from '@/lib/tournamentService';
 
 export interface FinalRankingsItem {
   id: string;
@@ -148,7 +149,14 @@ export async function finalizeRace(roomId: string): Promise<{
   const [roomMeta, players] = await Promise.all([
     db.room.findUnique({
       where: { id: roomId },
-      select: { id: true, isPublic: true, mode: true, allowSpectators: true, seasonId: true },
+      select: {
+        id: true,
+        isPublic: true,
+        mode: true,
+        allowSpectators: true,
+        seasonId: true,
+        tournamentMatchId: true,
+      },
     }),
     db.player.findMany({
       where: { roomId },
@@ -249,7 +257,9 @@ export async function finalizeRace(roomId: string): Promise<{
   // Public Quick Match + classic mode + >= 2 logged-in players + no flagged results
   const loggedInPlayers = players.filter((p) => p.userId !== null && p.user !== null);
   const anyFlagged = players.some((p) => p.flagged);
+  const isTournamentRoom = Boolean(roomMeta?.tournamentMatchId);
   const isRankedEligible =
+    !isTournamentRoom &&
     Boolean(roomMeta?.isPublic) &&
     roomMeta?.mode === 'classic' &&
     loggedInPlayers.length >= 2 &&
@@ -361,7 +371,7 @@ export async function finalizeRace(roomId: string): Promise<{
     });
   }
 
-  // Broadcast race completion event across presence channel to redirect all racers
+  // Broadcast race completion event across presence & spectator channels
   const payload = {
     roomId,
     isRanked: isRankedEligible,
@@ -376,6 +386,29 @@ export async function finalizeRace(roomId: string): Promise<{
     ]);
   } catch (e) {
     console.warn('Pusher race finalization broadcast failed:', e);
+  }
+
+  // If this room was a tournament match, advance the unflagged winner automatically
+  if (roomMeta?.tournamentMatchId) {
+    const validCandidates = players
+      .filter((p) => p.userId && !p.flagged)
+      .sort((a, b) => {
+        if (a.finishedAt && b.finishedAt) {
+          const accDiff = (b.serverAccuracy ?? b.accuracy) - (a.serverAccuracy ?? a.accuracy);
+          const timeDiff = new Date(a.finishedAt).getTime() - new Date(b.finishedAt).getTime();
+          return timeDiff !== 0 ? timeDiff : accDiff;
+        }
+        if (a.finishedAt) return -1;
+        if (b.finishedAt) return 1;
+        return b.progress - a.progress;
+      });
+
+    const winnerUserId = validCandidates[0]?.userId ?? players.find((p) => p.userId)?.userId;
+    if (winnerUserId) {
+      await completeTournamentMatch(roomMeta.tournamentMatchId, winnerUserId).catch((e) =>
+        console.warn('Tournament match completion failed:', e)
+      );
+    }
   }
 
   return { finalized: true, rankings: finalRankings };

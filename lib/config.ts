@@ -39,5 +39,18 @@ export const RATING_MEAN = 1000;
 // Fraction of distance from RATING_MEAN kept after a soft reset (0.5 = keep half).
 export const SOFT_RESET_KEEP = 0.5;
 
+// Anti-smurf gate: minimum ranked races required to register for a tournament.
+export const TOURNAMENT_MIN_RANKED_RACES = 5;
+
+// Time allowed (90s) for both players to press Ready once a tournament match is ready.
+export const TOURNAMENT_READY_TIMEOUT_MS = 90000;
+
+// Maximum duration (10 minutes) for a tournament round before progress decides unfinished matches.
+export const TOURNAMENT_ROUND_DEADLINE_MS = 600000;
+
+// Bonus Elo rating awarded to a tournament champion.
+export const TOURNAMENT_WINNER_BONUS_ELO = 25;
+
+
 
 
