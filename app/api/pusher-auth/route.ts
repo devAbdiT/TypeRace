@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { pusherServer } from '@/lib/pusher';
+import { getAuthSession } from '@/lib/auth';
 
 // POST /api/pusher-auth - Presence & Private Channel Authentication
 export async function POST(req: NextRequest) {
@@ -26,6 +27,17 @@ export async function POST(req: NextRequest) {
 
     if (!socketId || !channelName) {
       return NextResponse.json({ error: 'Missing socket_id or channel_name' }, { status: 400 });
+    }
+
+    // Private user notification channels: ONLY the matching signed-in user may subscribe
+    if (channelName.startsWith('private-user-')) {
+      const session = await getAuthSession();
+      const targetUserId = channelName.slice('private-user-'.length);
+      if (!session?.user?.id || session.user.id !== targetUserId) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      }
+      const authResponse = pusherServer.authorizeChannel(socketId, channelName);
+      return NextResponse.json(authResponse);
     }
 
     // Presence channels require presenceData with user_id and user_info

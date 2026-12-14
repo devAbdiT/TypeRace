@@ -11,6 +11,7 @@ import { getTier } from '@/lib/tiers';
 import { formatModeLabel } from '@/lib/modes';
 import TierBadge from '@/components/TierBadge';
 import KeyHeatmap from '@/components/KeyHeatmap';
+import ChallengeShareButton from '@/components/ChallengeShareButton';
 import type { KeyStatsMap } from '@/lib/validation';
 
 function RankBadge({ rank, dnf }: { rank?: number | null; dnf?: boolean }) {
@@ -386,6 +387,10 @@ export default function ResultsPage({
             >
               <Play className="w-4 h-4 fill-current" /> Watch Replay
             </Link>
+          )}
+
+          {lastRaceScoreId && currentPlayer?.userId && !room.isCustom && (
+            <ChallengeShareButton scoreId={lastRaceScoreId} />
           )}
 
           <Link
