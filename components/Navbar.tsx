@@ -66,6 +66,12 @@ export default function Navbar() {
     channel.bind('challenge-beaten', (data: { code: string; challengerName: string; wpm: number }) => {
       pushNotif(`${data.challengerName} beat your challenge (${data.wpm} WPM)!`, `/c/${data.code}`);
     });
+    channel.bind('season-ended', (data: { seasonNumber: number; finalRank: number; rating: number }) => {
+      pushNotif(
+        `Season ${data.seasonNumber} ended — you finished #${data.finalRank} (${data.rating} Elo)!`,
+        `/seasons/${data.seasonNumber}`
+      );
+    });
 
     return () => {
       clearInterval(pingInterval);
@@ -103,6 +109,14 @@ export default function Navbar() {
         >
           <Flame className="w-4 h-4 text-orange-400" />
           <span className="hidden sm:inline">Daily</span>
+        </Link>
+
+        <Link
+          href="/seasons"
+          className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-[#1A1A1A] border border-[#2A2A2A] hover:border-amber-500/50 font-mono text-sm text-slate-300 hover:text-amber-400 transition-all duration-200"
+        >
+          <Trophy className="w-4 h-4 text-amber-400" />
+          <span className="hidden sm:inline">Seasons</span>
         </Link>
 
         <Link

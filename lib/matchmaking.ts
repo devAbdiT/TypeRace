@@ -1,6 +1,7 @@
 import { db } from '@/lib/db';
 import { pusherServer } from '@/lib/pusher';
 import { getRandomParagraph } from '@/lib/paragraphs';
+import { applySeasonResetIfNeeded, ensureCurrentSeason } from '@/lib/seasonService';
 
 const PUBLIC_ROOM_MAX_AGE_MS = 2 * 60 * 1000; // 2 minutes
 const MAX_RATING_DIFF = 150;
@@ -57,9 +58,14 @@ function computeNextAutoStartAt(
  * seat assignment so a room never exceeds maxPlayers and avgRating stays accurate.
  */
 export async function findOrCreatePublicRoom(input: MatchmakingPlayerInput) {
+  const activeSeason = await ensureCurrentSeason();
+  let playerRating = Math.max(0, Math.round(input.rating || 1000));
+  if (input.userId) {
+    const resetRes = await applySeasonResetIfNeeded(input.userId, activeSeason);
+    if (resetRes) playerRating = resetRes.afterRating;
+  }
   const now = new Date();
   const twoMinutesAgo = new Date(now.getTime() - PUBLIC_ROOM_MAX_AGE_MS);
-  const playerRating = Math.max(0, Math.round(input.rating || 1000));
 
   const txResult = await db.$transaction(async (tx) => {
     // 1. Prevent a logged-in user from sitting in two public WAITING rooms at once
@@ -194,6 +200,7 @@ export async function findOrCreatePublicRoom(input: MatchmakingPlayerInput) {
         status: 'WAITING',
         mode: 'classic',
         isPublic: true,
+        seasonId: activeSeason.id,
         maxPlayers: DEFAULT_MAX_PLAYERS,
         avgRating: playerRating,
         autoStartAt: null,

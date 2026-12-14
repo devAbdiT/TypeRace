@@ -67,7 +67,10 @@ export const ModelName = {
   Challenge: 'Challenge',
   ChallengeAttempt: 'ChallengeAttempt',
   ChatMessage: 'ChatMessage',
-  Report: 'Report'
+  Report: 'Report',
+  Season: 'Season',
+  SeasonStanding: 'SeasonStanding',
+  Badge: 'Badge'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -101,6 +104,7 @@ export const RoomScalarFieldEnum = {
   isRanked: 'isRanked',
   allowSpectators: 'allowSpectators',
   lastMirrorAt: 'lastMirrorAt',
+  seasonId: 'seasonId',
   autoStartAt: 'autoStartAt',
   avgRating: 'avgRating',
   maxPlayers: 'maxPlayers',
@@ -184,6 +188,7 @@ export const UserScalarFieldEnum = {
   rating: 'rating',
   peakRating: 'peakRating',
   rankedRaces: 'rankedRaces',
+  ratingSeasonId: 'ratingSeasonId',
   lastSeenAt: 'lastSeenAt',
   chatMutedUntil: 'chatMutedUntil',
   role: 'role',
@@ -357,6 +362,45 @@ export const ReportScalarFieldEnum = {
 } as const
 
 export type ReportScalarFieldEnum = (typeof ReportScalarFieldEnum)[keyof typeof ReportScalarFieldEnum]
+
+
+export const SeasonScalarFieldEnum = {
+  id: 'id',
+  number: 'number',
+  startsAt: 'startsAt',
+  endsAt: 'endsAt',
+  status: 'status'
+} as const
+
+export type SeasonScalarFieldEnum = (typeof SeasonScalarFieldEnum)[keyof typeof SeasonScalarFieldEnum]
+
+
+export const SeasonStandingScalarFieldEnum = {
+  id: 'id',
+  seasonId: 'seasonId',
+  userId: 'userId',
+  startRating: 'startRating',
+  rating: 'rating',
+  peakRating: 'peakRating',
+  races: 'races',
+  wins: 'wins',
+  bestWpm: 'bestWpm',
+  finalRank: 'finalRank',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SeasonStandingScalarFieldEnum = (typeof SeasonStandingScalarFieldEnum)[keyof typeof SeasonStandingScalarFieldEnum]
+
+
+export const BadgeScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  seasonId: 'seasonId',
+  code: 'code',
+  createdAt: 'createdAt'
+} as const
+
+export type BadgeScalarFieldEnum = (typeof BadgeScalarFieldEnum)[keyof typeof BadgeScalarFieldEnum]
 
 
 export const SortOrder = {

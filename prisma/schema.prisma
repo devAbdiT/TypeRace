@@ -37,6 +37,8 @@ model Room {
   isRanked        Boolean        @default(false)
   allowSpectators Boolean        @default(true)
   lastMirrorAt    DateTime?
+  seasonId        String?
+  season          Season?        @relation(fields: [seasonId], references: [id], onDelete: SetNull)
   autoStartAt     DateTime?
   avgRating     Int?
   maxPlayers    Int            @default(6)
@@ -122,10 +124,11 @@ model User {
   currentStreak Int            @default(0)
   longestStreak Int            @default(0)
   lastDailyDate String?
-  rating        Int            @default(1000)
-  peakRating    Int            @default(1000)
-  rankedRaces   Int            @default(0)
-  lastSeenAt    DateTime?
+  rating          Int            @default(1000)
+  peakRating      Int            @default(1000)
+  rankedRaces     Int            @default(0)
+  ratingSeasonId  String?
+  lastSeenAt      DateTime?
   chatMutedUntil DateTime?
   role          String         @default("user") // user | admin (admin set from ADMIN_EMAILS)
   createdAt     DateTime       @default(now())
@@ -144,6 +147,8 @@ model User {
   challenges          Challenge[]
   challengeAttempts   ChallengeAttempt[]
   chatMessages        ChatMessage[]
+  seasonStandings     SeasonStanding[]
+  badges              Badge[]
 }
 
 model CustomText {
@@ -319,4 +324,50 @@ model Report {
   createdAt        DateTime  @default(now())
 
   @@unique([reporterPlayerId, targetPlayerId, roomId])
+}
+
+// ─── Competitive Seasons & Badges ─────────────────────────────────────────────
+
+model Season {
+  id        String           @id @default(cuid())
+  number    Int              @unique
+  startsAt  DateTime
+  endsAt    DateTime
+  status    String           @default("active") // active | ended
+  standings SeasonStanding[]
+  badges    Badge[]
+  rooms     Room[]
+
+  @@index([status])
+}
+
+model SeasonStanding {
+  id          String   @id @default(cuid())
+  seasonId    String
+  season      Season   @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startRating Int
+  rating      Int
+  peakRating  Int
+  races       Int      @default(0)
+  wins        Int      @default(0)
+  bestWpm     Int      @default(0)
+  finalRank   Int?
+  updatedAt   DateTime @updatedAt
+
+  @@unique([seasonId, userId])
+  @@index([seasonId, rating])
+}
+
+model Badge {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  seasonId  String
+  season    Season   @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  code      String   // season_top1 | season_top3 | season_top10 | season_participant
+  createdAt DateTime @default(now())
+
+  @@unique([userId, seasonId, code])
 }
