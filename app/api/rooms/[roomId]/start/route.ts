@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { pusherServer } from '@/lib/pusher';
+import { mirrorToSpectators } from '@/lib/spectator';
 import { z } from 'zod';
 import { checkLimit, getClientIp } from '@/lib/rateLimit';
 import { parseBody, rateLimitResponse } from '@/lib/apiHelpers';
@@ -83,11 +84,15 @@ export async function POST(
     });
 
     try {
-      await pusherServer.trigger(`presence-room-${updatedRoom.id}`, 'race-started', {
+      const startPayload = {
         roomId: updatedRoom.id,
         status: updatedRoom.status,
         startedAt: updatedRoom.startedAt,
-      });
+      };
+      await Promise.all([
+        pusherServer.trigger(`presence-room-${updatedRoom.id}`, 'race-started', startPayload),
+        mirrorToSpectators(updatedRoom.id, updatedRoom.allowSpectators, 'race-started', startPayload),
+      ]);
     } catch (e) {
       console.warn('Pusher trigger failed (missing config?):', e);
     }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import * as Sentry from '@sentry/nextjs';
 import { db } from '@/lib/db';
 import { triggerPusherEvent } from '@/lib/pusher';
+import { mirrorToSpectators } from '@/lib/spectator';
 import { log } from '@/lib/logger';
 import { COUNTDOWN_MS, MAX_HUMAN_WPM } from '@/lib/config';
 import { shouldFinalize, finalizeRace } from '@/lib/raceLifecycle';
@@ -121,7 +122,43 @@ export async function POST(req: NextRequest) {
 
     // Lazy check: if race deadline or grace period has passed, finalize race immediately
     try {
-      const roomPlayers = await db.player.findMany({ where: { roomId: room.id } });
+      const roomPlayers = await db.player.findMany({
+        where: { roomId: room.id },
+        orderBy: { joinedAt: 'asc' },
+      });
+
+      // Mirror a throttled 500ms snapshot to spectators using an atomic DB gate.
+      // Because Postgres serializes row-level UPDATEs, only ONE serverless instance
+      // gets count === 1 per 500ms window and broadcasts `race-snapshot`.
+      if (room.allowSpectators) {
+        const mirrorNow = new Date();
+        const mirrorCutoff = new Date(mirrorNow.getTime() - 500);
+        const mirrorGate = await db.room.updateMany({
+          where: {
+            id: room.id,
+            OR: [{ lastMirrorAt: null }, { lastMirrorAt: { lt: mirrorCutoff } }],
+          },
+          data: { lastMirrorAt: mirrorNow },
+        });
+        if (mirrorGate.count === 1) {
+          const elapsedMs = room.startedAt
+            ? Math.max(0, mirrorNow.getTime() - new Date(room.startedAt).getTime())
+            : 0;
+          await mirrorToSpectators(room.id, true, 'race-snapshot', {
+            elapsedMs,
+            players: roomPlayers.map((p) => ({
+              id: p.id,
+              username: p.name,
+              progress: p.progress,
+              wpm: p.wpm,
+              finished: p.finishedAt !== null || p.status === 'FINISHED',
+              rank: p.rank,
+              connected: p.connected,
+            })),
+          });
+        }
+      }
+
       if (shouldFinalize(room, roomPlayers)) {
         await finalizeRace(room.id);
       }

@@ -12,6 +12,7 @@ import { MODE_CONFIGS, type GameModeId } from '@/lib/modes';
 import type { CodeLanguage } from '@/lib/codeSnippets';
 import { CUSTOM_TEXT_MIN_LENGTH, CUSTOM_TEXT_MAX_LENGTH } from '@/lib/textSanitizer';
 import { trackRoomCreated } from '@/lib/analytics';
+import type { LiveRoomSummary } from '@/lib/liveRooms';
 
 const MODE_OPTIONS: Array<{ id: GameModeId; icon: React.ReactNode }> = [
   { id: 'classic', icon: <FileText className="w-4 h-4" /> },
@@ -638,6 +639,9 @@ export default function HomePage() {
           </div>
         </div>
 
+        {/* Featured Live Race (highest-rated active public room; hidden when none) */}
+        <FeaturedLiveRace />
+
         {/* Guest Nudge Banner */}
         {status === 'unauthenticated' && (
           <Link
@@ -674,5 +678,46 @@ export default function HomePage() {
         </div>
       </div>
     </main>
+  );
+}
+
+function FeaturedLiveRace() {
+  const [featured, setFeatured] = useState<LiveRoomSummary | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/rooms/live')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data?.rooms?.length > 0) {
+          setFeatured(data.rooms[0]);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (!featured) return null;
+
+  return (
+    <Link
+      href={`/watch/${featured.code}`}
+      className="flex items-center justify-between p-4 rounded-2xl bg-rose-950/25 border border-rose-500/30 hover:border-rose-400/60 transition-all group"
+    >
+      <div className="flex items-center gap-3">
+        <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse shrink-0" />
+        <div className="text-left font-mono">
+          <p className="text-xs font-bold text-rose-200">
+            Watch live · Room {featured.code} ({featured.mode})
+          </p>
+          <p className="text-[11px] text-slate-400">
+            {featured.playerCount} racers · Avg {featured.avgRating} Elo
+          </p>
+        </div>
+      </div>
+      <ArrowRight className="w-4 h-4 text-rose-400 group-hover:translate-x-1 transition-transform" />
+    </Link>
   );
 }

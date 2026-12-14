@@ -33,9 +33,11 @@ model Room {
   language      String?        // javascript | python | cpp (for code)
   author        String?        // quote author (for quotes)
   isCustom      Boolean        @default(false)
-  isPublic      Boolean        @default(false)
-  isRanked      Boolean        @default(false)
-  autoStartAt   DateTime?
+  isPublic        Boolean        @default(false)
+  isRanked        Boolean        @default(false)
+  allowSpectators Boolean        @default(true)
+  lastMirrorAt    DateTime?
+  autoStartAt     DateTime?
   avgRating     Int?
   maxPlayers    Int            @default(6)
   hostId        String?

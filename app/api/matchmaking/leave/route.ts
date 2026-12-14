@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { leavePublicRoom } from '@/lib/matchmaking';
+import { mirrorToSpectators } from '@/lib/spectator';
 import { parseBody } from '@/lib/apiHelpers';
 
 const leaveSchema = z.object({
@@ -18,6 +19,7 @@ export async function POST(req: NextRequest) {
 
     const { roomId, playerId } = parsed.data;
     const result = await leavePublicRoom(roomId, playerId);
+    await mirrorToSpectators(roomId, true, 'player-left', { playerId });
 
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {

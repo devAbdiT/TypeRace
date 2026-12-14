@@ -48,6 +48,7 @@ export interface Room {
   language?: string | null;
   author?: string | null;
   isCustom?: boolean;
+  allowSpectators?: boolean;
   isPublic?: boolean;
   isRanked?: boolean;
   autoStartAt?: string | Date | null;

@@ -16,7 +16,8 @@ export type RateLimitBucket =
   | 'chatGuestBurst'
   | 'chatEmote'
   | 'reportUser'
-  | 'reportGuest';
+  | 'reportGuest'
+  | 'spectate';
 
 // Initialize Upstash Redis client only when credentials are provided
 const isRedisConfigured = Boolean(
@@ -123,6 +124,12 @@ const limiters: Record<RateLimitBucket, Ratelimit | null> = redis
         prefix: 'typerace:rl:reportGuest',
         analytics: true,
       }),
+      spectate: new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(30, '1 m'),
+        prefix: 'typerace:rl:spectate',
+        analytics: true,
+      }),
     }
   : {
       createRoom: null,
@@ -139,6 +146,7 @@ const limiters: Record<RateLimitBucket, Ratelimit | null> = redis
       chatEmote: null,
       reportUser: null,
       reportGuest: null,
+      spectate: null,
     };
 
 /**

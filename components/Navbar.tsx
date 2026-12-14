@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { useSession, signOut } from 'next-auth/react';
-import { Keyboard, Trophy, User, Settings, LogOut, LogIn, ChevronDown, Flame, Shield, Bell, Users } from 'lucide-react';
+import { Keyboard, Trophy, User, Settings, LogOut, LogIn, ChevronDown, Flame, Shield, Bell, Users, Radio } from 'lucide-react';
 import MuteButton from '@/components/MuteButton';
 import { getPusherClient } from '@/lib/pusher';
 
@@ -89,6 +89,14 @@ export default function Navbar() {
       </Link>
 
       <div className="flex items-center gap-2 sm:gap-3">
+        <Link
+          href="/live"
+          className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-[#1A1A1A] border border-[#2A2A2A] hover:border-rose-500/50 font-mono text-sm text-slate-300 hover:text-rose-400 transition-all duration-200"
+        >
+          <Radio className="w-4 h-4 text-rose-400" />
+          <span className="hidden sm:inline">Live</span>
+        </Link>
+
         <Link
           href="/daily"
           className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-[#1A1A1A] border border-[#2A2A2A] hover:border-orange-500/50 font-mono text-sm text-slate-300 hover:text-orange-400 transition-all duration-200"
