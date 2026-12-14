@@ -70,7 +70,10 @@ export const ModelName = {
   Report: 'Report',
   Season: 'Season',
   SeasonStanding: 'SeasonStanding',
-  Badge: 'Badge'
+  Badge: 'Badge',
+  Tournament: 'Tournament',
+  TournamentEntry: 'TournamentEntry',
+  TournamentMatch: 'TournamentMatch'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -105,6 +108,7 @@ export const RoomScalarFieldEnum = {
   allowSpectators: 'allowSpectators',
   lastMirrorAt: 'lastMirrorAt',
   seasonId: 'seasonId',
+  tournamentMatchId: 'tournamentMatchId',
   autoStartAt: 'autoStartAt',
   avgRating: 'avgRating',
   maxPlayers: 'maxPlayers',
@@ -401,6 +405,58 @@ export const BadgeScalarFieldEnum = {
 } as const
 
 export type BadgeScalarFieldEnum = (typeof BadgeScalarFieldEnum)[keyof typeof BadgeScalarFieldEnum]
+
+
+export const TournamentScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  size: 'size',
+  mode: 'mode',
+  seasonId: 'seasonId',
+  startsAt: 'startsAt',
+  registrationClosesAt: 'registrationClosesAt',
+  status: 'status',
+  currentRound: 'currentRound',
+  roundDeadline: 'roundDeadline',
+  remindedClosing: 'remindedClosing',
+  reminded5Min: 'reminded5Min',
+  createdAt: 'createdAt'
+} as const
+
+export type TournamentScalarFieldEnum = (typeof TournamentScalarFieldEnum)[keyof typeof TournamentScalarFieldEnum]
+
+
+export const TournamentEntryScalarFieldEnum = {
+  id: 'id',
+  tournamentId: 'tournamentId',
+  userId: 'userId',
+  seed: 'seed',
+  ratingAtEntry: 'ratingAtEntry',
+  eliminatedInRound: 'eliminatedInRound',
+  placement: 'placement'
+} as const
+
+export type TournamentEntryScalarFieldEnum = (typeof TournamentEntryScalarFieldEnum)[keyof typeof TournamentEntryScalarFieldEnum]
+
+
+export const TournamentMatchScalarFieldEnum = {
+  id: 'id',
+  tournamentId: 'tournamentId',
+  round: 'round',
+  slot: 'slot',
+  player1Id: 'player1Id',
+  player2Id: 'player2Id',
+  player1Ready: 'player1Ready',
+  player2Ready: 'player2Ready',
+  winnerId: 'winnerId',
+  roomId: 'roomId',
+  status: 'status',
+  nextMatchId: 'nextMatchId',
+  nextSlotSide: 'nextSlotSide',
+  readyDeadline: 'readyDeadline'
+} as const
+
+export type TournamentMatchScalarFieldEnum = (typeof TournamentMatchScalarFieldEnum)[keyof typeof TournamentMatchScalarFieldEnum]
 
 
 export const SortOrder = {

@@ -37,9 +37,10 @@ model Room {
   isRanked        Boolean        @default(false)
   allowSpectators Boolean        @default(true)
   lastMirrorAt    DateTime?
-  seasonId        String?
-  season          Season?        @relation(fields: [seasonId], references: [id], onDelete: SetNull)
-  autoStartAt     DateTime?
+  seasonId          String?
+  season            Season?        @relation(fields: [seasonId], references: [id], onDelete: SetNull)
+  tournamentMatchId String?
+  autoStartAt       DateTime?
   avgRating     Int?
   maxPlayers    Int            @default(6)
   hostId        String?
@@ -149,6 +150,7 @@ model User {
   chatMessages        ChatMessage[]
   seasonStandings     SeasonStanding[]
   badges              Badge[]
+  tournamentEntries   TournamentEntry[]
 }
 
 model CustomText {
@@ -370,4 +372,60 @@ model Badge {
   createdAt DateTime @default(now())
 
   @@unique([userId, seasonId, code])
+}
+
+// ─── Single-Elimination Tournaments ───────────────────────────────────────────
+
+model Tournament {
+  id                   String            @id @default(cuid())
+  name                 String
+  size                 Int               @default(16) // 8 | 16 | 32
+  mode                 String            @default("classic")
+  seasonId             String?
+  startsAt             DateTime
+  registrationClosesAt DateTime
+  status               String            @default("registration") // registration | running | finished | cancelled
+  currentRound         Int               @default(0)
+  roundDeadline        DateTime?
+  remindedClosing      Boolean           @default(false)
+  reminded5Min         Boolean           @default(false)
+  createdAt            DateTime          @default(now())
+  entries              TournamentEntry[]
+  matches              TournamentMatch[]
+
+  @@index([status, startsAt])
+}
+
+model TournamentEntry {
+  id                String     @id @default(cuid())
+  tournamentId      String
+  tournament        Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  userId            String
+  user              User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  seed              Int?
+  ratingAtEntry     Int
+  eliminatedInRound Int?
+  placement         Int?
+
+  @@unique([tournamentId, userId])
+}
+
+model TournamentMatch {
+  id            String     @id @default(cuid())
+  tournamentId  String
+  tournament    Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  round         Int
+  slot          Int
+  player1Id     String?
+  player2Id     String?
+  player1Ready  Boolean    @default(false)
+  player2Ready  Boolean    @default(false)
+  winnerId      String?
+  roomId        String?    @unique
+  status        String     @default("pending") // pending | ready | racing | done | bye
+  nextMatchId   String?
+  nextSlotSide  Int?       // 1 or 2
+  readyDeadline DateTime?
+
+  @@unique([tournamentId, round, slot])
 }

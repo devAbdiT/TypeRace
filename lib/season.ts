@@ -52,7 +52,10 @@ export type SeasonBadgeCode =
   | 'season_top1'
   | 'season_top3'
   | 'season_top10'
-  | 'season_participant';
+  | 'season_participant'
+  | 'tournament_win'
+  | 'tournament_final'
+  | 'tournament_semifinal';
 
 /**
  * Maps a player's final season rank and race count to earned badge codes.
@@ -91,5 +94,20 @@ export const BADGE_META: Record<
     label: 'Participant',
     icon: '🎖️',
     colorClass: 'bg-slate-500/15 border-slate-500/40 text-slate-300',
+  },
+  tournament_win: {
+    label: 'Tournament Champion',
+    icon: '👑',
+    colorClass: 'bg-amber-500/20 border-amber-400/50 text-amber-200',
+  },
+  tournament_final: {
+    label: 'Tournament Finalist',
+    icon: '🥈',
+    colorClass: 'bg-purple-500/15 border-purple-400/40 text-purple-200',
+  },
+  tournament_semifinal: {
+    label: 'Tournament Semifinalist',
+    icon: '⚔️',
+    colorClass: 'bg-blue-500/15 border-blue-400/40 text-blue-200',
   },
 };

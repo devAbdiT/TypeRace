@@ -141,3 +141,18 @@ export type SeasonStanding = Prisma.SeasonStandingModel
  * 
  */
 export type Badge = Prisma.BadgeModel
+/**
+ * Model Tournament
+ * 
+ */
+export type Tournament = Prisma.TournamentModel
+/**
+ * Model TournamentEntry
+ * 
+ */
+export type TournamentEntry = Prisma.TournamentEntryModel
+/**
+ * Model TournamentMatch
+ * 
+ */
+export type TournamentMatch = Prisma.TournamentMatchModel
