@@ -4,6 +4,7 @@ import { requireAuth } from '@/lib/auth';
 import Navbar from '@/components/Navbar';
 import FloatingLetters from '@/components/FloatingLetters';
 import DeleteAccountButton from '@/components/DeleteAccountButton';
+import MutedPlayersManager from '@/components/MutedPlayersManager';
 import { ArrowLeft, Settings, ShieldAlert, User } from 'lucide-react';
 
 export default async function SettingsPage() {
@@ -52,6 +53,8 @@ export default async function SettingsPage() {
               </div>
             )}
           </div>
+
+          <MutedPlayersManager />
 
           <div className="pt-6 border-t border-[#2A2A2A] space-y-3">
             <div className="flex items-center gap-2 text-rose-400 font-mono text-xs uppercase tracking-wider font-bold">

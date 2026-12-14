@@ -12,6 +12,8 @@ import { formatModeLabel } from '@/lib/modes';
 import TierBadge from '@/components/TierBadge';
 import KeyHeatmap from '@/components/KeyHeatmap';
 import ChallengeShareButton from '@/components/ChallengeShareButton';
+import ChatPanel from '@/components/ChatPanel';
+import ReportModal, { type ReportTarget } from '@/components/ReportModal';
 import type { KeyStatsMap } from '@/lib/validation';
 
 function RankBadge({ rank, dnf }: { rank?: number | null; dnf?: boolean }) {
@@ -58,6 +60,7 @@ export default function ResultsPage({
   const [savedTextTitle, setSavedTextTitle] = useState('');
   const [saveTextState, setSaveTextState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [saveTextError, setSaveTextError] = useState('');
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
   const [isRematching, setIsRematching] = useState(false);
@@ -400,6 +403,25 @@ export default function ResultsPage({
             <Trophy className="w-4 h-4 text-amber-400" /> Leaderboard
           </Link>
         </div>
+
+        {currentPlayer && (
+          <ChatPanel
+            roomId={room.id}
+            currentPlayerId={currentPlayer.id}
+            players={room.players}
+            isRacing={false}
+            onReportTarget={setReportTarget}
+          />
+        )}
+
+        {currentPlayer && (
+          <ReportModal
+            roomId={room.id}
+            reporterPlayerId={currentPlayer.id}
+            target={reportTarget}
+            onClose={() => setReportTarget(null)}
+          />
+        )}
 
         {/* Save Custom Text (for logged-in users on custom rooms) */}
         {room.isCustom && currentPlayer?.userId && (

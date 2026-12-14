@@ -92,3 +92,13 @@ export type Challenge = Prisma.ChallengeModel
  * 
  */
 export type ChallengeAttempt = Prisma.ChallengeAttemptModel
+/**
+ * Model ChatMessage
+ * 
+ */
+export type ChatMessage = Prisma.ChatMessageModel
+/**
+ * Model Report
+ * 
+ */
+export type Report = Prisma.ReportModel

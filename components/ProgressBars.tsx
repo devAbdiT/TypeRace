@@ -19,6 +19,7 @@ interface ProgressBarsProps {
   currentPlayerId?: string;
   hostId?: string | null;
   ghost?: GhostProgress | null;
+  activeEmotes?: Record<string, string>;
 }
 
 interface ProgressPayload {
@@ -55,6 +56,7 @@ export default function ProgressBars({
   currentPlayerId,
   hostId,
   ghost = null,
+  activeEmotes = {},
 }: ProgressBarsProps) {
   const [overrides, setOverrides] = useState<Record<string, Partial<Player>>>({});
   const [currentHostId, setCurrentHostId] = useState(hostId);
@@ -213,7 +215,7 @@ export default function ProgressBars({
         return (
           <div
             key={player.id}
-            className={`p-3.5 rounded-xl border transition-all duration-300 ${
+            className={`relative p-3.5 rounded-xl border transition-all duration-300 ${
               isDisconnected ? 'opacity-60 grayscale-[40%]' : ''
             } ${
               isCurrent
@@ -221,6 +223,11 @@ export default function ProgressBars({
                 : 'bg-[#1A1A1A] border-[#2A2A2A]'
             }`}
           >
+            {activeEmotes[player.id] && (
+              <span className="absolute -top-3 right-3 px-2 py-0.5 rounded-full bg-[#121212] border border-blue-500/40 text-base shadow-lg animate-bounce z-10">
+                {activeEmotes[player.id]}
+              </span>
+            )}
             {/* Name row */}
             <div className="flex items-center justify-between mb-2 font-mono text-xs">
               <div className="flex items-center gap-2 min-w-0">

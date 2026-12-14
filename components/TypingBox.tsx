@@ -380,6 +380,15 @@ export default function TypingBox({
       if (isFinishedRef.current) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
 
+      // Never capture keystrokes meant for chat, report modal, or other form inputs
+      const activeTag = document.activeElement?.tagName;
+      if (
+        (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') &&
+        document.activeElement !== mobileInputRef.current
+      ) {
+        return;
+      }
+
       const isMobileInputFocused =
         mobileInputRef.current !== null && document.activeElement === mobileInputRef.current;
 

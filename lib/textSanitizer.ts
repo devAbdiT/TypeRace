@@ -1,4 +1,4 @@
-import { containsBlockedWord } from '@/lib/blocklist';
+import { containsBlockedWord } from '@/lib/wordFilter';
 
 export const CUSTOM_TEXT_MIN_LENGTH = 80;
 export const CUSTOM_TEXT_MAX_LENGTH = 1000;
@@ -91,6 +91,14 @@ export function sanitizeText(rawInput: string): SanitizeResult {
     return {
       ok: false,
       error: 'Text cannot consist mostly of URLs.',
+    };
+  }
+
+  // 10. Reject custom text containing blocked words
+  if (containsBlockedWord(text)) {
+    return {
+      ok: false,
+      error: 'Custom text contains inappropriate language.',
     };
   }
 

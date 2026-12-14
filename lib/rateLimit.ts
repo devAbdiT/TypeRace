@@ -10,7 +10,13 @@ export type RateLimitBucket =
   | 'finish'
   | 'friendRequest'
   | 'userSearch'
-  | 'challengeStart';
+  | 'challengeStart'
+  | 'chatTextBurst'
+  | 'chatTextMinute'
+  | 'chatGuestBurst'
+  | 'chatEmote'
+  | 'reportUser'
+  | 'reportGuest';
 
 // Initialize Upstash Redis client only when credentials are provided
 const isRedisConfigured = Boolean(
@@ -81,6 +87,42 @@ const limiters: Record<RateLimitBucket, Ratelimit | null> = redis
         prefix: 'typerace:rl:challengeStart',
         analytics: true,
       }),
+      chatTextBurst: new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(3, '5 s'),
+        prefix: 'typerace:rl:chatTextBurst',
+        analytics: true,
+      }),
+      chatTextMinute: new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(30, '1 m'),
+        prefix: 'typerace:rl:chatTextMinute',
+        analytics: true,
+      }),
+      chatGuestBurst: new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(2, '5 s'),
+        prefix: 'typerace:rl:chatGuestBurst',
+        analytics: true,
+      }),
+      chatEmote: new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(1, '3 s'),
+        prefix: 'typerace:rl:chatEmote',
+        analytics: true,
+      }),
+      reportUser: new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(5, '1 h'),
+        prefix: 'typerace:rl:reportUser',
+        analytics: true,
+      }),
+      reportGuest: new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(2, '1 h'),
+        prefix: 'typerace:rl:reportGuest',
+        analytics: true,
+      }),
     }
   : {
       createRoom: null,
@@ -91,6 +133,12 @@ const limiters: Record<RateLimitBucket, Ratelimit | null> = redis
       friendRequest: null,
       userSearch: null,
       challengeStart: null,
+      chatTextBurst: null,
+      chatTextMinute: null,
+      chatGuestBurst: null,
+      chatEmote: null,
+      reportUser: null,
+      reportGuest: null,
     };
 
 /**

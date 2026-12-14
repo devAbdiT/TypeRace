@@ -346,6 +346,8 @@ export type RoomWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"Room"> | Date | string
   players?: Prisma.PlayerListRelationFilter
   ratingChanges?: Prisma.RatingChangeListRelationFilter
+  chatMessages?: Prisma.ChatMessageListRelationFilter
+  reports?: Prisma.ReportListRelationFilter
 }
 
 export type RoomOrderByWithRelationInput = {
@@ -371,6 +373,8 @@ export type RoomOrderByWithRelationInput = {
   updatedAt?: Prisma.SortOrder
   players?: Prisma.PlayerOrderByRelationAggregateInput
   ratingChanges?: Prisma.RatingChangeOrderByRelationAggregateInput
+  chatMessages?: Prisma.ChatMessageOrderByRelationAggregateInput
+  reports?: Prisma.ReportOrderByRelationAggregateInput
 }
 
 export type RoomWhereUniqueInput = Prisma.AtLeast<{
@@ -399,6 +403,8 @@ export type RoomWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"Room"> | Date | string
   players?: Prisma.PlayerListRelationFilter
   ratingChanges?: Prisma.RatingChangeListRelationFilter
+  chatMessages?: Prisma.ChatMessageListRelationFilter
+  reports?: Prisma.ReportListRelationFilter
 }, "id" | "code">
 
 export type RoomOrderByWithAggregationInput = {
@@ -478,6 +484,8 @@ export type RoomCreateInput = {
   updatedAt?: Date | string
   players?: Prisma.PlayerCreateNestedManyWithoutRoomInput
   ratingChanges?: Prisma.RatingChangeCreateNestedManyWithoutRoomInput
+  chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutRoomInput
+  reports?: Prisma.ReportCreateNestedManyWithoutRoomInput
 }
 
 export type RoomUncheckedCreateInput = {
@@ -503,6 +511,8 @@ export type RoomUncheckedCreateInput = {
   updatedAt?: Date | string
   players?: Prisma.PlayerUncheckedCreateNestedManyWithoutRoomInput
   ratingChanges?: Prisma.RatingChangeUncheckedCreateNestedManyWithoutRoomInput
+  chatMessages?: Prisma.ChatMessageUncheckedCreateNestedManyWithoutRoomInput
+  reports?: Prisma.ReportUncheckedCreateNestedManyWithoutRoomInput
 }
 
 export type RoomUpdateInput = {
@@ -528,6 +538,8 @@ export type RoomUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   players?: Prisma.PlayerUpdateManyWithoutRoomNestedInput
   ratingChanges?: Prisma.RatingChangeUpdateManyWithoutRoomNestedInput
+  chatMessages?: Prisma.ChatMessageUpdateManyWithoutRoomNestedInput
+  reports?: Prisma.ReportUpdateManyWithoutRoomNestedInput
 }
 
 export type RoomUncheckedUpdateInput = {
@@ -553,6 +565,8 @@ export type RoomUncheckedUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   players?: Prisma.PlayerUncheckedUpdateManyWithoutRoomNestedInput
   ratingChanges?: Prisma.RatingChangeUncheckedUpdateManyWithoutRoomNestedInput
+  chatMessages?: Prisma.ChatMessageUncheckedUpdateManyWithoutRoomNestedInput
+  reports?: Prisma.ReportUncheckedUpdateManyWithoutRoomNestedInput
 }
 
 export type RoomCreateManyInput = {
@@ -778,6 +792,34 @@ export type RoomUpdateOneRequiredWithoutRatingChangesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.RoomUpdateToOneWithWhereWithoutRatingChangesInput, Prisma.RoomUpdateWithoutRatingChangesInput>, Prisma.RoomUncheckedUpdateWithoutRatingChangesInput>
 }
 
+export type RoomCreateNestedOneWithoutChatMessagesInput = {
+  create?: Prisma.XOR<Prisma.RoomCreateWithoutChatMessagesInput, Prisma.RoomUncheckedCreateWithoutChatMessagesInput>
+  connectOrCreate?: Prisma.RoomCreateOrConnectWithoutChatMessagesInput
+  connect?: Prisma.RoomWhereUniqueInput
+}
+
+export type RoomUpdateOneRequiredWithoutChatMessagesNestedInput = {
+  create?: Prisma.XOR<Prisma.RoomCreateWithoutChatMessagesInput, Prisma.RoomUncheckedCreateWithoutChatMessagesInput>
+  connectOrCreate?: Prisma.RoomCreateOrConnectWithoutChatMessagesInput
+  upsert?: Prisma.RoomUpsertWithoutChatMessagesInput
+  connect?: Prisma.RoomWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.RoomUpdateToOneWithWhereWithoutChatMessagesInput, Prisma.RoomUpdateWithoutChatMessagesInput>, Prisma.RoomUncheckedUpdateWithoutChatMessagesInput>
+}
+
+export type RoomCreateNestedOneWithoutReportsInput = {
+  create?: Prisma.XOR<Prisma.RoomCreateWithoutReportsInput, Prisma.RoomUncheckedCreateWithoutReportsInput>
+  connectOrCreate?: Prisma.RoomCreateOrConnectWithoutReportsInput
+  connect?: Prisma.RoomWhereUniqueInput
+}
+
+export type RoomUpdateOneRequiredWithoutReportsNestedInput = {
+  create?: Prisma.XOR<Prisma.RoomCreateWithoutReportsInput, Prisma.RoomUncheckedCreateWithoutReportsInput>
+  connectOrCreate?: Prisma.RoomCreateOrConnectWithoutReportsInput
+  upsert?: Prisma.RoomUpsertWithoutReportsInput
+  connect?: Prisma.RoomWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.RoomUpdateToOneWithWhereWithoutReportsInput, Prisma.RoomUpdateWithoutReportsInput>, Prisma.RoomUncheckedUpdateWithoutReportsInput>
+}
+
 export type RoomCreateWithoutPlayersInput = {
   id?: string
   code: string
@@ -800,6 +842,8 @@ export type RoomCreateWithoutPlayersInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   ratingChanges?: Prisma.RatingChangeCreateNestedManyWithoutRoomInput
+  chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutRoomInput
+  reports?: Prisma.ReportCreateNestedManyWithoutRoomInput
 }
 
 export type RoomUncheckedCreateWithoutPlayersInput = {
@@ -824,6 +868,8 @@ export type RoomUncheckedCreateWithoutPlayersInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   ratingChanges?: Prisma.RatingChangeUncheckedCreateNestedManyWithoutRoomInput
+  chatMessages?: Prisma.ChatMessageUncheckedCreateNestedManyWithoutRoomInput
+  reports?: Prisma.ReportUncheckedCreateNestedManyWithoutRoomInput
 }
 
 export type RoomCreateOrConnectWithoutPlayersInput = {
@@ -864,6 +910,8 @@ export type RoomUpdateWithoutPlayersInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   ratingChanges?: Prisma.RatingChangeUpdateManyWithoutRoomNestedInput
+  chatMessages?: Prisma.ChatMessageUpdateManyWithoutRoomNestedInput
+  reports?: Prisma.ReportUpdateManyWithoutRoomNestedInput
 }
 
 export type RoomUncheckedUpdateWithoutPlayersInput = {
@@ -888,6 +936,8 @@ export type RoomUncheckedUpdateWithoutPlayersInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   ratingChanges?: Prisma.RatingChangeUncheckedUpdateManyWithoutRoomNestedInput
+  chatMessages?: Prisma.ChatMessageUncheckedUpdateManyWithoutRoomNestedInput
+  reports?: Prisma.ReportUncheckedUpdateManyWithoutRoomNestedInput
 }
 
 export type RoomCreateWithoutRatingChangesInput = {
@@ -912,6 +962,8 @@ export type RoomCreateWithoutRatingChangesInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   players?: Prisma.PlayerCreateNestedManyWithoutRoomInput
+  chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutRoomInput
+  reports?: Prisma.ReportCreateNestedManyWithoutRoomInput
 }
 
 export type RoomUncheckedCreateWithoutRatingChangesInput = {
@@ -936,6 +988,8 @@ export type RoomUncheckedCreateWithoutRatingChangesInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   players?: Prisma.PlayerUncheckedCreateNestedManyWithoutRoomInput
+  chatMessages?: Prisma.ChatMessageUncheckedCreateNestedManyWithoutRoomInput
+  reports?: Prisma.ReportUncheckedCreateNestedManyWithoutRoomInput
 }
 
 export type RoomCreateOrConnectWithoutRatingChangesInput = {
@@ -976,6 +1030,8 @@ export type RoomUpdateWithoutRatingChangesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   players?: Prisma.PlayerUpdateManyWithoutRoomNestedInput
+  chatMessages?: Prisma.ChatMessageUpdateManyWithoutRoomNestedInput
+  reports?: Prisma.ReportUpdateManyWithoutRoomNestedInput
 }
 
 export type RoomUncheckedUpdateWithoutRatingChangesInput = {
@@ -1000,6 +1056,248 @@ export type RoomUncheckedUpdateWithoutRatingChangesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   players?: Prisma.PlayerUncheckedUpdateManyWithoutRoomNestedInput
+  chatMessages?: Prisma.ChatMessageUncheckedUpdateManyWithoutRoomNestedInput
+  reports?: Prisma.ReportUncheckedUpdateManyWithoutRoomNestedInput
+}
+
+export type RoomCreateWithoutChatMessagesInput = {
+  id?: string
+  code: string
+  paragraph: string
+  status?: $Enums.RoomStatus
+  mode?: string
+  durationSec?: number | null
+  textSource?: string
+  language?: string | null
+  author?: string | null
+  isCustom?: boolean
+  isPublic?: boolean
+  isRanked?: boolean
+  autoStartAt?: Date | string | null
+  avgRating?: number | null
+  maxPlayers?: number
+  hostId?: string | null
+  startedAt?: Date | string | null
+  finishedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  players?: Prisma.PlayerCreateNestedManyWithoutRoomInput
+  ratingChanges?: Prisma.RatingChangeCreateNestedManyWithoutRoomInput
+  reports?: Prisma.ReportCreateNestedManyWithoutRoomInput
+}
+
+export type RoomUncheckedCreateWithoutChatMessagesInput = {
+  id?: string
+  code: string
+  paragraph: string
+  status?: $Enums.RoomStatus
+  mode?: string
+  durationSec?: number | null
+  textSource?: string
+  language?: string | null
+  author?: string | null
+  isCustom?: boolean
+  isPublic?: boolean
+  isRanked?: boolean
+  autoStartAt?: Date | string | null
+  avgRating?: number | null
+  maxPlayers?: number
+  hostId?: string | null
+  startedAt?: Date | string | null
+  finishedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  players?: Prisma.PlayerUncheckedCreateNestedManyWithoutRoomInput
+  ratingChanges?: Prisma.RatingChangeUncheckedCreateNestedManyWithoutRoomInput
+  reports?: Prisma.ReportUncheckedCreateNestedManyWithoutRoomInput
+}
+
+export type RoomCreateOrConnectWithoutChatMessagesInput = {
+  where: Prisma.RoomWhereUniqueInput
+  create: Prisma.XOR<Prisma.RoomCreateWithoutChatMessagesInput, Prisma.RoomUncheckedCreateWithoutChatMessagesInput>
+}
+
+export type RoomUpsertWithoutChatMessagesInput = {
+  update: Prisma.XOR<Prisma.RoomUpdateWithoutChatMessagesInput, Prisma.RoomUncheckedUpdateWithoutChatMessagesInput>
+  create: Prisma.XOR<Prisma.RoomCreateWithoutChatMessagesInput, Prisma.RoomUncheckedCreateWithoutChatMessagesInput>
+  where?: Prisma.RoomWhereInput
+}
+
+export type RoomUpdateToOneWithWhereWithoutChatMessagesInput = {
+  where?: Prisma.RoomWhereInput
+  data: Prisma.XOR<Prisma.RoomUpdateWithoutChatMessagesInput, Prisma.RoomUncheckedUpdateWithoutChatMessagesInput>
+}
+
+export type RoomUpdateWithoutChatMessagesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  paragraph?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumRoomStatusFieldUpdateOperationsInput | $Enums.RoomStatus
+  mode?: Prisma.StringFieldUpdateOperationsInput | string
+  durationSec?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  textSource?: Prisma.StringFieldUpdateOperationsInput | string
+  language?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  author?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isCustom?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  avgRating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxPlayers?: Prisma.IntFieldUpdateOperationsInput | number
+  hostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  players?: Prisma.PlayerUpdateManyWithoutRoomNestedInput
+  ratingChanges?: Prisma.RatingChangeUpdateManyWithoutRoomNestedInput
+  reports?: Prisma.ReportUpdateManyWithoutRoomNestedInput
+}
+
+export type RoomUncheckedUpdateWithoutChatMessagesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  paragraph?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumRoomStatusFieldUpdateOperationsInput | $Enums.RoomStatus
+  mode?: Prisma.StringFieldUpdateOperationsInput | string
+  durationSec?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  textSource?: Prisma.StringFieldUpdateOperationsInput | string
+  language?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  author?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isCustom?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  avgRating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxPlayers?: Prisma.IntFieldUpdateOperationsInput | number
+  hostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  players?: Prisma.PlayerUncheckedUpdateManyWithoutRoomNestedInput
+  ratingChanges?: Prisma.RatingChangeUncheckedUpdateManyWithoutRoomNestedInput
+  reports?: Prisma.ReportUncheckedUpdateManyWithoutRoomNestedInput
+}
+
+export type RoomCreateWithoutReportsInput = {
+  id?: string
+  code: string
+  paragraph: string
+  status?: $Enums.RoomStatus
+  mode?: string
+  durationSec?: number | null
+  textSource?: string
+  language?: string | null
+  author?: string | null
+  isCustom?: boolean
+  isPublic?: boolean
+  isRanked?: boolean
+  autoStartAt?: Date | string | null
+  avgRating?: number | null
+  maxPlayers?: number
+  hostId?: string | null
+  startedAt?: Date | string | null
+  finishedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  players?: Prisma.PlayerCreateNestedManyWithoutRoomInput
+  ratingChanges?: Prisma.RatingChangeCreateNestedManyWithoutRoomInput
+  chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutRoomInput
+}
+
+export type RoomUncheckedCreateWithoutReportsInput = {
+  id?: string
+  code: string
+  paragraph: string
+  status?: $Enums.RoomStatus
+  mode?: string
+  durationSec?: number | null
+  textSource?: string
+  language?: string | null
+  author?: string | null
+  isCustom?: boolean
+  isPublic?: boolean
+  isRanked?: boolean
+  autoStartAt?: Date | string | null
+  avgRating?: number | null
+  maxPlayers?: number
+  hostId?: string | null
+  startedAt?: Date | string | null
+  finishedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  players?: Prisma.PlayerUncheckedCreateNestedManyWithoutRoomInput
+  ratingChanges?: Prisma.RatingChangeUncheckedCreateNestedManyWithoutRoomInput
+  chatMessages?: Prisma.ChatMessageUncheckedCreateNestedManyWithoutRoomInput
+}
+
+export type RoomCreateOrConnectWithoutReportsInput = {
+  where: Prisma.RoomWhereUniqueInput
+  create: Prisma.XOR<Prisma.RoomCreateWithoutReportsInput, Prisma.RoomUncheckedCreateWithoutReportsInput>
+}
+
+export type RoomUpsertWithoutReportsInput = {
+  update: Prisma.XOR<Prisma.RoomUpdateWithoutReportsInput, Prisma.RoomUncheckedUpdateWithoutReportsInput>
+  create: Prisma.XOR<Prisma.RoomCreateWithoutReportsInput, Prisma.RoomUncheckedCreateWithoutReportsInput>
+  where?: Prisma.RoomWhereInput
+}
+
+export type RoomUpdateToOneWithWhereWithoutReportsInput = {
+  where?: Prisma.RoomWhereInput
+  data: Prisma.XOR<Prisma.RoomUpdateWithoutReportsInput, Prisma.RoomUncheckedUpdateWithoutReportsInput>
+}
+
+export type RoomUpdateWithoutReportsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  paragraph?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumRoomStatusFieldUpdateOperationsInput | $Enums.RoomStatus
+  mode?: Prisma.StringFieldUpdateOperationsInput | string
+  durationSec?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  textSource?: Prisma.StringFieldUpdateOperationsInput | string
+  language?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  author?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isCustom?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  avgRating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxPlayers?: Prisma.IntFieldUpdateOperationsInput | number
+  hostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  players?: Prisma.PlayerUpdateManyWithoutRoomNestedInput
+  ratingChanges?: Prisma.RatingChangeUpdateManyWithoutRoomNestedInput
+  chatMessages?: Prisma.ChatMessageUpdateManyWithoutRoomNestedInput
+}
+
+export type RoomUncheckedUpdateWithoutReportsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  paragraph?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumRoomStatusFieldUpdateOperationsInput | $Enums.RoomStatus
+  mode?: Prisma.StringFieldUpdateOperationsInput | string
+  durationSec?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  textSource?: Prisma.StringFieldUpdateOperationsInput | string
+  language?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  author?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isCustom?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  avgRating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxPlayers?: Prisma.IntFieldUpdateOperationsInput | number
+  hostId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  finishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  players?: Prisma.PlayerUncheckedUpdateManyWithoutRoomNestedInput
+  ratingChanges?: Prisma.RatingChangeUncheckedUpdateManyWithoutRoomNestedInput
+  chatMessages?: Prisma.ChatMessageUncheckedUpdateManyWithoutRoomNestedInput
 }
 
 
@@ -1010,11 +1308,15 @@ export type RoomUncheckedUpdateWithoutRatingChangesInput = {
 export type RoomCountOutputType = {
   players: number
   ratingChanges: number
+  chatMessages: number
+  reports: number
 }
 
 export type RoomCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   players?: boolean | RoomCountOutputTypeCountPlayersArgs
   ratingChanges?: boolean | RoomCountOutputTypeCountRatingChangesArgs
+  chatMessages?: boolean | RoomCountOutputTypeCountChatMessagesArgs
+  reports?: boolean | RoomCountOutputTypeCountReportsArgs
 }
 
 /**
@@ -1041,6 +1343,20 @@ export type RoomCountOutputTypeCountRatingChangesArgs<ExtArgs extends runtime.Ty
   where?: Prisma.RatingChangeWhereInput
 }
 
+/**
+ * RoomCountOutputType without action
+ */
+export type RoomCountOutputTypeCountChatMessagesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ChatMessageWhereInput
+}
+
+/**
+ * RoomCountOutputType without action
+ */
+export type RoomCountOutputTypeCountReportsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ReportWhereInput
+}
+
 
 export type RoomSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1065,6 +1381,8 @@ export type RoomSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   updatedAt?: boolean
   players?: boolean | Prisma.Room$playersArgs<ExtArgs>
   ratingChanges?: boolean | Prisma.Room$ratingChangesArgs<ExtArgs>
+  chatMessages?: boolean | Prisma.Room$chatMessagesArgs<ExtArgs>
+  reports?: boolean | Prisma.Room$reportsArgs<ExtArgs>
   _count?: boolean | Prisma.RoomCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["room"]>
 
@@ -1141,6 +1459,8 @@ export type RoomOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = run
 export type RoomInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   players?: boolean | Prisma.Room$playersArgs<ExtArgs>
   ratingChanges?: boolean | Prisma.Room$ratingChangesArgs<ExtArgs>
+  chatMessages?: boolean | Prisma.Room$chatMessagesArgs<ExtArgs>
+  reports?: boolean | Prisma.Room$reportsArgs<ExtArgs>
   _count?: boolean | Prisma.RoomCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type RoomIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1151,6 +1471,8 @@ export type $RoomPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   objects: {
     players: Prisma.$PlayerPayload<ExtArgs>[]
     ratingChanges: Prisma.$RatingChangePayload<ExtArgs>[]
+    chatMessages: Prisma.$ChatMessagePayload<ExtArgs>[]
+    reports: Prisma.$ReportPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1569,6 +1891,8 @@ export interface Prisma__RoomClient<T, Null = never, ExtArgs extends runtime.Typ
   readonly [Symbol.toStringTag]: "PrismaPromise"
   players<T extends Prisma.Room$playersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Room$playersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PlayerPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   ratingChanges<T extends Prisma.Room$ratingChangesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Room$ratingChangesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RatingChangePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  chatMessages<T extends Prisma.Room$chatMessagesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Room$chatMessagesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ChatMessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  reports<T extends Prisma.Room$reportsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Room$reportsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReportPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2056,6 +2380,54 @@ export type Room$ratingChangesArgs<ExtArgs extends runtime.Types.Extensions.Inte
   take?: number
   skip?: number
   distinct?: Prisma.RatingChangeScalarFieldEnum | Prisma.RatingChangeScalarFieldEnum[]
+}
+
+/**
+ * Room.chatMessages
+ */
+export type Room$chatMessagesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ChatMessage
+   */
+  select?: Prisma.ChatMessageSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ChatMessage
+   */
+  omit?: Prisma.ChatMessageOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ChatMessageInclude<ExtArgs> | null
+  where?: Prisma.ChatMessageWhereInput
+  orderBy?: Prisma.ChatMessageOrderByWithRelationInput | Prisma.ChatMessageOrderByWithRelationInput[]
+  cursor?: Prisma.ChatMessageWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ChatMessageScalarFieldEnum | Prisma.ChatMessageScalarFieldEnum[]
+}
+
+/**
+ * Room.reports
+ */
+export type Room$reportsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Report
+   */
+  select?: Prisma.ReportSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Report
+   */
+  omit?: Prisma.ReportOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ReportInclude<ExtArgs> | null
+  where?: Prisma.ReportWhereInput
+  orderBy?: Prisma.ReportOrderByWithRelationInput | Prisma.ReportOrderByWithRelationInput[]
+  cursor?: Prisma.ReportWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ReportScalarFieldEnum | Prisma.ReportScalarFieldEnum[]
 }
 
 /**

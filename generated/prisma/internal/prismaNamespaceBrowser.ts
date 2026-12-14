@@ -65,7 +65,9 @@ export const ModelName = {
   VerificationToken: 'VerificationToken',
   Friendship: 'Friendship',
   Challenge: 'Challenge',
-  ChallengeAttempt: 'ChallengeAttempt'
+  ChallengeAttempt: 'ChallengeAttempt',
+  ChatMessage: 'ChatMessage',
+  Report: 'Report'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -181,6 +183,8 @@ export const UserScalarFieldEnum = {
   peakRating: 'peakRating',
   rankedRaces: 'rankedRaces',
   lastSeenAt: 'lastSeenAt',
+  chatMutedUntil: 'chatMutedUntil',
+  role: 'role',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -317,6 +321,40 @@ export const ChallengeAttemptScalarFieldEnum = {
 } as const
 
 export type ChallengeAttemptScalarFieldEnum = (typeof ChallengeAttemptScalarFieldEnum)[keyof typeof ChallengeAttemptScalarFieldEnum]
+
+
+export const ChatMessageScalarFieldEnum = {
+  id: 'id',
+  roomId: 'roomId',
+  playerId: 'playerId',
+  userId: 'userId',
+  username: 'username',
+  kind: 'kind',
+  body: 'body',
+  createdAt: 'createdAt'
+} as const
+
+export type ChatMessageScalarFieldEnum = (typeof ChatMessageScalarFieldEnum)[keyof typeof ChatMessageScalarFieldEnum]
+
+
+export const ReportScalarFieldEnum = {
+  id: 'id',
+  roomId: 'roomId',
+  reporterPlayerId: 'reporterPlayerId',
+  reporterUserId: 'reporterUserId',
+  targetPlayerId: 'targetPlayerId',
+  targetUserId: 'targetUserId',
+  messageId: 'messageId',
+  reason: 'reason',
+  details: 'details',
+  status: 'status',
+  actionedByUserId: 'actionedByUserId',
+  actionedAt: 'actionedAt',
+  actionTaken: 'actionTaken',
+  createdAt: 'createdAt'
+} as const
+
+export type ReportScalarFieldEnum = (typeof ReportScalarFieldEnum)[keyof typeof ReportScalarFieldEnum]
 
 
 export const SortOrder = {
