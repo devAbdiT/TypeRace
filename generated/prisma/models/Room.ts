@@ -51,6 +51,8 @@ export type RoomMinAggregateOutputType = {
   isCustom: boolean | null
   isPublic: boolean | null
   isRanked: boolean | null
+  allowSpectators: boolean | null
+  lastMirrorAt: Date | null
   autoStartAt: Date | null
   avgRating: number | null
   maxPlayers: number | null
@@ -74,6 +76,8 @@ export type RoomMaxAggregateOutputType = {
   isCustom: boolean | null
   isPublic: boolean | null
   isRanked: boolean | null
+  allowSpectators: boolean | null
+  lastMirrorAt: Date | null
   autoStartAt: Date | null
   avgRating: number | null
   maxPlayers: number | null
@@ -97,6 +101,8 @@ export type RoomCountAggregateOutputType = {
   isCustom: number
   isPublic: number
   isRanked: number
+  allowSpectators: number
+  lastMirrorAt: number
   autoStartAt: number
   avgRating: number
   maxPlayers: number
@@ -134,6 +140,8 @@ export type RoomMinAggregateInputType = {
   isCustom?: true
   isPublic?: true
   isRanked?: true
+  allowSpectators?: true
+  lastMirrorAt?: true
   autoStartAt?: true
   avgRating?: true
   maxPlayers?: true
@@ -157,6 +165,8 @@ export type RoomMaxAggregateInputType = {
   isCustom?: true
   isPublic?: true
   isRanked?: true
+  allowSpectators?: true
+  lastMirrorAt?: true
   autoStartAt?: true
   avgRating?: true
   maxPlayers?: true
@@ -180,6 +190,8 @@ export type RoomCountAggregateInputType = {
   isCustom?: true
   isPublic?: true
   isRanked?: true
+  allowSpectators?: true
+  lastMirrorAt?: true
   autoStartAt?: true
   avgRating?: true
   maxPlayers?: true
@@ -290,6 +302,8 @@ export type RoomGroupByOutputType = {
   isCustom: boolean
   isPublic: boolean
   isRanked: boolean
+  allowSpectators: boolean
+  lastMirrorAt: Date | null
   autoStartAt: Date | null
   avgRating: number | null
   maxPlayers: number
@@ -336,6 +350,8 @@ export type RoomWhereInput = {
   isCustom?: Prisma.BoolFilter<"Room"> | boolean
   isPublic?: Prisma.BoolFilter<"Room"> | boolean
   isRanked?: Prisma.BoolFilter<"Room"> | boolean
+  allowSpectators?: Prisma.BoolFilter<"Room"> | boolean
+  lastMirrorAt?: Prisma.DateTimeNullableFilter<"Room"> | Date | string | null
   autoStartAt?: Prisma.DateTimeNullableFilter<"Room"> | Date | string | null
   avgRating?: Prisma.IntNullableFilter<"Room"> | number | null
   maxPlayers?: Prisma.IntFilter<"Room"> | number
@@ -363,6 +379,8 @@ export type RoomOrderByWithRelationInput = {
   isCustom?: Prisma.SortOrder
   isPublic?: Prisma.SortOrder
   isRanked?: Prisma.SortOrder
+  allowSpectators?: Prisma.SortOrder
+  lastMirrorAt?: Prisma.SortOrderInput | Prisma.SortOrder
   autoStartAt?: Prisma.SortOrderInput | Prisma.SortOrder
   avgRating?: Prisma.SortOrderInput | Prisma.SortOrder
   maxPlayers?: Prisma.SortOrder
@@ -393,6 +411,8 @@ export type RoomWhereUniqueInput = Prisma.AtLeast<{
   isCustom?: Prisma.BoolFilter<"Room"> | boolean
   isPublic?: Prisma.BoolFilter<"Room"> | boolean
   isRanked?: Prisma.BoolFilter<"Room"> | boolean
+  allowSpectators?: Prisma.BoolFilter<"Room"> | boolean
+  lastMirrorAt?: Prisma.DateTimeNullableFilter<"Room"> | Date | string | null
   autoStartAt?: Prisma.DateTimeNullableFilter<"Room"> | Date | string | null
   avgRating?: Prisma.IntNullableFilter<"Room"> | number | null
   maxPlayers?: Prisma.IntFilter<"Room"> | number
@@ -420,6 +440,8 @@ export type RoomOrderByWithAggregationInput = {
   isCustom?: Prisma.SortOrder
   isPublic?: Prisma.SortOrder
   isRanked?: Prisma.SortOrder
+  allowSpectators?: Prisma.SortOrder
+  lastMirrorAt?: Prisma.SortOrderInput | Prisma.SortOrder
   autoStartAt?: Prisma.SortOrderInput | Prisma.SortOrder
   avgRating?: Prisma.SortOrderInput | Prisma.SortOrder
   maxPlayers?: Prisma.SortOrder
@@ -451,6 +473,8 @@ export type RoomScalarWhereWithAggregatesInput = {
   isCustom?: Prisma.BoolWithAggregatesFilter<"Room"> | boolean
   isPublic?: Prisma.BoolWithAggregatesFilter<"Room"> | boolean
   isRanked?: Prisma.BoolWithAggregatesFilter<"Room"> | boolean
+  allowSpectators?: Prisma.BoolWithAggregatesFilter<"Room"> | boolean
+  lastMirrorAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Room"> | Date | string | null
   autoStartAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Room"> | Date | string | null
   avgRating?: Prisma.IntNullableWithAggregatesFilter<"Room"> | number | null
   maxPlayers?: Prisma.IntWithAggregatesFilter<"Room"> | number
@@ -474,6 +498,8 @@ export type RoomCreateInput = {
   isCustom?: boolean
   isPublic?: boolean
   isRanked?: boolean
+  allowSpectators?: boolean
+  lastMirrorAt?: Date | string | null
   autoStartAt?: Date | string | null
   avgRating?: number | null
   maxPlayers?: number
@@ -501,6 +527,8 @@ export type RoomUncheckedCreateInput = {
   isCustom?: boolean
   isPublic?: boolean
   isRanked?: boolean
+  allowSpectators?: boolean
+  lastMirrorAt?: Date | string | null
   autoStartAt?: Date | string | null
   avgRating?: number | null
   maxPlayers?: number
@@ -528,6 +556,8 @@ export type RoomUpdateInput = {
   isCustom?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowSpectators?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastMirrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   avgRating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxPlayers?: Prisma.IntFieldUpdateOperationsInput | number
@@ -555,6 +585,8 @@ export type RoomUncheckedUpdateInput = {
   isCustom?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowSpectators?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastMirrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   avgRating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxPlayers?: Prisma.IntFieldUpdateOperationsInput | number
@@ -582,6 +614,8 @@ export type RoomCreateManyInput = {
   isCustom?: boolean
   isPublic?: boolean
   isRanked?: boolean
+  allowSpectators?: boolean
+  lastMirrorAt?: Date | string | null
   autoStartAt?: Date | string | null
   avgRating?: number | null
   maxPlayers?: number
@@ -605,6 +639,8 @@ export type RoomUpdateManyMutationInput = {
   isCustom?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowSpectators?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastMirrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   avgRating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxPlayers?: Prisma.IntFieldUpdateOperationsInput | number
@@ -628,6 +664,8 @@ export type RoomUncheckedUpdateManyInput = {
   isCustom?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowSpectators?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastMirrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   avgRating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxPlayers?: Prisma.IntFieldUpdateOperationsInput | number
@@ -651,6 +689,8 @@ export type RoomCountOrderByAggregateInput = {
   isCustom?: Prisma.SortOrder
   isPublic?: Prisma.SortOrder
   isRanked?: Prisma.SortOrder
+  allowSpectators?: Prisma.SortOrder
+  lastMirrorAt?: Prisma.SortOrder
   autoStartAt?: Prisma.SortOrder
   avgRating?: Prisma.SortOrder
   maxPlayers?: Prisma.SortOrder
@@ -680,6 +720,8 @@ export type RoomMaxOrderByAggregateInput = {
   isCustom?: Prisma.SortOrder
   isPublic?: Prisma.SortOrder
   isRanked?: Prisma.SortOrder
+  allowSpectators?: Prisma.SortOrder
+  lastMirrorAt?: Prisma.SortOrder
   autoStartAt?: Prisma.SortOrder
   avgRating?: Prisma.SortOrder
   maxPlayers?: Prisma.SortOrder
@@ -703,6 +745,8 @@ export type RoomMinOrderByAggregateInput = {
   isCustom?: Prisma.SortOrder
   isPublic?: Prisma.SortOrder
   isRanked?: Prisma.SortOrder
+  allowSpectators?: Prisma.SortOrder
+  lastMirrorAt?: Prisma.SortOrder
   autoStartAt?: Prisma.SortOrder
   avgRating?: Prisma.SortOrder
   maxPlayers?: Prisma.SortOrder
@@ -833,6 +877,8 @@ export type RoomCreateWithoutPlayersInput = {
   isCustom?: boolean
   isPublic?: boolean
   isRanked?: boolean
+  allowSpectators?: boolean
+  lastMirrorAt?: Date | string | null
   autoStartAt?: Date | string | null
   avgRating?: number | null
   maxPlayers?: number
@@ -859,6 +905,8 @@ export type RoomUncheckedCreateWithoutPlayersInput = {
   isCustom?: boolean
   isPublic?: boolean
   isRanked?: boolean
+  allowSpectators?: boolean
+  lastMirrorAt?: Date | string | null
   autoStartAt?: Date | string | null
   avgRating?: number | null
   maxPlayers?: number
@@ -901,6 +949,8 @@ export type RoomUpdateWithoutPlayersInput = {
   isCustom?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowSpectators?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastMirrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   avgRating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxPlayers?: Prisma.IntFieldUpdateOperationsInput | number
@@ -927,6 +977,8 @@ export type RoomUncheckedUpdateWithoutPlayersInput = {
   isCustom?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowSpectators?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastMirrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   avgRating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxPlayers?: Prisma.IntFieldUpdateOperationsInput | number
@@ -953,6 +1005,8 @@ export type RoomCreateWithoutRatingChangesInput = {
   isCustom?: boolean
   isPublic?: boolean
   isRanked?: boolean
+  allowSpectators?: boolean
+  lastMirrorAt?: Date | string | null
   autoStartAt?: Date | string | null
   avgRating?: number | null
   maxPlayers?: number
@@ -979,6 +1033,8 @@ export type RoomUncheckedCreateWithoutRatingChangesInput = {
   isCustom?: boolean
   isPublic?: boolean
   isRanked?: boolean
+  allowSpectators?: boolean
+  lastMirrorAt?: Date | string | null
   autoStartAt?: Date | string | null
   avgRating?: number | null
   maxPlayers?: number
@@ -1021,6 +1077,8 @@ export type RoomUpdateWithoutRatingChangesInput = {
   isCustom?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowSpectators?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastMirrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   avgRating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxPlayers?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1047,6 +1105,8 @@ export type RoomUncheckedUpdateWithoutRatingChangesInput = {
   isCustom?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowSpectators?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastMirrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   avgRating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxPlayers?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1073,6 +1133,8 @@ export type RoomCreateWithoutChatMessagesInput = {
   isCustom?: boolean
   isPublic?: boolean
   isRanked?: boolean
+  allowSpectators?: boolean
+  lastMirrorAt?: Date | string | null
   autoStartAt?: Date | string | null
   avgRating?: number | null
   maxPlayers?: number
@@ -1099,6 +1161,8 @@ export type RoomUncheckedCreateWithoutChatMessagesInput = {
   isCustom?: boolean
   isPublic?: boolean
   isRanked?: boolean
+  allowSpectators?: boolean
+  lastMirrorAt?: Date | string | null
   autoStartAt?: Date | string | null
   avgRating?: number | null
   maxPlayers?: number
@@ -1141,6 +1205,8 @@ export type RoomUpdateWithoutChatMessagesInput = {
   isCustom?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowSpectators?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastMirrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   avgRating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxPlayers?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1167,6 +1233,8 @@ export type RoomUncheckedUpdateWithoutChatMessagesInput = {
   isCustom?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowSpectators?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastMirrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   avgRating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxPlayers?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1193,6 +1261,8 @@ export type RoomCreateWithoutReportsInput = {
   isCustom?: boolean
   isPublic?: boolean
   isRanked?: boolean
+  allowSpectators?: boolean
+  lastMirrorAt?: Date | string | null
   autoStartAt?: Date | string | null
   avgRating?: number | null
   maxPlayers?: number
@@ -1219,6 +1289,8 @@ export type RoomUncheckedCreateWithoutReportsInput = {
   isCustom?: boolean
   isPublic?: boolean
   isRanked?: boolean
+  allowSpectators?: boolean
+  lastMirrorAt?: Date | string | null
   autoStartAt?: Date | string | null
   avgRating?: number | null
   maxPlayers?: number
@@ -1261,6 +1333,8 @@ export type RoomUpdateWithoutReportsInput = {
   isCustom?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowSpectators?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastMirrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   avgRating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxPlayers?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1287,6 +1361,8 @@ export type RoomUncheckedUpdateWithoutReportsInput = {
   isCustom?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isRanked?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowSpectators?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastMirrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   autoStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   avgRating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxPlayers?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1371,6 +1447,8 @@ export type RoomSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   isCustom?: boolean
   isPublic?: boolean
   isRanked?: boolean
+  allowSpectators?: boolean
+  lastMirrorAt?: boolean
   autoStartAt?: boolean
   avgRating?: boolean
   maxPlayers?: boolean
@@ -1399,6 +1477,8 @@ export type RoomSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   isCustom?: boolean
   isPublic?: boolean
   isRanked?: boolean
+  allowSpectators?: boolean
+  lastMirrorAt?: boolean
   autoStartAt?: boolean
   avgRating?: boolean
   maxPlayers?: boolean
@@ -1422,6 +1502,8 @@ export type RoomSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   isCustom?: boolean
   isPublic?: boolean
   isRanked?: boolean
+  allowSpectators?: boolean
+  lastMirrorAt?: boolean
   autoStartAt?: boolean
   avgRating?: boolean
   maxPlayers?: boolean
@@ -1445,6 +1527,8 @@ export type RoomSelectScalar = {
   isCustom?: boolean
   isPublic?: boolean
   isRanked?: boolean
+  allowSpectators?: boolean
+  lastMirrorAt?: boolean
   autoStartAt?: boolean
   avgRating?: boolean
   maxPlayers?: boolean
@@ -1455,7 +1539,7 @@ export type RoomSelectScalar = {
   updatedAt?: boolean
 }
 
-export type RoomOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "paragraph" | "status" | "mode" | "durationSec" | "textSource" | "language" | "author" | "isCustom" | "isPublic" | "isRanked" | "autoStartAt" | "avgRating" | "maxPlayers" | "hostId" | "startedAt" | "finishedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["room"]>
+export type RoomOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "paragraph" | "status" | "mode" | "durationSec" | "textSource" | "language" | "author" | "isCustom" | "isPublic" | "isRanked" | "allowSpectators" | "lastMirrorAt" | "autoStartAt" | "avgRating" | "maxPlayers" | "hostId" | "startedAt" | "finishedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["room"]>
 export type RoomInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   players?: boolean | Prisma.Room$playersArgs<ExtArgs>
   ratingChanges?: boolean | Prisma.Room$ratingChangesArgs<ExtArgs>
@@ -1487,6 +1571,8 @@ export type $RoomPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     isCustom: boolean
     isPublic: boolean
     isRanked: boolean
+    allowSpectators: boolean
+    lastMirrorAt: Date | null
     autoStartAt: Date | null
     avgRating: number | null
     maxPlayers: number
@@ -1934,6 +2020,8 @@ export interface RoomFieldRefs {
   readonly isCustom: Prisma.FieldRef<"Room", 'Boolean'>
   readonly isPublic: Prisma.FieldRef<"Room", 'Boolean'>
   readonly isRanked: Prisma.FieldRef<"Room", 'Boolean'>
+  readonly allowSpectators: Prisma.FieldRef<"Room", 'Boolean'>
+  readonly lastMirrorAt: Prisma.FieldRef<"Room", 'DateTime'>
   readonly autoStartAt: Prisma.FieldRef<"Room", 'DateTime'>
   readonly avgRating: Prisma.FieldRef<"Room", 'Int'>
   readonly maxPlayers: Prisma.FieldRef<"Room", 'Int'>

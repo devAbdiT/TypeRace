@@ -1743,6 +1743,8 @@ export const RoomScalarFieldEnum = {
   isCustom: 'isCustom',
   isPublic: 'isPublic',
   isRanked: 'isRanked',
+  allowSpectators: 'allowSpectators',
+  lastMirrorAt: 'lastMirrorAt',
   autoStartAt: 'autoStartAt',
   avgRating: 'avgRating',
   maxPlayers: 'maxPlayers',

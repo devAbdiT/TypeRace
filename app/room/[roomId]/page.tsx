@@ -25,6 +25,7 @@ import {
   WifiOff,
   AlertTriangle,
   Clock,
+  Eye,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { COUNTDOWN_MS, RACE_MAX_MS, FINISH_GRACE_MS } from '@/lib/config';
@@ -42,6 +43,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
   });
 
   const [copied, setCopied] = useState(false);
+  const [watchCopied, setWatchCopied] = useState(false);
   const [error, setError] = useState('');
   const [verificationError, setVerificationError] = useState('');
   const [muted] = useMutedPreference();
@@ -671,6 +673,29 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const copyWatchLink = () => {
+    if (!room) return;
+    navigator.clipboard.writeText(`${window.location.origin}/watch/${room.code}`);
+    setWatchCopied(true);
+    setTimeout(() => setWatchCopied(false), 2000);
+  };
+
+  const toggleSpectators = async () => {
+    if (!room || !currentPlayer) return;
+    const nextVal = !(room.allowSpectators ?? true);
+    setRoom((prev) => (prev ? { ...prev, allowSpectators: nextVal } : null));
+    try {
+      await fetch(`/api/rooms/${room.id}/spectate`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hostId: currentPlayer.id, allowSpectators: nextVal }),
+      });
+    } catch {
+      // Revert if network fails
+      setRoom((prev) => (prev ? { ...prev, allowSpectators: !nextVal } : null));
+    }
+  };
+
   if (error) {
     return (
       <main className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-4">
@@ -784,6 +809,17 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
           >
             {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
           </button>
+          {(room.allowSpectators ?? true) && (
+            <button
+              type="button"
+              onClick={copyWatchLink}
+              className="px-3 py-2.5 rounded-xl bg-[#1A1A1A] border border-[#2A2A2A] hover:border-slate-600 text-slate-300 hover:text-emerald-400 font-mono text-xs inline-flex items-center gap-1.5 transition-all cursor-pointer"
+              title="Copy Watch Link"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">{watchCopied ? 'Watch link copied' : 'Copy watch link'}</span>
+            </button>
+          )}
           <MuteButton />
         </div>
       </header>
@@ -895,6 +931,17 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
                       >
                         👻 {raceGhostEnabled ? 'Ghost Enabled' : 'Race your best'}
                       </button>
+                    )}
+                    {currentPlayer.id === room.hostId && (
+                      <label className="inline-flex items-center gap-2 font-mono text-xs text-slate-300 cursor-pointer pt-1">
+                        <input
+                          type="checkbox"
+                          checked={room.allowSpectators ?? true}
+                          onChange={toggleSpectators}
+                          className="accent-blue-500 w-4 h-4 rounded cursor-pointer"
+                        />
+                        Allow spectators
+                      </label>
                     )}
                     {room.players.filter((p) => p.connected !== false).length < 2 && (
                       <p className="text-xs text-slate-400 font-mono">

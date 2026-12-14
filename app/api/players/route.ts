@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getAuthSession } from '@/lib/auth';
 import { pusherServer } from '@/lib/pusher';
+import { mirrorToSpectators } from '@/lib/spectator';
 import { joinRoomSchema } from '@/lib/validation';
 import { checkLimit, getClientIp } from '@/lib/rateLimit';
 import { parseBody, rateLimitResponse } from '@/lib/apiHelpers';
@@ -85,9 +86,20 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Trigger Pusher event to notify other players in the presence room
+    // Trigger Pusher event to notify other players and spectators
     try {
-      await pusherServer.trigger(`presence-room-${room.id}`, 'player-joined', player);
+      await Promise.all([
+        pusherServer.trigger(`presence-room-${room.id}`, 'player-joined', player),
+        mirrorToSpectators(room.id, room.allowSpectators, 'player-joined', {
+          id: player.id,
+          username: player.name,
+          progress: player.progress,
+          wpm: player.wpm,
+          finished: false,
+          rank: null,
+          connected: true,
+        }),
+      ]);
     } catch (e) {
       console.warn('Pusher trigger failed (missing config?):', e);
     }

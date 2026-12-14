@@ -8,6 +8,7 @@ import {
 } from '@/lib/config';
 import { calculateRaceRatings, type EloPlayerResult } from '@/lib/elo';
 import { tryAutoStartRoom } from '@/lib/matchmaking';
+import { mirrorToSpectators } from '@/lib/spectator';
 
 export interface FinalRankingsItem {
   id: string;
@@ -146,7 +147,7 @@ export async function finalizeRace(roomId: string): Promise<{
   const [roomMeta, players] = await Promise.all([
     db.room.findUnique({
       where: { id: roomId },
-      select: { id: true, isPublic: true, mode: true },
+      select: { id: true, isPublic: true, mode: true, allowSpectators: true },
     }),
     db.player.findMany({
       where: { roomId },
@@ -315,6 +316,7 @@ export async function finalizeRace(roomId: string): Promise<{
     await Promise.all([
       pusherServer.trigger(`presence-room-${roomId}`, 'race-finished', payload),
       pusherServer.trigger(`presence-room-${roomId}`, 'game-over', payload),
+      mirrorToSpectators(roomId, roomMeta?.allowSpectators ?? true, 'race-finished', payload),
     ]);
   } catch (e) {
     console.warn('Pusher race finalization broadcast failed:', e);
