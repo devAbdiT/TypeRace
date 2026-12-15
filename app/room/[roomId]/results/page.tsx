@@ -245,6 +245,46 @@ export default function ResultsPage({
           )}
         </div>
 
+        {/* Top-3 Podium */}
+        {sortedPlayers.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {sortedPlayers.slice(0, 3).map((player, idx) => {
+              const medals = ['🥇', '🥈', '🥉'];
+              const accents = [
+                'border-amber-500/40 bg-amber-500/10',
+                'border-slate-400/35 bg-slate-400/10',
+                'border-orange-500/35 bg-orange-500/10',
+              ];
+              const displayWpm = player.serverWpm ?? player.wpm;
+              const isMe = currentPlayer?.id === player.id;
+              return (
+                <div
+                  key={player.id}
+                  className={`rounded-2xl border p-4 text-center transition-all ${
+                    accents[idx] ?? 'border-slate-800 bg-slate-900/70'
+                  } ${isMe ? 'ring-2 ring-blue-500/70' : ''}`}
+                >
+                  <div className="text-2xl">{medals[idx]}</div>
+                  <p className="mt-1 font-mono text-sm font-bold text-white truncate">
+                    {player.name}
+                    {isMe && <span className="ml-1.5 text-[10px] text-blue-400">(You)</span>}
+                  </p>
+                  <p className="mt-2 font-mono text-2xl font-extrabold text-white tabular-nums">
+                    {displayWpm} <span className="text-xs font-normal text-slate-400">WPM</span>
+                  </p>
+                  <p className="mt-0.5 font-mono text-xs text-slate-400">
+                    {player.finishedAt === null
+                      ? 'DNF'
+                      : player.serverAccuracy != null
+                        ? `${player.serverAccuracy.toFixed(1)}% acc`
+                        : `${player.errors} err`}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
         {/* Results Table */}
         <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 backdrop-blur-md shadow-2xl">
           <table data-testid="results-table" className="w-full text-left border-collapse">

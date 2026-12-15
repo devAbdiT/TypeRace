@@ -7,6 +7,7 @@ import {
 } from 'next/font/google';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
+import { Toaster } from 'sonner';
 import AuthProvider from '@/components/AuthProvider';
 import InstallPrompt from '@/components/InstallPrompt';
 import MatchReadyBar from '@/components/MatchReadyBar';
@@ -77,6 +78,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <MatchReadyBar />
           <InstallPrompt />
         </AuthProvider>
+        <Toaster richColors theme="dark" position="bottom-right" />
         <Analytics />
         <SpeedInsights />
       </body>

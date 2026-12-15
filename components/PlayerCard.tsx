@@ -16,12 +16,16 @@ export default function PlayerCard({ player, isHost = false }: PlayerCardProps) 
 
   return (
     <div
-      className={`flex items-center justify-between p-4 rounded-xl bg-slate-900/60 border border-slate-800 backdrop-blur-sm transition-all duration-300 ${
+      className={`flex items-center justify-between p-4 rounded-2xl border transition-all duration-300 ${
         isDisconnected ? 'opacity-50 grayscale-[50%]' : ''
       }`}
+      style={{ backgroundColor: 'var(--bg-1)', borderColor: 'var(--border)' }}
     >
       <div className="flex items-center gap-3">
-        <div className="p-2.5 rounded-lg bg-slate-800 text-cyan-400 border border-slate-700">
+        <div
+          className="p-2.5 rounded-xl text-sky-400 border"
+          style={{ backgroundColor: 'var(--bg-2)', borderColor: 'var(--border)' }}
+        >
           <User className="w-5 h-5" />
         </div>
         <div>
