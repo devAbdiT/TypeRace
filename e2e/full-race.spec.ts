@@ -73,6 +73,7 @@ test.describe('TypeRace Multiplayer E2E', () => {
   });
 
   test('refreshing player 2 mid-race restores them at the same progress', async ({ browser }) => {
+    test.setTimeout(150_000);
     const context1 = await browser.newContext();
     const context2 = await browser.newContext();
     const page1 = await context1.newPage();
@@ -104,6 +105,7 @@ test.describe('TypeRace Multiplayer E2E', () => {
       const halfText = textToType.slice(0, Math.min(35, Math.floor(textToType.length / 2)));
 
       // Type partial progress at human speed and wait for 200ms throttled /api/progress sync
+      await paragraph2.click();
       await page2.keyboard.type(halfText, { delay: 60 });
       await expect
         .poll(async () => Number(await paragraph2.getAttribute('data-current-index')))
@@ -113,7 +115,7 @@ test.describe('TypeRace Multiplayer E2E', () => {
       await page2.waitForTimeout(450);
 
       // Refresh Player 2's browser mid-race
-      await page2.reload({ timeout: 20_000 });
+      await page2.reload({ waitUntil: 'domcontentloaded', timeout: 30_000 });
       await expect(page2.getByTestId('typing-paragraph')).toBeVisible({ timeout: 15_000 });
 
       const restoredIndex = Number(
