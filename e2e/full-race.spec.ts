@@ -8,20 +8,22 @@ test.describe('TypeRace Multiplayer E2E', () => {
     const page2 = await context2.newPage();
 
     try {
-      // 1. Player 1 creates a private room
+      // 1. Player 1 creates a private room via the Create Room dialog
       await page1.goto('/');
-      await page1.getByTestId('username-input').fill('PlayerOne');
       await page1.getByTestId('create-room-btn').click();
+      await page1.getByTestId('username-input').fill('PlayerOne');
+      await page1.getByRole('button', { name: /Create & Enter Lobby/i }).click();
 
       await page1.waitForURL(/\/room\/[A-Z0-9-]+$/, { timeout: 20_000 });
       const roomCode = (await page1.getByTestId('room-code-badge').innerText()).trim();
       expect(roomCode).toMatch(/^[A-Z0-9]{4}-[0-9]{4}$/);
 
-      // 2. Player 2 joins using the room code
+      // 2. Player 2 joins using the room code and guest dialog
       await page2.goto('/');
-      await page2.getByTestId('username-input').fill('PlayerTwo');
       await page2.getByTestId('room-code-input').fill(roomCode);
       await page2.getByTestId('join-room-btn').click();
+      await page2.getByTestId('username-input').fill('PlayerTwo');
+      await page2.getByRole('button', { name: /^Join Room$/i }).click();
 
       await page2.waitForURL(new RegExp(`/room/${roomCode}$`), { timeout: 20_000 });
 
@@ -71,15 +73,17 @@ test.describe('TypeRace Multiplayer E2E', () => {
 
     try {
       await page1.goto('/');
-      await page1.getByTestId('username-input').fill('HostPlayer');
       await page1.getByTestId('create-room-btn').click();
+      await page1.getByTestId('username-input').fill('HostPlayer');
+      await page1.getByRole('button', { name: /Create & Enter Lobby/i }).click();
       await page1.waitForURL(/\/room\/[A-Z0-9-]+$/, { timeout: 20_000 });
       const roomCode = (await page1.getByTestId('room-code-badge').innerText()).trim();
 
       await page2.goto('/');
-      await page2.getByTestId('username-input').fill('ReconnectPlayer');
       await page2.getByTestId('room-code-input').fill(roomCode);
       await page2.getByTestId('join-room-btn').click();
+      await page2.getByTestId('username-input').fill('ReconnectPlayer');
+      await page2.getByRole('button', { name: /^Join Room$/i }).click();
       await page2.waitForURL(new RegExp(`/room/${roomCode}$`), { timeout: 20_000 });
 
       await expect(page2.getByText(/Waiting for room host/i)).toBeVisible({ timeout: 15_000 });

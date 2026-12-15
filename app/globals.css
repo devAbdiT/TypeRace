@@ -1,39 +1,90 @@
 @import "tailwindcss";
 
-/* ── Design tokens ──────────────────────────────────────────────────────────── */
+/* ── Design Tokens ──────────────────────────────────────────────────────────── */
 :root {
-  --bg:          #0F0F0F;
-  --card:        #1A1A1A;
-  --border:      #2A2A2A;
-  --blue:        #3B82F6;
-  --green:       #10B981;
-  --red:         #EF4444;
-  --font-ui:     var(--font-inter, system-ui, sans-serif);
-  --font-mono:   var(--font-jetbrains-mono, 'Courier New', monospace);
+  --bg-0: #090b10;
+  --bg-1: #11151e;
+  --bg-2: #181e2b;
+  --bg: var(--bg-0);
+  --card: var(--bg-1);
+  --border: #252e40;
+  --text-primary: #f8fafc;
+  --text-muted: #94a3b8;
+  --brand-from: #3b82f6;
+  --brand-to: #14b8a6;
+  --blue: #3b82f6;
+  --green: #10b981;
+  --red: #ef4444;
+  --success: #10b981;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --ranked: #a855f7;
+  --radius-card: 16px;
+  --radius-btn: 12px;
+  --shadow-glow: 0 10px 35px -10px rgba(59, 130, 246, 0.45);
+  --font-heading: var(--font-space-grotesk, system-ui, sans-serif);
+  --font-ui: var(--font-inter, system-ui, sans-serif);
+  --font-mono: var(--font-jetbrains-mono, 'Courier New', monospace);
 }
 
 @theme inline {
-  --color-background: var(--bg);
-  --color-foreground: #f1f5f9;
+  --color-background: var(--bg-0);
+  --color-foreground: var(--text-primary);
   --font-sans: var(--font-ui);
+  --font-heading: var(--font-heading);
   --font-mono: var(--font-mono);
 }
 
 /* ── Base ───────────────────────────────────────────────────────────────────── */
-html { color-scheme: dark; }
-
-body {
-  background: var(--bg);
-  color: #f1f5f9;
-  font-family: var(--font-ui);
-  -webkit-font-smoothing: antialiased;
+html {
+  color-scheme: dark;
+  scroll-behavior: smooth;
 }
 
-/* ── Floating letters background ────────────────────────────────────────────── */
+body {
+  background: var(--bg-0);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, .font-heading {
+  font-family: var(--font-heading);
+}
+
+/* ── Subtle Fixed Dot-Grid & Hero Radial Glow ───────────────────────────────── */
+.bg-dot-grid {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.hero-radial-glow {
+  background: radial-gradient(
+    ellipse 60% 50% at 50% 0%,
+    rgba(59, 130, 246, 0.16) 0%,
+    rgba(20, 184, 166, 0.08) 45%,
+    transparent 75%
+  );
+}
+
+.brand-gradient-text {
+  background: linear-gradient(135deg, var(--brand-from), var(--brand-to));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.brand-gradient-btn {
+  background: linear-gradient(135deg, var(--brand-from), var(--brand-to));
+  box-shadow: var(--shadow-glow);
+}
+
+/* ── Floating letters (kept far-edge & subtle on legacy pages) ─────────────── */
 @keyframes float-up {
   0%   { opacity: 0;   transform: translateY(100vh) rotate(0deg);   }
-  10%  { opacity: 0.25; }
-  90%  { opacity: 0.25; }
+  10%  { opacity: 0.12; }
+  90%  { opacity: 0.12; }
   100% { opacity: 0;   transform: translateY(-120px) rotate(20deg); }
 }
 
