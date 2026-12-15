@@ -32,7 +32,7 @@ export default function Footer() {
           <Link href="/leaderboard" className="hover:text-white transition-colors">
             Leaderboard
           </Link>
-          <Link href="/#how-it-works" className="hover:text-white transition-colors">
+          <Link href="/how-it-works" className="hover:text-white transition-colors">
             How it works
           </Link>
           <a

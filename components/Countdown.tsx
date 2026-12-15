@@ -79,23 +79,28 @@ export default function Countdown({
     // Full-screen overlay with backdrop blur
     <div
       data-testid="countdown-overlay"
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#0F0F0F]/80 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#0B0B0D]/85 backdrop-blur-md"
     >
       <div
+        className={`pointer-events-none absolute h-72 w-72 rounded-full blur-3xl transition-colors duration-300 ${
+          isGo ? 'bg-emerald-500/20' : 'bg-blue-500/20'
+        }`}
+      />
+      <div
         key={animKey}
-        className="animate-count-pop text-center select-none"
+        className="relative animate-count-pop text-center select-none"
       >
         {isGo ? (
-          <div className="text-7xl md:text-9xl font-black font-mono text-green-400 drop-shadow-[0_0_40px_rgba(16,185,129,0.6)]">
+          <div className="text-7xl md:text-9xl font-black font-display text-emerald-400 drop-shadow-[0_0_45px_rgba(16,185,129,0.65)]">
             GO!
           </div>
         ) : (
-          <div className="text-8xl md:text-[160px] font-black font-mono text-blue-400 drop-shadow-[0_0_60px_rgba(59,130,246,0.5)]">
+          <div className="text-8xl md:text-[160px] font-black font-mono bg-gradient-to-b from-white via-sky-200 to-blue-400 bg-clip-text text-transparent drop-shadow-[0_0_60px_rgba(59,130,246,0.5)]">
             {count}
           </div>
         )}
 
-        <p className="mt-4 font-mono text-sm uppercase tracking-widest text-slate-400">
+        <p className="mt-4 font-mono text-xs uppercase tracking-[0.25em] text-[var(--text-muted)]">
           {isGo ? 'Race started!' : 'Get ready to type…'}
         </p>
       </div>

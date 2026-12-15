@@ -270,7 +270,7 @@ export default function Navbar() {
 
                     <DropdownMenu.Item asChild>
                       <Link
-                        href="/#how-it-works"
+                        href="/how-it-works"
                         className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/10 focus:bg-white/10 outline-none"
                       >
                         <HelpCircle className="w-4 h-4 text-slate-400" />
