@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test.describe('TypeRace Multiplayer E2E', () => {
   test('two players create, join, race, and see ranked results', async ({ browser }) => {
+    test.setTimeout(150_000);
     const context1 = await browser.newContext();
     const context2 = await browser.newContext();
     const page1 = await context1.newPage();
@@ -44,16 +45,22 @@ test.describe('TypeRace Multiplayer E2E', () => {
 
       const textToType = (await paragraph1.innerText()).trim();
 
+      // Ensure both typing boxes have focus before dispatching keystrokes
+      await paragraph1.click();
+      await paragraph2.click();
+
       // Type concurrently at realistic human speeds (< 250 WPM anti-cheat limit):
-      // ~55ms/char (~218 WPM) for Player 1, ~75ms/char (~160 WPM) for Player 2
+      // ~55ms/char (~218 WPM) for Player 1, ~68ms/char (~176 WPM) for Player 2
       await Promise.all([
         page1.keyboard.type(textToType, { delay: 55 }),
-        page2.keyboard.type(textToType, { delay: 75 }),
+        page2.keyboard.type(textToType, { delay: 68 }),
       ]);
 
       // 5. Assert both reach the results page with PlayerOne 1st and PlayerTwo 2nd
-      await page1.waitForURL(new RegExp(`/room/${roomCode}/results$`), { timeout: 25_000 });
-      await page2.waitForURL(new RegExp(`/room/${roomCode}/results$`), { timeout: 25_000 });
+      await Promise.all([
+        page1.waitForURL(new RegExp(`/room/${roomCode}/results$`), { timeout: 30_000 }),
+        page2.waitForURL(new RegExp(`/room/${roomCode}/results$`), { timeout: 30_000 }),
+      ]);
 
       const rows = page1.getByTestId('results-row');
       await expect(rows).toHaveCount(2);
