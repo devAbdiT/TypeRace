@@ -202,11 +202,11 @@ export default function Hero({ user, stats }: HeroProps) {
           </p>
 
           {/* Primary Actions */}
-          <div className="flex flex-wrap items-center gap-3 pt-1">
+          <div className="grid grid-cols-2 items-stretch gap-3 pt-1 sm:flex sm:flex-wrap sm:items-center">
             <button
               type="button"
               onClick={() => openAction('find')}
-              className="min-h-[48px] px-7 py-3 rounded-xl brand-gradient-btn text-white font-semibold text-base inline-flex items-center gap-2.5 border-b-4 border-blue-800/70 active:border-b-0 active:translate-y-0.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+              className="min-h-[48px] px-3 sm:px-7 py-3 rounded-xl brand-gradient-btn text-white font-semibold text-sm sm:text-base inline-flex items-center justify-center gap-2.5 border-b-4 border-blue-800/70 active:border-b-0 active:translate-y-0.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
             >
               <Zap className="w-5 h-5 fill-white" />
               Find Race
@@ -216,7 +216,7 @@ export default function Hero({ user, stats }: HeroProps) {
               type="button"
               data-testid="create-room-btn"
               onClick={() => openAction('create')}
-              className="min-h-[48px] px-6 py-3 rounded-xl bg-[#11151e] hover:bg-[#181e2b] border border-[#252e40] hover:border-slate-500 text-slate-100 font-semibold text-base inline-flex items-center gap-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+              className="min-h-[48px] px-3 sm:px-6 py-3 rounded-xl bg-[#11151e] hover:bg-[#181e2b] border border-[#252e40] hover:border-slate-500 text-slate-100 font-semibold text-sm sm:text-base inline-flex items-center justify-center gap-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
             >
               <Plus className="w-4 h-4 text-blue-400" />
               Create Room
@@ -227,7 +227,7 @@ export default function Hero({ user, stats }: HeroProps) {
                 e.preventDefault();
                 openAction('join');
               }}
-              className="flex items-center gap-1.5 bg-[#11151e] border border-[#252e40] rounded-xl p-1"
+              className="col-span-2 flex items-center gap-1.5 bg-[#11151e] border border-[#252e40] rounded-xl p-1 focus-within:border-blue-400"
             >
               <input
                 type="text"
@@ -240,7 +240,7 @@ export default function Hero({ user, stats }: HeroProps) {
                 placeholder="Have a code?"
                 maxLength={9}
                 aria-label="Room code"
-                className="w-32 sm:w-36 px-3 py-2 bg-transparent text-xs font-mono text-white placeholder:text-slate-500 focus:outline-none uppercase"
+                className="min-w-0 flex-1 sm:w-36 px-3 py-2 bg-transparent text-sm font-mono text-white placeholder:text-slate-400 focus:outline-none uppercase"
               />
               <button
                 type="submit"

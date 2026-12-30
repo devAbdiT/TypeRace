@@ -69,16 +69,17 @@ function buildWpmSeries(replay: ReplaySample[]): { sec: number; wpm: number }[] 
     .map(([sec, wpm]) => ({ sec, wpm }))
 }
 
-export default function PracticeClient({ initialMode }: { initialMode?: GameModeId }) {
+export default function PracticeClient({ initialMode, initialParagraph }: {
+  initialMode: GameModeId
+  initialParagraph: string
+}) {
   const validInitial: GameModeId =
     initialMode && MODE_CONFIGS[initialMode] ? initialMode : 'classic'
 
   const [mode, setMode] = useState<GameModeId>(validInitial)
   const [wordCount, setWordCount] = useState<number>(25)
   const [durationSec, setDurationSec] = useState<number>(30)
-  const [paragraph, setParagraph] = useState<string>(() =>
-    generatePracticeText(validInitial, 25, 30),
-  )
+  const [paragraph, setParagraph] = useState(initialParagraph)
   const [runKey, setRunKey] = useState<number>(0)
   const [cursorIndex, setCursorIndex] = useState<number>(0)
   const [liveWpm, setLiveWpm] = useState<number>(0)

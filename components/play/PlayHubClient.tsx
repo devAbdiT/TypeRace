@@ -146,7 +146,7 @@ export default function PlayHubClient({
         const res = await fetch('/api/matchmaking/join', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(user ? {} : { username: autoStartUsername }),
+          body: JSON.stringify({ mode: initialMode, ...(user ? {} : { username: autoStartUsername }) }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Could not find a public race');
@@ -174,7 +174,7 @@ export default function PlayHubClient({
     return () => {
       cancelled = true;
     };
-  }, [autoStartUsername, user, router]);
+  }, [autoStartUsername, initialMode, user, router]);
 
   const resolvePlayerName = (): string | null => {
     if (user) return user.username;
@@ -203,7 +203,7 @@ export default function PlayHubClient({
       const res = await fetch('/api/matchmaking/join', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(user ? {} : { username: name }),
+        body: JSON.stringify({ mode: quickMode, ...(user ? {} : { username: name }) }),
       });
       const data = await res.json();
       if (!res.ok) {

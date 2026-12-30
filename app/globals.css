@@ -49,6 +49,21 @@ body {
   overflow-x: hidden;
 }
 
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.65);
+}
+
+/* Keep the mobile navigation clear of the on-screen typing keyboard. */
+@media (max-width: 767px) {
+  body:has(input[aria-label="Type the paragraph here"]:focus) nav[aria-label="Mobile quick navigation"] {
+    display: none;
+  }
+}
+
 h1, h2, h3, .font-heading {
   font-family: var(--font-heading);
 }
@@ -144,6 +159,9 @@ h1, h2, h3, .font-heading {
 
 /* ── Reduced motion & mobile touch polish ──────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   .floating-letter,
   .animate-fade-slide-in,
   .animate-count-pop,

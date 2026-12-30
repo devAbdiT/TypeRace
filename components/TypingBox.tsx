@@ -331,7 +331,7 @@ export default function TypingBox({
         nextMistakes.size,
         timeTaken,
         keyStatsRef.current,
-        undefined,
+        Math.max(0, nextIdx - nextMistakes.size),
         buildCompressedReplay(nextIdx, t)
       );
     } else {
@@ -394,6 +394,8 @@ export default function TypingBox({
 
       const isTab = e.key === 'Tab';
       const isEnter = e.key === 'Enter';
+
+      if (isTab && !isCodeMode) return;
       if (isTab && isCodeMode) {
         e.preventDefault();
       }
@@ -502,7 +504,7 @@ export default function TypingBox({
         nextMistakes.size,
         timeTaken,
         keyStatsRef.current,
-        undefined,
+        Math.max(0, nextIdx - nextMistakes.size),
         buildCompressedReplay(nextIdx, t)
       );
     } else {
@@ -560,10 +562,18 @@ export default function TypingBox({
   useEffect(() => {
     if (disabled) return;
     const handlePaste = (e: ClipboardEvent) => {
+      const target = e.target;
+      if (target instanceof HTMLElement &&
+          (target.matches('input, textarea, select, [contenteditable="true"]')) &&
+          target !== mobileInputRef.current && target !== imeInputRef.current) return;
       e.preventDefault();
       triggerPasteToast();
     };
     const handleDrop = (e: DragEvent) => {
+      const target = e.target;
+      if (target instanceof HTMLElement &&
+          target.closest('input, textarea, select, [contenteditable="true"]') &&
+          target !== mobileInputRef.current && target !== imeInputRef.current) return;
       e.preventDefault();
       triggerPasteToast();
     };
@@ -729,7 +739,7 @@ export default function TypingBox({
           return (
             <span
               key={index}
-              className={char === '\n' ? 'text-slate-600/70' : 'text-slate-500'}
+              className={char === '\n' ? 'text-slate-400' : 'text-slate-300'}
             >
               {displayChar}
             </span>

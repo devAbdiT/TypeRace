@@ -43,9 +43,25 @@ export default function Navbar() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [hasLiveRaces, setHasLiveRaces] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
+  const menuDialogRef = useRef<HTMLDialogElement>(null);
 
   const user = session?.user;
   const displayHandle = user?.username || user?.name || 'Racer';
+
+  useEffect(() => {
+    const dialog = menuDialogRef.current;
+    if (!mobileMenuOpen || !dialog) return;
+    dialog.showModal();
+    const desktop = window.matchMedia('(min-width: 768px)');
+    const closeOnDesktop = () => {
+      if (desktop.matches) setMobileMenuOpen(false);
+    };
+    desktop.addEventListener('change', closeOnDesktop);
+    return () => {
+      desktop.removeEventListener('change', closeOnDesktop);
+      if (dialog.open) dialog.close();
+    };
+  }, [mobileMenuOpen]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -221,6 +237,16 @@ export default function Navbar() {
                     sideOffset={8}
                     className="z-50 w-52 rounded-2xl bg-[#11151e] border border-[#252e40] p-1.5 shadow-2xl text-sm"
                   >
+                    <DropdownMenu.Item asChild>
+                      <Link
+                        href="/practice"
+                        className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-slate-200 hover:bg-white/10 focus:bg-white/10 outline-none"
+                      >
+                        <Keyboard className="w-4 h-4 text-sky-400" />
+                        Solo Practice
+                      </Link>
+                    </DropdownMenu.Item>
+
                     <DropdownMenu.Item asChild>
                       <Link
                         href="/live"
@@ -437,7 +463,12 @@ export default function Navbar() {
 
       {/* Mobile Full-Height Sheet */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 md:hidden bg-[#090b10]/95 backdrop-blur-lg flex flex-col p-5 overflow-y-auto">
+        <dialog
+          ref={menuDialogRef}
+          aria-label="Navigation menu"
+          onCancel={() => setMobileMenuOpen(false)}
+          className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none border-0 bg-[#090b10] text-white flex flex-col p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] overflow-y-auto"
+        >
           <div className="flex items-center justify-between pb-4 border-b border-[#252e40]">
             <span className="font-heading text-xl font-bold text-white">Menu</span>
             <button
@@ -468,6 +499,13 @@ export default function Navbar() {
                 className="flex items-center gap-3 px-3 py-3 rounded-xl bg-[#11151e] text-white font-medium min-h-[44px]"
               >
                 <Flame className="w-4 h-4 text-amber-400" /> Daily Challenge
+              </Link>
+              <Link
+                href="/practice"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-3 px-3 py-3 rounded-xl bg-[#11151e] text-white font-medium min-h-[44px]"
+              >
+                <Keyboard className="w-4 h-4 text-sky-400" /> Solo Practice
               </Link>
               <Link
                 href="/live"
@@ -564,7 +602,7 @@ export default function Navbar() {
               )}
             </div>
           </div>
-        </div>
+        </dialog>
       )}
 
       {/* Mobile Bottom Tab Bar */}
@@ -576,7 +614,7 @@ export default function Navbar() {
           <Link
             href="/play"
             className={`flex flex-col items-center justify-center gap-0.5 ${
-              isActive('/play') ? 'text-blue-400' : 'text-slate-400'
+              isActive('/play') || isActive('/practice') ? 'text-blue-300' : 'text-slate-400'
             }`}
           >
             <Play className="w-4 h-4" />

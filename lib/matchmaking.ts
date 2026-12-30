@@ -1,6 +1,6 @@
 import { db } from '@/lib/db';
 import { pusherServer } from '@/lib/pusher';
-import { getRandomParagraph } from '@/lib/paragraphs';
+import { MODE_CONFIGS, formatModeKey, type GameModeId } from '@/lib/modes';
 import { applySeasonResetIfNeeded, ensureCurrentSeason } from '@/lib/seasonService';
 
 const PUBLIC_ROOM_MAX_AGE_MS = 2 * 60 * 1000; // 2 minutes
@@ -17,6 +17,7 @@ export interface MatchmakingPlayerInput {
   rating: number;
   username: string;
   userId?: string | null;
+  mode?: GameModeId;
 }
 
 /**
@@ -58,6 +59,9 @@ function computeNextAutoStartAt(
  * seat assignment so a room never exceeds maxPlayers and avgRating stays accurate.
  */
 export async function findOrCreatePublicRoom(input: MatchmakingPlayerInput) {
+  const mode = input.mode ?? 'classic';
+  const config = MODE_CONFIGS[mode];
+  const modeKey = formatModeKey(mode, config.defaultLength);
   const activeSeason = await ensureCurrentSeason();
   let playerRating = Math.max(0, Math.round(input.rating || 1000));
   if (input.userId) {
@@ -94,6 +98,7 @@ export async function findOrCreatePublicRoom(input: MatchmakingPlayerInput) {
           joinedExisting: true,
           autoStartAt: existingPlayer.room.autoStartAt,
           alreadyInRoom: true,
+          existingMode: existingPlayer.room.mode,
         };
       }
     }
@@ -103,7 +108,7 @@ export async function findOrCreatePublicRoom(input: MatchmakingPlayerInput) {
       where: {
         isPublic: true,
         status: 'WAITING',
-        mode: 'classic',
+        mode: modeKey,
         createdAt: { gte: twoMinutesAgo },
       },
       include: {
@@ -190,7 +195,7 @@ export async function findOrCreatePublicRoom(input: MatchmakingPlayerInput) {
     // 3. No fitting room found -> create a new public room with medium-difficulty paragraph
     const roomId = generateRoomId();
     const firstPlayerId = crypto.randomUUID();
-    const paragraph = getRandomParagraph('medium');
+    const paragraph = config.generateText({ length: config.defaultLength });
 
     const createdRoom = await tx.room.create({
       data: {
@@ -198,7 +203,8 @@ export async function findOrCreatePublicRoom(input: MatchmakingPlayerInput) {
         code: roomId,
         paragraph,
         status: 'WAITING',
-        mode: 'classic',
+        mode: modeKey,
+        durationSec: mode === 'time' ? (config.defaultLength ?? 30) : null,
         isPublic: true,
         seasonId: activeSeason.id,
         maxPlayers: DEFAULT_MAX_PLAYERS,

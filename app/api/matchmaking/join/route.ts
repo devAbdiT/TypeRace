@@ -6,9 +6,11 @@ import { findOrCreatePublicRoom } from '@/lib/matchmaking';
 import { usernameSchema } from '@/lib/validation';
 import { checkLimit, getClientIp } from '@/lib/rateLimit';
 import { parseBody, rateLimitResponse } from '@/lib/apiHelpers';
+import { MODE_CONFIGS, formatModeKey } from '@/lib/modes';
 
 const matchmakingJoinSchema = z.object({
   username: usernameSchema.optional(),
+  mode: z.enum(['classic', 'words', 'time', 'hard', 'amharic']).default('classic'),
 });
 
 // POST /api/matchmaking/join — Join or create a skill-matched public lobby
@@ -51,7 +53,16 @@ export async function POST(req: NextRequest) {
       rating,
       username,
       userId,
+      mode: parsed.data.mode,
     });
+
+    const requestedMode = formatModeKey(parsed.data.mode, MODE_CONFIGS[parsed.data.mode].defaultLength);
+    if ('existingMode' in result && result.existingMode !== requestedMode) {
+      return NextResponse.json(
+        { error: 'You are already waiting in a different mode. Leave that lobby before joining another.' },
+        { status: 409 }
+      );
+    }
 
     return NextResponse.json({
       roomId: result.roomId,
